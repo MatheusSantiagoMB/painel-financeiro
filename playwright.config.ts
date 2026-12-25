@@ -3,6 +3,8 @@ import { defineConfig, devices } from '@playwright/test'
 // O teste sobe os emuladores e o app sozinho. Se já estiverem ligados, aproveita.
 export default defineConfig({
   testDir: 'tests/e2e',
+  // Todos usam a mesma conta local e limpam o emulador antes de começar: um de cada vez.
+  workers: 1,
   forbidOnly: !!process.env.CI,
   globalSetup: './tests/e2e/preparar.ts',
   use: { baseURL: 'http://localhost:5175', trace: 'retain-on-failure', locale: 'pt-BR' },

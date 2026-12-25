@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { formatarDinheiro, LIMITE_CENTAVOS, lerDinheiro } from './dinheiro'
+import {
+  centavosParaCampo,
+  formatarDinheiro,
+  LIMITE_CENTAVOS,
+  lerDinheiro,
+  somarCentavos,
+} from './dinheiro'
 
 describe('lerDinheiro', () => {
   it.each([
@@ -52,4 +58,21 @@ describe('formatarDinheiro', () => {
   it('recusa centavo quebrado', () => {
     expect(() => formatarDinheiro(25.9)).toThrow(RangeError)
   })
+})
+
+describe('centavosParaCampo', () => {
+  it.each([0, 1, 50, 2590, 123456, LIMITE_CENTAVOS])(
+    '%i volta igual depois de lido',
+    (centavos) => {
+      expect(lerDinheiro(centavosParaCampo(centavos))).toBe(centavos)
+    },
+  )
+  it('deixa o sinal de fora', () => {
+    expect(centavosParaCampo(-2590)).toBe('25,90')
+  })
+})
+
+it('soma valores com sinal', () => {
+  expect(somarCentavos([10, 20, -5])).toBe(25)
+  expect(somarCentavos([])).toBe(0)
 })

@@ -1,8 +1,17 @@
 import { createRootRoute, type ErrorComponentProps, Link, Outlet } from '@tanstack/react-router'
+import { useState } from 'react'
+import { Avisos } from '@/componentes/Avisos'
+import { Carregando } from '@/componentes/Carregando'
 import { Casca } from '@/componentes/Casca'
+import { EstadoErro } from '@/componentes/Estados'
 import { TelaDeAviso } from '@/componentes/TelaDeAviso'
 import { Button } from '@/componentes/ui/button'
 import { Portao } from '@/funcionalidades/acesso/componentes/Portao'
+import { useUsuario } from '@/funcionalidades/acesso/contexto'
+import { useCategorias, useContas } from '@/funcionalidades/cadastros/api'
+import { PrimeiroAcesso } from '@/funcionalidades/cadastros/componentes/PrimeiroAcesso'
+import { FolhaLancamento } from '@/funcionalidades/lancamentos/componentes/FolhaLancamento'
+import { dataDeHoje } from '@/lib/agora'
 
 export const Route = createRootRoute({
   component: Raiz,
@@ -13,10 +22,49 @@ export const Route = createRootRoute({
 function Raiz() {
   return (
     <Portao>
-      <Casca>
-        <Outlet />
-      </Casca>
+      <App />
+      <Avisos />
     </Portao>
+  )
+}
+
+/** Contas e categorias são poucas e todas as telas usam: carregam uma vez, antes de abrir. */
+function App() {
+  const { uid } = useUsuario()
+  const contas = useContas(uid)
+  const categorias = useCategorias(uid)
+  const [lancando, setLancando] = useState(false)
+
+  if (!contas.data || !categorias.data) {
+    const erro = contas.error ?? categorias.error
+    if (!erro) return <Carregando />
+    return (
+      <TelaDeAviso titulo="Não consegui abrir seus dados">
+        <EstadoErro
+          erro={erro}
+          aoTentar={() => {
+            contas.refetch()
+            categorias.refetch()
+          }}
+        />
+      </TelaDeAviso>
+    )
+  }
+  if (contas.data.length === 0) return <PrimeiroAcesso uid={uid} />
+
+  return (
+    <Casca aoLancar={() => setLancando(true)}>
+      <Outlet />
+      {lancando && (
+        <FolhaLancamento
+          uid={uid}
+          hoje={dataDeHoje()}
+          contas={contas.data}
+          categorias={categorias.data}
+          aoFechar={() => setLancando(false)}
+        />
+      )}
+    </Casca>
   )
 }
 
@@ -37,7 +85,7 @@ function NaoEncontrada() {
       <h1 className="text-3xl font-bold">Página não encontrada</h1>
       <p className="text-muted-foreground">O endereço não corresponde a nenhuma tela do app.</p>
       <Button asChild>
-        <Link to="/">Ir para o painel</Link>
+        <Link to="/">Ir para o início</Link>
       </Button>
     </div>
   )

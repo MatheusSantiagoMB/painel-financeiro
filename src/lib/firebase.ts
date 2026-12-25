@@ -1,6 +1,18 @@
 import { type FirebaseApp, initializeApp } from 'firebase/app'
 import { type Auth, connectAuthEmulator, getAuth } from 'firebase/auth'
-import { connectFirestoreEmulator, type Firestore, getFirestore } from 'firebase/firestore'
+import {
+  collection,
+  connectFirestoreEmulator,
+  type DocumentData,
+  doc,
+  type Firestore,
+  getFirestore,
+  runTransaction,
+  serverTimestamp,
+  Timestamp,
+  type Transaction,
+} from 'firebase/firestore'
+import type { z } from 'zod'
 
 export const usarEmuladores = import.meta.env.VITE_USAR_EMULADORES === 'true'
 
@@ -52,4 +64,62 @@ function iniciar(): Servicos {
 export function firebase(): Servicos {
   servicos ??= iniciar()
   return servicos
+}
+
+export type Colecao = 'contas' | 'categorias' | 'lancamentos'
+
+/** Coleção da pessoa. Cada documento lido passa pelo esquema; um inválido vira erro visível. */
+export function colecao<T extends DocumentData>(uid: string, nome: Colecao, esquema: z.ZodType<T>) {
+  return collection(firebase().db, 'usuarios', uid, nome).withConverter<T>({
+    toFirestore: () => {
+      throw new Error('Grave com gravar(), criar() e editar()')
+    },
+    fromFirestore: (documento) => {
+      const campos = Object.entries(documento.data()).map(([campo, valor]) => [
+        campo,
+        valor instanceof Timestamp ? valor.toMillis() : valor,
+      ])
+      return esquema.parse({ ...Object.fromEntries(campos), id: documento.id })
+    },
+  })
+}
+
+export const novoId = () => crypto.randomUUID()
+
+const referencia = (uid: string, nome: Colecao, id: string) =>
+  doc(firebase().db, 'usuarios', uid, nome, id)
+
+/**
+ * Grava tudo ou nada, e só termina com a resposta do servidor. Sem internet, falha: a gravação
+ * comum do Firestore ficaria numa fila e seria enviada depois, sem a pessoa saber.
+ */
+export function gravar(operacao: (transacao: Transaction) => Promise<void>): Promise<void> {
+  return runTransaction(firebase().db, operacao, { maxAttempts: 2 })
+}
+
+interface Novo {
+  nome: Colecao
+  id: string
+  campos: DocumentData
+}
+
+/**
+ * Cria os documentos que ainda não existem. Repetir com os mesmos ids não duplica, então dá
+ * para tentar de novo quando a resposta se perdeu no caminho.
+ */
+export async function criar(transacao: Transaction, uid: string, novos: Novo[]) {
+  const alvos = novos.map((novo) => ({ ...novo, ref: referencia(uid, novo.nome, novo.id) }))
+  const atuais = await Promise.all(alvos.map(({ ref }) => transacao.get(ref)))
+  alvos.forEach(({ ref, campos }, i) => {
+    if (atuais[i]?.exists()) return
+    transacao.set(ref, { ...campos, criadoEm: serverTimestamp(), atualizadoEm: serverTimestamp() })
+  })
+}
+
+export function editar(transacao: Transaction, uid: string, { nome, id, campos }: Novo) {
+  transacao.update(referencia(uid, nome, id), { ...campos, atualizadoEm: serverTimestamp() })
+}
+
+export function apagar(transacao: Transaction, uid: string, nome: Colecao, id: string) {
+  transacao.delete(referencia(uid, nome, id))
 }

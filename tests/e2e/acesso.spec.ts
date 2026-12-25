@@ -1,16 +1,12 @@
 import { expect, test } from '@playwright/test'
+import { criarPrimeiraConta, entrar, limparBanco, vigiarErros } from './apoio.ts'
+
+test.beforeEach(limparBanco)
 
 test('entrar, ver a tela inicial, recarregar uma rota interna e sair', async ({ page }) => {
-  const errosNoConsole: string[] = []
-  page.on('console', (mensagem) => {
-    if (mensagem.type() === 'error') errosNoConsole.push(mensagem.text())
-  })
-  page.on('pageerror', (erro) => errosNoConsole.push(erro.message))
-
-  await page.goto('/')
-  await expect(page.getByRole('button', { name: 'Entrar com o Google' })).toBeVisible()
-  await page.getByRole('button', { name: 'Entrar como usuário local' }).click()
-  await expect(page.getByRole('heading', { name: 'Painel em construção' })).toBeVisible()
+  const errosNoConsole = vigiarErros(page)
+  await entrar(page)
+  await criarPrimeiraConta(page, 'Banco Azul', '')
 
   await page.getByRole('link', { name: 'Configurações' }).click()
   await page.reload()

@@ -16,6 +16,10 @@ export function lerDinheiro(texto: string): number | null {
   return total <= LIMITE_CENTAVOS ? total : null
 }
 
+export function somarCentavos(valores: readonly number[]): number {
+  return valores.reduce((soma, valor) => soma + valor, 0)
+}
+
 const reais = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 const reaisComSinal = new Intl.NumberFormat('pt-BR', {
   style: 'currency',
@@ -33,4 +37,10 @@ export function formatarDinheiro(centavos: number, opcoes: { sinal?: boolean } =
   const numero =
     `${centavos < 0 ? '-' : ''}${digitos.slice(0, -2)}.${digitos.slice(-2)}` as `${number}`
   return (opcoes.sinal ? reaisComSinal : reais).format(numero).replace('-', '−')
+}
+
+/** 123456 vira "1234,56", sem sinal, para preencher um campo que a pessoa vai editar. */
+export function centavosParaCampo(centavos: number): string {
+  const digitos = String(Math.abs(centavos)).padStart(3, '0')
+  return `${digitos.slice(0, -2)},${digitos.slice(-2)}`
 }
