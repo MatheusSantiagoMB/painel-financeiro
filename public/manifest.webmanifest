@@ -1,0 +1,17 @@
+{
+  "name": "Painel financeiro",
+  "short_name": "Painel",
+  "description": "Finanças pessoais e gastos da casa",
+  "lang": "pt-BR",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#12262d",
+  "theme_color": "#12262d",
+  "icons": [
+    { "src": "icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icone-recortavel-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

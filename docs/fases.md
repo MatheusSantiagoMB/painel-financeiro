@@ -210,7 +210,7 @@ Pedido do dono em 2026-12-25. Na casa são três pessoas. Todo mês a mãe pega 
 
 ## Fase 10. Acabamento
 
-- Instalável no celular (PWA), sem guardar respostas do Firestore no service worker.
+- Instalável no celular (PWA): feito em 2026-12-25, a pedido do dono, sem service worker. Se um dia houver um, ele não guarda respostas do Firestore.
 - Revisão de acessibilidade e de desempenho (carregar gráficos sob demanda).
 - Revisão de segurança com o agente `revisor`.
 - Opcionais, com o usuário: App Check e restrição da chave web ao endereço do site no Google Cloud.

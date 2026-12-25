@@ -27,6 +27,7 @@ Formato: data, decisão, motivo. A mais nova em cima.
 
 ## 2026-12-25
 
+- **Instalável no celular sem service worker.** Bastam o `manifest.webmanifest` e os ícones. O app precisa de internet de qualquer forma, e sem cache próprio ninguém fica preso em versão velha.
 - **Marca amarela "marca-texto" e fonte Atkinson Hyperlegible Next.** Verde e vermelho já são do dinheiro; a fonte distingue bem os números. Tokens em `docs/design.md`. Dependência: `@fontsource-variable/atkinson-hyperlegible-next`, para não carregar fonte de terceiros.
 - **Dependências que o shadcn/ui trouxe:** `radix-ui`, `class-variance-authority`, `cn` e `tw-animate-css`. O pacote `shadcn` fica em desenvolvimento, porque só o CSS dele entra no build.
 - **Com emuladores, o app ignora a configuração real** e usa o projeto `demo-financeiro`. Assim um teste local nunca grava no banco de verdade.

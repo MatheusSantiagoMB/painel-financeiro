@@ -26,6 +26,7 @@
 
 ## Pendências e próximos passos
 
+- Instalação no celular publicada. Falta o dono instalar no aparelho dele e conferir o login do Google com o app instalado, principalmente no iPhone.
 - Usuário: criar a primeira conta e lançar um gasto no site. É o que prova os índices em produção.
 - Usuário: em Casa, começar a casa, convidar a mãe (com "Lança e divide as faturas") e a outra pessoa, e abrir uma fatura real de cada banco.
 - A leitura do CSV do C6 e do PDF do Santander foi testada só com arquivos fictícios, feitos a partir de leitores públicos. Se uma fatura real falhar, peça ao dono só o texto das linhas com nomes e valores trocados. Fatura real nunca entra no repositório.

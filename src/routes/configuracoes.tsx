@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Button } from '@/componentes/ui/button'
 import { sair } from '@/funcionalidades/acesso/api'
 import { useUsuario } from '@/funcionalidades/acesso/contexto'
+import { instalar, useInstalacao } from '@/lib/instalar'
 import { mudarTema, type Tema, useTema } from '@/lib/tema'
 
 export const Route = createFileRoute('/configuracoes')({ component: Configuracoes })
@@ -39,6 +40,8 @@ function Configuracoes() {
         ))}
       </fieldset>
 
+      <Instalar />
+
       <section aria-labelledby="titulo-categorias" className="flex flex-col items-start gap-3">
         <h2 id="titulo-categorias" className="text-lg font-semibold">
           Categorias
@@ -66,5 +69,36 @@ function Configuracoes() {
         )}
       </section>
     </div>
+  )
+}
+
+function Instalar() {
+  const situacao = useInstalacao()
+  if (situacao === 'instalado') return null
+
+  return (
+    <section aria-labelledby="titulo-instalar" className="flex flex-col items-start gap-3">
+      <h2 id="titulo-instalar" className="text-lg font-semibold">
+        Instalar no celular
+      </h2>
+      <p className="text-muted-foreground">
+        O app ganha um ícone na tela inicial e abre em tela cheia. Precisa de internet para
+        funcionar.
+      </p>
+      {situacao === 'pronto' ? (
+        <Button onClick={() => void instalar()}>Instalar aplicativo</Button>
+      ) : (
+        <ul className="flex list-disc flex-col gap-2 pl-5">
+          <li>
+            <strong>Android:</strong> no Chrome, toque no menu de três pontos e em “Adicionar à tela
+            inicial” ou “Instalar app”.
+          </li>
+          <li>
+            <strong>iPhone:</strong> no Safari, toque em Compartilhar e em “Adicionar à Tela de
+            Início”.
+          </li>
+        </ul>
+      )}
+    </section>
   )
 }
