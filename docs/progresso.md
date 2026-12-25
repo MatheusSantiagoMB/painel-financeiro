@@ -1,6 +1,6 @@
 # Progresso
 
-**Fase atual:** 2 (publicação), com o código da fase 3 adiantado
+**Fase atual:** 3, aguardando o login do Firebase
 
 | Fase                                | Situação | Conferido em |
 | ----------------------------------- | -------- | ------------ |
@@ -27,5 +27,5 @@
 
 - Usuário: entrar no Firebase; confirmar o nome do app e informar o e-mail de suporte do login (o e-mail não vai para o git).
 - O nome do app está provisório em `src/lib/app.ts`, `index.html` e `README.md`.
-- Depois dos logins: fases 2 e 3 de `docs/fases.md`.
+- Depois do login: fase 3 de `docs/fases.md`, a partir do passo 1. O código do passo 7 e o teste do passo 9 já existem.
 - O JavaScript inicial tem cerca de 1 MB (316 kB comprimido), quase todo do Firebase. Avaliar na fase 10.
