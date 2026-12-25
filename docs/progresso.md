@@ -2,19 +2,19 @@
 
 **Fase atual:** 3, aguardando o usuário liberar o domínio, entrar no site e informar o UID
 
-| Fase                                | Situação | Conferido em |
-| ----------------------------------- | -------- | ------------ |
-| 0. Preparação                       | pendente |              |
-| 1. Base do projeto                  | pendente |              |
-| 2. GitHub e publicação              | pendente |              |
-| 3. Firebase e login                 | pendente |              |
-| 4. Contas, categorias e lançamentos | pendente |              |
-| 5. Painel                           | pendente |              |
-| 6. Cartões, faturas e parcelas      | pendente |              |
-| 7. Orçamentos, metas e recorrências | pendente |              |
-| 8. Importação e backup              | pendente |              |
-| 9. Patrimônio e avisos              | pendente |              |
-| 10. Acabamento                      | pendente |              |
+| Fase                                | Situação                                  | Conferido em |
+| ----------------------------------- | ----------------------------------------- | ------------ |
+| 0. Preparação                       | concluída                                 | 2026-12-25   |
+| 1. Base do projeto                  | concluída                                 | 2026-12-25   |
+| 2. GitHub e publicação              | concluída                                 | 2026-12-25   |
+| 3. Firebase e login                 | no ar; falta o UID do dono e o login real |              |
+| 4. Contas, categorias e lançamentos | pendente                                  |              |
+| 5. Painel                           | pendente                                  |              |
+| 6. Cartões, faturas e parcelas      | pendente                                  |              |
+| 7. Orçamentos, metas e recorrências | pendente                                  |              |
+| 8. Importação e backup              | pendente                                  |              |
+| 9. Patrimônio e avisos              | pendente                                  |              |
+| 10. Acabamento                      | pendente                                  |              |
 
 ## Dados do projeto
 
