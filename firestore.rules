@@ -12,10 +12,31 @@ service cloud.firestore {
       return ['dono-local', 'UAtXnrZqokf3Qkt83IMRkFmbCb13'];
     }
 
+    function ehLiberado() {
+      return request.auth != null && request.auth.uid in liberados();
+    }
+
+    // A casa é uma só. O convite é o documento com o e-mail da pessoa, que só o liberado cria.
+    // O e-mail precisa estar confirmado: no login do Google, sempre está.
+    function meuConvite() {
+      return get(/databases/$(database)/documents/casas/casa/pessoas/$(request.auth.token.email.lower())).data;
+    }
+
+    function ehDaCasa() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && meuConvite().ativa == true;
+    }
+
+    function lancaNaCasa() {
+      return ehDaCasa() && meuConvite().lanca == true;
+    }
+
+    // Só a própria pessoa, e só se for liberada aqui ou convidada para a casa.
     function ehDono(uid) {
       return request.auth != null
         && request.auth.uid == uid
-        && request.auth.uid in liberados();
+        && (ehLiberado() || ehDaCasa());
     }
 
     function texto(v, min, max) {
@@ -110,11 +131,139 @@ service cloud.firestore {
         && ((d.parcelaNumero == null && d.parcelaTotal == null) || (d.parcelaNumero is int && d.parcelaNumero >= 1
           && d.parcelaTotal is int && d.parcelaTotal <= 48 && d.parcelaNumero <= d.parcelaTotal))
         && textoOuNulo(d.recorrenciaId, 128)
-        && d.origem in ['manual', 'importacao', 'recorrencia']
+        && d.origem in ['manual', 'importacao', 'recorrencia', 'casa']
         && d.ocultoNasAnalises is bool;
     }
 
+    function preferenciaDaCasaValida(d) {
+      let campos = ['contaId', 'categoriaId', 'criadoEm', 'atualizadoEm'];
+      return d.keys().hasOnly(campos) && d.keys().hasAll(campos)
+        && texto(d.contaId, 1, 128)
+        && texto(d.categoriaId, 1, 128);
+    }
+
+    function pessoaValida(d, email) {
+      let campos = ['pessoaId', 'nome', 'email', 'lanca', 'administra', 'ativa', 'criadoEm',
+        'atualizadoEm'];
+      return d.keys().hasOnly(campos) && d.keys().hasAll(campos)
+        && texto(d.pessoaId, 1, 128)
+        && nomeValido(d.nome)
+        && texto(d.email, 3, 200)
+        && d.email == email
+        && d.email == d.email.lower()
+        && d.email.matches('^[^@ /]+@[^@ /]+$')
+        && d.lanca is bool
+        && d.administra is bool
+        && d.ativa is bool;
+    }
+
+    // O id é o cartão com o mês: não existem duas faturas do mesmo cartão no mês.
+    function faturaValida(d, id) {
+      let campos = ['cartao', 'mes', 'vencimento', 'totalInformadoCentavos', 'quemPagaId',
+        'situacao', 'partes', 'recebidos', 'criadoEm', 'atualizadoEm'];
+      return d.keys().hasOnly(campos) && d.keys().hasAll(campos)
+        && d.cartao in ['c6', 'santander', 'outro']
+        && mesValido(d.mes)
+        && id == d.cartao + '_' + d.mes
+        && dataValida(d.vencimento)
+        && d.vencimento.matches('^' + d.mes + '-.*$')
+        && (d.totalInformadoCentavos == null || centavos(d.totalInformadoCentavos))
+        && texto(d.quemPagaId, 1, 128)
+        && d.situacao in ['aberta', 'fechada']
+        && (d.situacao == 'aberta' || d.partes != null)
+        && (d.partes == null || (d.partes is map && d.partes.size() <= 20))
+        && d.recebidos is map && d.recebidos.size() <= 20;
+    }
+
+    function itemValido(d) {
+      let campos = ['data', 'descricao', 'valorCentavos', 'parcelaNumero', 'parcelaTotal',
+        'finalCartao', 'divisao', 'sugerida', 'ordem', 'criadoEm', 'atualizadoEm'];
+      return d.keys().hasOnly(campos) && d.keys().hasAll(campos)
+        && dataValida(d.data)
+        && texto(d.descricao, 1, 140)
+        && centavos(d.valorCentavos) && d.valorCentavos != 0
+        && ((d.parcelaNumero == null && d.parcelaTotal == null) || (d.parcelaNumero is int && d.parcelaNumero >= 1
+          && d.parcelaTotal is int && d.parcelaTotal <= 99 && d.parcelaNumero <= d.parcelaTotal))
+        && textoOuNulo(d.finalCartao, 4)
+        && (d.divisao == null || (d.divisao is list && d.divisao.size() >= 1 && d.divisao.size() <= 20))
+        && d.sugerida is bool
+        && d.ordem is int && d.ordem >= 0;
+    }
+
+    // Positivo guarda, negativo retira.
+    function movimentoValido(d) {
+      let campos = ['valorCentavos', 'data', 'descricao', 'pessoaId', 'criadoEm', 'atualizadoEm'];
+      return d.keys().hasOnly(campos) && d.keys().hasAll(campos)
+        && centavos(d.valorCentavos) && d.valorCentavos != 0
+        && dataValida(d.data)
+        && texto(d.descricao, 1, 140)
+        && texto(d.pessoaId, 1, 128);
+    }
+
+    // Área compartilhada. Quem é da casa lê; quem tem `lanca` cuida das faturas.
+    match /casas/casa {
+      match /pessoas/{email} {
+        allow read: if ehLiberado() || ehDaCasa();
+        allow delete: if ehLiberado();
+        allow create: if ehLiberado() && pessoaValida(request.resource.data, email)
+          && carimbosNovos(request.resource.data);
+        // O pessoaId liga a pessoa aos itens antigos: nunca muda.
+        allow update: if ehLiberado() && pessoaValida(request.resource.data, email)
+          && request.resource.data.pessoaId == resource.data.pessoaId
+          && carimbosEditados(request.resource.data, resource.data);
+      }
+
+      match /faturas/{faturaId} {
+        allow read: if ehDaCasa();
+        allow create: if lancaNaCasa() && faturaValida(request.resource.data, faturaId)
+          && request.resource.data.situacao == 'aberta' && request.resource.data.partes == null
+          && carimbosNovos(request.resource.data);
+        // `partes` nasce na primeira conclusão e nunca volta a ser nulo.
+        allow update: if lancaNaCasa() && faturaValida(request.resource.data, faturaId)
+          && (resource.data.partes == null || request.resource.data.partes != null)
+          && carimbosEditados(request.resource.data, resource.data);
+        // Depois de concluída uma vez, a parte de cada um já foi para o painel individual.
+        allow delete: if lancaNaCasa() && resource.data.partes == null;
+
+        match /itens/{itemId} {
+          function fatura() {
+            return /databases/$(database)/documents/casas/casa/faturas/$(faturaId);
+          }
+          allow read: if ehDaCasa();
+          // getAfter: a fatura e os itens nascem na mesma transação.
+          allow create: if lancaNaCasa() && getAfter(fatura()).data.situacao == 'aberta'
+            && itemValido(request.resource.data) && carimbosNovos(request.resource.data);
+          allow update: if lancaNaCasa() && get(fatura()).data.situacao == 'aberta'
+            && itemValido(request.resource.data)
+            && carimbosEditados(request.resource.data, resource.data);
+          allow delete: if lancaNaCasa() && get(fatura()).data.situacao == 'aberta';
+        }
+      }
+
+      // Na caixinha, cada um registra o que é seu; quem lança pode registrar por todos.
+      match /caixinha/{id} {
+        function podeMexer(d) {
+          return ehDaCasa() && (meuConvite().lanca == true || meuConvite().pessoaId == d.pessoaId);
+        }
+        allow read: if ehDaCasa();
+        allow create: if podeMexer(request.resource.data) && movimentoValido(request.resource.data)
+          && carimbosNovos(request.resource.data);
+        allow update: if podeMexer(resource.data) && podeMexer(request.resource.data)
+          && movimentoValido(request.resource.data)
+          && carimbosEditados(request.resource.data, resource.data);
+        allow delete: if podeMexer(resource.data);
+      }
+    }
+
     match /usuarios/{uid} {
+      match /preferencias/casa {
+        allow read, delete: if ehDono(uid);
+        allow create: if ehDono(uid) && preferenciaDaCasaValida(request.resource.data)
+          && carimbosNovos(request.resource.data);
+        allow update: if ehDono(uid) && preferenciaDaCasaValida(request.resource.data)
+          && carimbosEditados(request.resource.data, resource.data);
+      }
+
       match /contas/{id} {
         allow read, delete: if ehDono(uid);
         allow create: if ehDono(uid) && contaValida(request.resource.data)

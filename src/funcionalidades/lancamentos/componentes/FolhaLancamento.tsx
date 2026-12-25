@@ -104,6 +104,8 @@ export function FolhaLancamento({ uid, hoje, contas, categorias, grupo = [], aoF
     ),
     defaultValues: valoresIniciais(grupo, contas, categorias, hoje),
   })
+  // A parte da casa segue a fatura: valor e data só mudam lá.
+  const daCasa = grupo[0]?.origem === 'casa'
   const tipo = watch('tipo')
   const ocupado = isSubmitting || excluir.isPending
   const ehTransferencia = tipo === 'transferencia'
@@ -164,7 +166,7 @@ export function FolhaLancamento({ uid, hoje, contas, categorias, grupo = [], aoF
       aoAbrir={() => setFocus('valor')}
     >
       <form onSubmit={handleSubmit(aoEnviar)} noValidate className="flex flex-col gap-4">
-        {!(editando && ehTransferencia) && (
+        {!(editando && ehTransferencia) && !daCasa && (
           <Escolha
             legenda="Tipo do lançamento"
             // Categoria de gasto em uma entrada é estorno: não pode sobrar da escolha anterior.
@@ -192,6 +194,7 @@ export function FolhaLancamento({ uid, hoje, contas, categorias, grupo = [], aoF
             <Input
               {...controle}
               {...register('valor')}
+              readOnly={daCasa}
               inputMode="decimal"
               placeholder="0,00"
               autoComplete="off"
@@ -251,7 +254,9 @@ export function FolhaLancamento({ uid, hoje, contas, categorias, grupo = [], aoF
             </Campo>
           )}
           <Campo rotulo="Data" erro={errors.data?.message}>
-            {(controle) => <Input {...controle} {...register('data')} type="date" />}
+            {(controle) => (
+              <Input {...controle} {...register('data')} type="date" readOnly={daCasa} />
+            )}
           </Campo>
         </div>
 
@@ -273,9 +278,15 @@ export function FolhaLancamento({ uid, hoje, contas, categorias, grupo = [], aoF
           </label>
         )}
 
+        {daCasa && (
+          <p className="text-sm text-muted-foreground">
+            É a sua parte de uma fatura da casa. O valor e a data mudam sozinhos se a fatura for
+            corrigida.
+          </p>
+        )}
         <ErroAoSalvar erro={erro} />
         <div className="flex gap-3">
-          {editando && (
+          {editando && !daCasa && (
             <Button
               type="button"
               variant="destructive"

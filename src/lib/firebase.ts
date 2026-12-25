@@ -66,11 +66,30 @@ export function firebase(): Servicos {
   return servicos
 }
 
-export type Colecao = 'contas' | 'categorias' | 'lancamentos'
+/** A área compartilhada. Todo o resto fica no espaço da pessoa, que é o UID dela. */
+export const CASA = { compartilhado: 'casas/casa' } as const
+export type Espaco = string | typeof CASA
 
-/** Coleção da pessoa. Cada documento lido passa pelo esquema; um inválido vira erro visível. */
-export function colecao<T extends DocumentData>(uid: string, nome: Colecao, esquema: z.ZodType<T>) {
-  return collection(firebase().db, 'usuarios', uid, nome).withConverter<T>({
+export type Colecao =
+  | 'contas'
+  | 'categorias'
+  | 'lancamentos'
+  | 'preferencias'
+  | 'pessoas'
+  | 'faturas'
+  | `faturas/${string}/itens`
+  | 'caixinha'
+
+const caminho = (espaco: Espaco, nome: Colecao) =>
+  `${typeof espaco === 'string' ? `usuarios/${espaco}` : espaco.compartilhado}/${nome}`
+
+/** Coleção do espaço. Cada documento lido passa pelo esquema; um inválido vira erro visível. */
+export function colecao<T extends DocumentData>(
+  espaco: Espaco,
+  nome: Colecao,
+  esquema: z.ZodType<T>,
+) {
+  return collection(firebase().db, caminho(espaco, nome)).withConverter<T>({
     toFirestore: () => {
       throw new Error('Grave com gravar(), criar() e editar()')
     },
@@ -86,8 +105,8 @@ export function colecao<T extends DocumentData>(uid: string, nome: Colecao, esqu
 
 export const novoId = () => crypto.randomUUID()
 
-const referencia = (uid: string, nome: Colecao, id: string) =>
-  doc(firebase().db, 'usuarios', uid, nome, id)
+const referencia = (espaco: Espaco, nome: Colecao, id: string) =>
+  doc(firebase().db, caminho(espaco, nome), id)
 
 /**
  * Grava tudo ou nada, e só termina com a resposta do servidor. Sem internet, falha: a gravação
@@ -112,8 +131,8 @@ interface Criacao extends Novo {
  * Cria os documentos sem nunca duplicar: repetir com os mesmos ids atualiza o que já está lá.
  * Assim, quem corrige o valor depois de uma falha de conexão vê gravado o valor corrigido.
  */
-export async function criar(transacao: Transaction, uid: string, novos: Criacao[]) {
-  const alvos = novos.map((novo) => ({ ...novo, ref: referencia(uid, novo.nome, novo.id) }))
+export async function criar(transacao: Transaction, espaco: Espaco, novos: Criacao[]) {
+  const alvos = novos.map((novo) => ({ ...novo, ref: referencia(espaco, novo.nome, novo.id) }))
   const atuais = await Promise.all(alvos.map(({ ref }) => transacao.get(ref)))
   alvos.forEach(({ ref, campos, seExistir }, i) => {
     const atualizadoEm = serverTimestamp()
@@ -125,10 +144,10 @@ export async function criar(transacao: Transaction, uid: string, novos: Criacao[
   })
 }
 
-export function editar(transacao: Transaction, uid: string, { nome, id, campos }: Novo) {
-  transacao.update(referencia(uid, nome, id), { ...campos, atualizadoEm: serverTimestamp() })
+export function editar(transacao: Transaction, espaco: Espaco, { nome, id, campos }: Novo) {
+  transacao.update(referencia(espaco, nome, id), { ...campos, atualizadoEm: serverTimestamp() })
 }
 
-export function apagar(transacao: Transaction, uid: string, nome: Colecao, id: string) {
-  transacao.delete(referencia(uid, nome, id))
+export function apagar(transacao: Transaction, espaco: Espaco, nome: Colecao, id: string) {
+  transacao.delete(referencia(espaco, nome, id))
 }

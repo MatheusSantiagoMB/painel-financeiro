@@ -1,0 +1,162 @@
+// Regras de docs/dominio.md, seção "Casa".
+import { somarCentavos } from './dinheiro'
+import type { DadosLancamento } from './lancamentos'
+import { semAcento } from './texto'
+
+export interface ItemDividido {
+  valorCentavos: number
+  /** Quem divide o item. null enquanto ninguém decidiu. */
+  divisao: string[] | null
+  ordem: number
+}
+
+export type Partes = Record<string, number>
+
+/**
+ * Divide o item em partes iguais, cuja soma é sempre o valor dele. A sobra de centavos começa
+ * em uma pessoa diferente a cada item, para não cair sempre na mesma.
+ */
+export function dividirItem({ valorCentavos, divisao, ordem }: ItemDividido): Partes {
+  if (!Number.isSafeInteger(valorCentavos)) {
+    throw new RangeError(`Valor em centavos precisa ser inteiro: ${valorCentavos}`)
+  }
+  if (!divisao || divisao.length === 0) return {}
+  const quantos = divisao.length
+  const base = Math.trunc(valorCentavos / quantos)
+  const sobra = Math.abs(valorCentavos % quantos)
+  const centavo = Math.sign(valorCentavos)
+  return Object.fromEntries(
+    divisao.map((pessoa, i) => {
+      const vez = (i + ordem) % quantos
+      return [pessoa, base + (vez < sobra ? centavo : 0)]
+    }),
+  )
+}
+
+/** Quanto cabe a cada pessoa. Quem não tem nada na fatura aparece com zero. */
+export function calcularPartes(
+  itens: readonly ItemDividido[],
+  pessoas: readonly string[] = [],
+): Partes {
+  const partes: Partes = Object.fromEntries(pessoas.map((id) => [id, 0]))
+  for (const item of itens) {
+    for (const [pessoa, valor] of Object.entries(dividirItem(item))) {
+      partes[pessoa] = (partes[pessoa] ?? 0) + valor
+    }
+  }
+  return partes
+}
+
+export const semDivisao = <T extends ItemDividido>(itens: readonly T[]) =>
+  itens.filter((i) => i.divisao === null)
+
+export const totalDosItens = (itens: readonly ItemDividido[]) =>
+  somarCentavos(itens.map((i) => i.valorCentavos))
+
+/** Quanto falta (positivo) ou sobra (negativo) para o total impresso. null se bate ou não há. */
+export function diferencaDoTotal(somaCentavos: number, informadoCentavos: number | null) {
+  if (informadoCentavos === null || somaCentavos === informadoCentavos) return null
+  return { centavos: informadoCentavos - somaCentavos }
+}
+
+export const ehDeTodos = (divisao: readonly string[] | null, todos: readonly string[]) =>
+  divisao !== null && divisao.length === todos.length && todos.every((id) => divisao.includes(id))
+
+/**
+ * O que acontece ao tocar em um nome: o primeiro toque deixa o item só com a pessoa; os
+ * seguintes incluem ou tiram gente. Tirar a última deixa o item sem divisão.
+ */
+export function alternarPessoa(
+  divisao: readonly string[] | null,
+  pessoa: string,
+  todos: readonly string[],
+): string[] | null {
+  if (divisao === null || (todos.length > 1 && ehDeTodos(divisao, todos))) return [pessoa]
+  const nova = divisao.includes(pessoa)
+    ? divisao.filter((id) => id !== pessoa)
+    : [...divisao, pessoa]
+  return nova.length > 0 ? nova : null
+}
+
+interface ItemComparavel {
+  descricao: string
+  valorCentavos: number
+  parcelaNumero: number | null
+  parcelaTotal: number | null
+}
+
+const nomeDaCompra = (item: ItemComparavel) => semAcento(item.descricao).replace(/\s+/g, ' ')
+
+const parcelaDe = (item: ItemComparavel, numero: number) =>
+  `${nomeDaCompra(item)}|${item.parcelaTotal}|${numero}`
+
+const mesmaDivisao = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((id) => b.includes(id))
+
+/**
+ * Sugere a divisão usada antes na mesma compra. A parcela segue a parcela anterior. Uma loja
+ * que já foi dividida de jeitos diferentes não recebe sugestão: só a pessoa sabe.
+ */
+export function sugerirDivisoes(
+  novos: readonly ItemComparavel[],
+  anteriores: readonly (ItemComparavel & { divisao: string[] | null })[],
+  ativas: readonly string[],
+): (string[] | null)[] {
+  const porNome = new Map<string, string[][]>()
+  const porParcela = new Map<string, { valorCentavos: number; divisao: string[] }[]>()
+  for (const item of anteriores) {
+    const { divisao, valorCentavos } = item
+    if (!divisao || divisao.some((id) => !ativas.includes(id))) continue
+    const nome = nomeDaCompra(item)
+    porNome.set(nome, [...(porNome.get(nome) ?? []), divisao])
+    if (item.parcelaNumero !== null) {
+      const chave = parcelaDe(item, item.parcelaNumero)
+      porParcela.set(chave, [...(porParcela.get(chave) ?? []), { valorCentavos, divisao }])
+    }
+  }
+  const unica = (divisoes: string[][]) => {
+    const [primeira] = divisoes
+    return primeira && divisoes.every((d) => mesmaDivisao(d, primeira)) ? primeira : null
+  }
+  return novos.map((item) => {
+    if (item.parcelaNumero !== null && item.parcelaNumero > 1) {
+      // Os centavos podem mudar de uma parcela para outra.
+      const daAnterior = (porParcela.get(parcelaDe(item, item.parcelaNumero - 1)) ?? []).filter(
+        (p) => Math.abs(p.valorCentavos - item.valorCentavos) <= 5,
+      )
+      const divisao = unica(daAnterior.map((p) => p.divisao))
+      if (divisao) return divisao
+    }
+    return unica(porNome.get(nomeDaCompra(item)) ?? [])
+  })
+}
+
+/** Quanto a pessoa ainda deve a quem pagou a fatura. Negativo se pagou a mais. */
+export function quantoFalta(
+  pessoa: string,
+  fatura: { partes: Partes | null; recebidos: Partes; quemPagaId: string },
+): number {
+  if (!fatura.partes || pessoa === fatura.quemPagaId) return 0
+  return (fatura.partes[pessoa] ?? 0) - (fatura.recebidos[pessoa] ?? 0)
+}
+
+export const idDoLancamentoDaCasa = (faturaId: string) => `casa_${faturaId}`
+
+/** A parte da pessoa como gasto no painel dela. null se não há nada a lançar. */
+export function lancamentoDaCasa(
+  parteCentavos: number,
+  fatura: { nomeDoCartao: string; vencimento: string },
+  destino: { contaId: string; categoriaId: string },
+): DadosLancamento | null {
+  if (parteCentavos === 0) return null
+  return {
+    // Fatura só com créditos: é um estorno, que reduz o gasto da categoria.
+    tipo: parteCentavos > 0 ? 'saida' : 'entrada',
+    valorCentavos: Math.abs(parteCentavos),
+    data: fatura.vencimento,
+    descricao: `Minha parte: fatura ${fatura.nomeDoCartao}`,
+    contaId: destino.contaId,
+    categoriaId: destino.categoriaId,
+    ocultoNasAnalises: false,
+  }
+}

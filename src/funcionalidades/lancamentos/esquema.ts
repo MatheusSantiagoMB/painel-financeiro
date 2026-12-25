@@ -23,7 +23,7 @@ export const esquemaLancamento = z
     parcelaTotal: z.int().max(48).nullable(),
     recorrenciaId: idOuNulo,
     transferenciaId: idOuNulo,
-    origem: z.enum(['manual', 'importacao', 'recorrencia']),
+    origem: z.enum(['manual', 'importacao', 'recorrencia', 'casa']),
     ocultoNasAnalises: z.boolean(),
     criadoEm: z.number(),
     atualizadoEm: z.number(),

@@ -10,14 +10,25 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CasaRouteImport } from './routes/casa'
 import { Route as CategoriasRouteImport } from './routes/categorias'
 import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
 import { Route as ContasRouteImport } from './routes/contas'
 import { Route as LancamentosRouteImport } from './routes/lancamentos'
+import { Route as CasaIndexRouteImport } from './routes/casa.index'
+import { Route as CasaCaixinhaRouteImport } from './routes/casa.caixinha'
+import { Route as CasaNovaRouteImport } from './routes/casa.nova'
+import { Route as CasaPessoasRouteImport } from './routes/casa.pessoas'
+import { Route as CasaFaturaFaturaIdRouteImport } from './routes/casa.fatura.$faturaId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CasaRoute = CasaRouteImport.update({
+  id: '/casa',
+  path: '/casa',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CategoriasRoute = CategoriasRouteImport.update({
@@ -40,13 +51,44 @@ const LancamentosRoute = LancamentosRouteImport.update({
   path: '/lancamentos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CasaIndexRoute = CasaIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => CasaRoute,
+} as any)
+const CasaCaixinhaRoute = CasaCaixinhaRouteImport.update({
+  id: '/caixinha',
+  path: '/caixinha',
+  getParentRoute: () => CasaRoute,
+} as any)
+const CasaNovaRoute = CasaNovaRouteImport.update({
+  id: '/nova',
+  path: '/nova',
+  getParentRoute: () => CasaRoute,
+} as any)
+const CasaPessoasRoute = CasaPessoasRouteImport.update({
+  id: '/pessoas',
+  path: '/pessoas',
+  getParentRoute: () => CasaRoute,
+} as any)
+const CasaFaturaFaturaIdRoute = CasaFaturaFaturaIdRouteImport.update({
+  id: '/fatura/$faturaId',
+  path: '/fatura/$faturaId',
+  getParentRoute: () => CasaRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/casa': typeof CasaRouteWithChildren
   '/categorias': typeof CategoriasRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/contas': typeof ContasRoute
   '/lancamentos': typeof LancamentosRoute
+  '/casa/caixinha': typeof CasaCaixinhaRoute
+  '/casa/nova': typeof CasaNovaRoute
+  '/casa/pessoas': typeof CasaPessoasRoute
+  '/casa/': typeof CasaIndexRoute
+  '/casa/fatura/$faturaId': typeof CasaFaturaFaturaIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -54,31 +96,70 @@ export interface FileRoutesByTo {
   '/configuracoes': typeof ConfiguracoesRoute
   '/contas': typeof ContasRoute
   '/lancamentos': typeof LancamentosRoute
+  '/casa/caixinha': typeof CasaCaixinhaRoute
+  '/casa/nova': typeof CasaNovaRoute
+  '/casa/pessoas': typeof CasaPessoasRoute
+  '/casa': typeof CasaIndexRoute
+  '/casa/fatura/$faturaId': typeof CasaFaturaFaturaIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/casa': typeof CasaRouteWithChildren
   '/categorias': typeof CategoriasRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/contas': typeof ContasRoute
   '/lancamentos': typeof LancamentosRoute
+  '/casa/caixinha': typeof CasaCaixinhaRoute
+  '/casa/nova': typeof CasaNovaRoute
+  '/casa/pessoas': typeof CasaPessoasRoute
+  '/casa/': typeof CasaIndexRoute
+  '/casa/fatura/$faturaId': typeof CasaFaturaFaturaIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/categorias' | '/configuracoes' | '/contas' | '/lancamentos'
+  fullPaths:
+    | '/'
+    | '/casa'
+    | '/categorias'
+    | '/configuracoes'
+    | '/contas'
+    | '/lancamentos'
+    | '/casa/caixinha'
+    | '/casa/nova'
+    | '/casa/pessoas'
+    | '/casa/'
+    | '/casa/fatura/$faturaId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/categorias' | '/configuracoes' | '/contas' | '/lancamentos'
-  id:
-    | '__root__'
+  to:
     | '/'
     | '/categorias'
     | '/configuracoes'
     | '/contas'
     | '/lancamentos'
+    | '/casa/caixinha'
+    | '/casa/nova'
+    | '/casa/pessoas'
+    | '/casa'
+    | '/casa/fatura/$faturaId'
+  id:
+    | '__root__'
+    | '/'
+    | '/casa'
+    | '/categorias'
+    | '/configuracoes'
+    | '/contas'
+    | '/lancamentos'
+    | '/casa/caixinha'
+    | '/casa/nova'
+    | '/casa/pessoas'
+    | '/casa/'
+    | '/casa/fatura/$faturaId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CasaRoute: typeof CasaRouteWithChildren
   CategoriasRoute: typeof CategoriasRoute
   ConfiguracoesRoute: typeof ConfiguracoesRoute
   ContasRoute: typeof ContasRoute
@@ -92,6 +173,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/casa': {
+      id: '/casa'
+      path: '/casa'
+      fullPath: '/casa'
+      preLoaderRoute: typeof CasaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/categorias': {
@@ -122,11 +210,65 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LancamentosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/casa/': {
+      id: '/casa/'
+      path: '/'
+      fullPath: '/casa/'
+      preLoaderRoute: typeof CasaIndexRouteImport
+      parentRoute: typeof CasaRoute
+    }
+    '/casa/caixinha': {
+      id: '/casa/caixinha'
+      path: '/caixinha'
+      fullPath: '/casa/caixinha'
+      preLoaderRoute: typeof CasaCaixinhaRouteImport
+      parentRoute: typeof CasaRoute
+    }
+    '/casa/nova': {
+      id: '/casa/nova'
+      path: '/nova'
+      fullPath: '/casa/nova'
+      preLoaderRoute: typeof CasaNovaRouteImport
+      parentRoute: typeof CasaRoute
+    }
+    '/casa/pessoas': {
+      id: '/casa/pessoas'
+      path: '/pessoas'
+      fullPath: '/casa/pessoas'
+      preLoaderRoute: typeof CasaPessoasRouteImport
+      parentRoute: typeof CasaRoute
+    }
+    '/casa/fatura/$faturaId': {
+      id: '/casa/fatura/$faturaId'
+      path: '/fatura/$faturaId'
+      fullPath: '/casa/fatura/$faturaId'
+      preLoaderRoute: typeof CasaFaturaFaturaIdRouteImport
+      parentRoute: typeof CasaRoute
+    }
   }
 }
 
+interface CasaRouteChildren {
+  CasaCaixinhaRoute: typeof CasaCaixinhaRoute
+  CasaNovaRoute: typeof CasaNovaRoute
+  CasaPessoasRoute: typeof CasaPessoasRoute
+  CasaIndexRoute: typeof CasaIndexRoute
+  CasaFaturaFaturaIdRoute: typeof CasaFaturaFaturaIdRoute
+}
+
+const CasaRouteChildren: CasaRouteChildren = {
+  CasaCaixinhaRoute: CasaCaixinhaRoute,
+  CasaNovaRoute: CasaNovaRoute,
+  CasaPessoasRoute: CasaPessoasRoute,
+  CasaIndexRoute: CasaIndexRoute,
+  CasaFaturaFaturaIdRoute: CasaFaturaFaturaIdRoute,
+}
+
+const CasaRouteWithChildren = CasaRoute._addFileChildren(CasaRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CasaRoute: CasaRouteWithChildren,
   CategoriasRoute: CategoriasRoute,
   ConfiguracoesRoute: ConfiguracoesRoute,
   ContasRoute: ContasRoute,

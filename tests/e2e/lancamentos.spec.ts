@@ -205,7 +205,8 @@ test('resposta perdida: o valor corrigido na nova tentativa é o que fica', asyn
 test('categorias: criar, editar e arquivar', async ({ page }) => {
   await entrar(page)
   await criarPrimeiraConta(page, 'Banco Azul', '')
-  await irPara(page, 'Categorias')
+  await irPara(page, 'Configurações')
+  await page.getByRole('link', { name: 'Abrir categorias' }).click()
   await page.getByRole('button', { name: 'Nova categoria' }).click()
   await page.getByRole('button', { name: 'Salvar categoria' }).click()
   await expect(page.getByText('Dê um nome')).toBeVisible()

@@ -1,4 +1,11 @@
-import { createRootRoute, type ErrorComponentProps, Link, Outlet } from '@tanstack/react-router'
+import {
+  createRootRoute,
+  type ErrorComponentProps,
+  Link,
+  Outlet,
+  useLocation,
+  useNavigate,
+} from '@tanstack/react-router'
 import { useState } from 'react'
 import { Avisos } from '@/componentes/Avisos'
 import { Carregando } from '@/componentes/Carregando'
@@ -10,6 +17,13 @@ import { Portao } from '@/funcionalidades/acesso/componentes/Portao'
 import { useUsuario } from '@/funcionalidades/acesso/contexto'
 import { useCategorias, useContas } from '@/funcionalidades/cadastros/api'
 import { PrimeiroAcesso } from '@/funcionalidades/cadastros/componentes/PrimeiroAcesso'
+import {
+  acharEu,
+  useDestino,
+  useFaturas,
+  useLevarAoPainel,
+  usePessoas,
+} from '@/funcionalidades/casa/api'
 import { FolhaLancamento } from '@/funcionalidades/lancamentos/componentes/FolhaLancamento'
 import { dataDeHoje } from '@/lib/agora'
 
@@ -30,10 +44,14 @@ function Raiz() {
 
 /** Contas e categorias são poucas e todas as telas usam: carregam uma vez, antes de abrir. */
 function App() {
-  const { uid } = useUsuario()
+  const { uid, email } = useUsuario()
   const contas = useContas(uid)
   const categorias = useCategorias(uid)
   const [lancando, setLancando] = useState(false)
+  const { pathname } = useLocation()
+  const navegar = useNavigate()
+  const eu = acharEu(usePessoas().data, email)
+  useParteDaCasa(uid, eu?.pessoaId)
 
   if (!contas.data || !categorias.data) {
     const erro = contas.error ?? categorias.error
@@ -50,10 +68,25 @@ function App() {
       </TelaDeAviso>
     )
   }
-  if (contas.data.length === 0) return <PrimeiroAcesso uid={uid} />
+  const semConta = contas.data.length === 0
+  // Quem só divide a fatura usa a casa sem precisar criar uma conta.
+  if (semConta && !pathname.startsWith('/casa')) {
+    return (
+      <PrimeiroAcesso
+        uid={uid}
+        alternativa={
+          eu && (
+            <Button asChild variant="outline" size="lg" className="text-base">
+              <Link to="/casa">Ir só para a área da casa</Link>
+            </Button>
+          )
+        }
+      />
+    )
+  }
 
   return (
-    <Casca aoLancar={() => setLancando(true)}>
+    <Casca aoLancar={() => (semConta ? navegar({ to: '/lancamentos' }) : setLancando(true))}>
       <Outlet />
       {lancando && (
         <FolhaLancamento
@@ -66,6 +99,19 @@ function App() {
       )}
     </Casca>
   )
+}
+
+/** Ao abrir o app, em qualquer tela, a parte da pessoa nas faturas concluídas entra no painel. */
+function useParteDaCasa(uid: string, pessoaId: string | undefined) {
+  const faturas = useFaturas(pessoaId !== undefined)
+  const destino = useDestino(uid)
+  useLevarAoPainel({
+    uid,
+    hoje: dataDeHoje(),
+    pessoaId,
+    faturas: faturas.data,
+    destino: destino.data,
+  })
 }
 
 function Erro({ reset }: ErrorComponentProps) {

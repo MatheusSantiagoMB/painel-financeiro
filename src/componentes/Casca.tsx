@@ -1,5 +1,5 @@
 import { Link, type LinkProps } from '@tanstack/react-router'
-import { List, type LucideIcon, Plus, Settings, Tag, Wallet } from 'lucide-react'
+import { House, List, type LucideIcon, Plus, Settings, Tag, Wallet } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button } from '@/componentes/ui/button'
 import { NOME_DO_APP } from '@/lib/app'
@@ -10,8 +10,10 @@ interface Item {
   Icone: LucideIcon
 }
 
-// Uma tela só entra aqui quando existe. No celular cabem quatro, com o + no centro.
+// Uma tela só entra aqui quando existe. No celular cabem quatro, com o + no centro:
+// Categorias fica dentro de Configurações.
 const LANCAMENTOS: Item = { para: '/lancamentos', nome: 'Lançamentos', Icone: List }
+const CASA: Item = { para: '/casa', nome: 'Casa', Icone: House }
 const CONTAS: Item = { para: '/contas', nome: 'Contas', Icone: Wallet }
 const CATEGORIAS: Item = { para: '/categorias', nome: 'Categorias', Icone: Tag }
 const CONFIGURACOES: Item = { para: '/configuracoes', nome: 'Configurações', Icone: Settings }
@@ -31,7 +33,7 @@ export function Casca({ aoLancar, children }: Props) {
           Lançar
         </Button>
         <nav aria-label="Principal" className="flex flex-col gap-1">
-          {[LANCAMENTOS, CONTAS, CATEGORIAS, CONFIGURACOES].map(({ para, nome, Icone }) => (
+          {[LANCAMENTOS, CASA, CONTAS, CATEGORIAS, CONFIGURACOES].map(({ para, nome, Icone }) => (
             <Link
               key={para}
               to={para}
@@ -51,7 +53,7 @@ export function Casca({ aoLancar, children }: Props) {
         className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 items-center border-t bg-card px-1 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] md:hidden"
       >
         <ItemDaBarra {...LANCAMENTOS} />
-        <ItemDaBarra {...CONTAS} />
+        <ItemDaBarra {...CASA} />
         <Button
           size="icon-lg"
           aria-label="Lançar"
@@ -60,7 +62,7 @@ export function Casca({ aoLancar, children }: Props) {
         >
           <Plus className="size-6" />
         </Button>
-        <ItemDaBarra {...CATEGORIAS} />
+        <ItemDaBarra {...CONTAS} />
         <ItemDaBarra {...CONFIGURACOES} />
       </nav>
     </div>

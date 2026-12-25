@@ -1,6 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getDocsFromServer, orderBy, query, where } from 'firebase/firestore'
-import { type DadosLancamento, montarLancamentos } from '@/dominio/lancamentos'
+import {
+  CAMPOS_DE_OUTRAS_FASES,
+  type DadosLancamento,
+  montarLancamentos,
+} from '@/dominio/lancamentos'
 import { apagar, colecao, criar, editar, gravar } from '@/lib/firebase'
 import { esquemaLancamento, type Lancamento } from './esquema'
 
@@ -21,16 +25,6 @@ export function useLancamentosDoMes(uid: string, mes: string) {
         .sort((a, b) => b.data.localeCompare(a.data) || b.criadoEm - a.criadoEm)
     },
   })
-}
-
-// Campos que só outras fases preenchem. As regras exigem todos.
-const CAMPOS_DE_OUTRAS_FASES = {
-  faturaMes: null,
-  parcelamentoId: null,
-  parcelaNumero: null,
-  parcelaTotal: null,
-  recorrenciaId: null,
-  origem: 'manual',
 }
 
 // Também depois de erro: a gravação pode ter chegado ao servidor sem a resposta voltar.
@@ -55,7 +49,7 @@ export function useSalvarLancamento(uid: string) {
             documentos.map((d) => ({
               nome: 'lancamentos' as const,
               id: d.id,
-              campos: { ...CAMPOS_DE_OUTRAS_FASES, ...d.campos },
+              campos: { ...CAMPOS_DE_OUTRAS_FASES, origem: 'manual', ...d.campos },
             })),
           )
         } else {

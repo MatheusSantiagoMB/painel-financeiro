@@ -1,7 +1,14 @@
+import type { ReactNode } from 'react'
 import { usePrimeiroAcesso } from '../api'
 import { FormularioConta } from './FormularioConta'
 
-export function PrimeiroAcesso({ uid }: { uid: string }) {
+interface Props {
+  uid: string
+  /** Outro caminho, para quem só usa a área da casa. */
+  alternativa?: ReactNode
+}
+
+export function PrimeiroAcesso({ uid, alternativa }: Props) {
   const comecar = usePrimeiroAcesso(uid)
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-5 py-10">
@@ -16,6 +23,7 @@ export function PrimeiroAcesso({ uid }: { uid: string }) {
         textoDoBotao="Criar conta"
         aoSalvar={(id, dados) => comecar.mutateAsync({ id, dados })}
       />
+      {alternativa}
     </main>
   )
 }

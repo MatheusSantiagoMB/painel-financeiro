@@ -20,7 +20,8 @@ export function TelaSemAcesso({ usuario }: { usuario: Usuario }) {
     <TelaDeAviso titulo="Acesso não liberado">
       <p className="text-muted-foreground">
         Você entrou{usuario.email ? ` como ${usuario.email}` : ''}, mas esta conta não está na lista
-        do painel. Se o painel é seu, copie o código abaixo e coloque-o nas regras do banco.
+        do painel. Se alguém da sua casa usa o painel, peça um convite para este e-mail exato e abra
+        o site de novo. Se o painel é seu, copie o código abaixo e coloque-o nas regras do banco.
       </p>
       <div className="flex flex-col gap-2">
         <h2 className="text-sm font-semibold">Código da conta (UID)</h2>

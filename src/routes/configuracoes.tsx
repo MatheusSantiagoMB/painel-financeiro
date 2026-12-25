@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Button } from '@/componentes/ui/button'
 import { sair } from '@/funcionalidades/acesso/api'
@@ -38,6 +38,16 @@ function Configuracoes() {
           </label>
         ))}
       </fieldset>
+
+      <section aria-labelledby="titulo-categorias" className="flex flex-col items-start gap-3">
+        <h2 id="titulo-categorias" className="text-lg font-semibold">
+          Categorias
+        </h2>
+        <p className="text-muted-foreground">Nomes, ícones e cores dos seus gastos e entradas.</p>
+        <Button asChild variant="outline">
+          <Link to="/categorias">Abrir categorias</Link>
+        </Button>
+      </section>
 
       <section aria-labelledby="titulo-conta" className="flex flex-col items-start gap-3">
         <h2 id="titulo-conta" className="text-lg font-semibold">

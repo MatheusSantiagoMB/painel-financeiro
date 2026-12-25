@@ -147,6 +147,15 @@ export interface CamposLancamento extends Omit<LancamentoBasico, 'id'> {
   mes: string
 }
 
+/** Campos que só outras fases preenchem. As regras do banco exigem todos. */
+export const CAMPOS_DE_OUTRAS_FASES = {
+  faturaMes: null,
+  parcelamentoId: null,
+  parcelaNumero: null,
+  parcelaTotal: null,
+  recorrenciaId: null,
+}
+
 /** Transforma o formulário no que vai para o banco: um documento, ou dois na transferência. */
 export function montarLancamentos(
   id: string,
