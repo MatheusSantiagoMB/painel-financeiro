@@ -33,6 +33,7 @@ const CAMPOS_DE_OUTRAS_FASES = {
   origem: 'manual',
 }
 
+// Também depois de erro: a gravação pode ter chegado ao servidor sem a resposta voltar.
 function useAtualizarDepois(uid: string) {
   const cliente = useQueryClient()
   return () => {
@@ -61,7 +62,7 @@ export function useSalvarLancamento(uid: string) {
           for (const d of documentos) editar(t, uid, { nome: 'lancamentos', ...d })
         }
       }),
-    onSuccess: useAtualizarDepois(uid),
+    onSettled: useAtualizarDepois(uid),
   })
 }
 
@@ -71,7 +72,7 @@ export function useExcluirLancamentos(uid: string) {
       gravar(async (t) => {
         for (const { id } of lancamentos) apagar(t, uid, 'lancamentos', id)
       }),
-    onSuccess: useAtualizarDepois(uid),
+    onSettled: useAtualizarDepois(uid),
   })
 }
 
@@ -87,9 +88,10 @@ export function useRestaurarLancamentos(uid: string) {
             nome: 'lancamentos' as const,
             id,
             campos,
+            seExistir: 'manter' as const,
           })),
         ),
       ),
-    onSuccess: useAtualizarDepois(uid),
+    onSettled: useAtualizarDepois(uid),
   })
 }

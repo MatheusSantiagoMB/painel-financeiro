@@ -161,7 +161,9 @@ test('sem conexão: avisa, guarda o que foi digitado e não duplica ao tentar de
 
   await page.route('**/127.0.0.1:8080/**', (rota) => rota.abort())
   await folha.getByRole('button', { name: 'Salvar gasto' }).click()
-  await expect(folha.getByRole('alert')).toContainText('Não foi salvo', { timeout: 25_000 })
+  await expect(folha.getByRole('alert')).toContainText('Não consegui confirmar', {
+    timeout: 25_000,
+  })
   await expect(folha.getByLabel('Valor (R$)')).toHaveValue('8')
 
   await page.unroute('**/127.0.0.1:8080/**')
@@ -169,6 +171,35 @@ test('sem conexão: avisa, guarda o que foi digitado e não duplica ao tentar de
   await expect(folha).toBeHidden({ timeout: 25_000 })
   await page.reload()
   await expect(page.getByRole('button', { name: /Lazer/ })).toHaveCount(1)
+})
+
+test('resposta perdida: o valor corrigido na nova tentativa é o que fica', async ({ page }) => {
+  await entrar(page)
+  await criarPrimeiraConta(page, 'Banco Azul', '')
+  await page.getByRole('button', { name: 'Lançar', exact: true }).click()
+  const folha = page.getByRole('dialog')
+  await folha.getByLabel('Valor (R$)').fill('80')
+  await folha.getByLabel('Categoria').selectOption({ label: 'Lazer' })
+
+  // O servidor grava, mas a resposta não chega. Enquanto isso, a folha não fecha.
+  await page.route('**/documents:commit*', async (rota) => {
+    await new Promise((pronto) => setTimeout(pronto, 500))
+    await rota.fetch()
+    await rota.abort()
+  })
+  await folha.getByRole('button', { name: 'Salvar gasto' }).click()
+  await expect(folha.getByRole('button', { name: 'Salvando…' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(folha.getByRole('alert')).toBeVisible({ timeout: 25_000 })
+  await expect(folha.getByRole('radio', { name: 'Transferência' })).toBeDisabled()
+
+  await page.unroute('**/documents:commit*')
+  await folha.getByLabel('Valor (R$)').fill('85')
+  await folha.getByRole('button', { name: 'Salvar gasto' }).click()
+  await expect(folha).toBeHidden({ timeout: 25_000 })
+  await page.reload()
+  await expect(page.getByRole('button', { name: /Lazer/ })).toHaveCount(1)
+  await expect(page.getByRole('button', { name: /Lazer/ })).toContainText('−R$ 85,00')
 })
 
 test('categorias: criar, editar e arquivar', async ({ page }) => {

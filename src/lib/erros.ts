@@ -12,6 +12,9 @@ const MENSAGENS: Record<string, string> = {
     'O banco ainda está preparando esta consulta. Tente daqui a alguns minutos.',
 }
 
+export const ehFaltaDeConexao = (erro: unknown) =>
+  ['unavailable', 'deadline-exceeded'].includes(comCodigo.safeParse(erro).data?.code ?? '')
+
 export function mensagemDoErro(erro: unknown): string {
   if (erro instanceof z.ZodError) return 'Há um registro em formato que o app não reconhece.'
   const codigo = comCodigo.safeParse(erro).data?.code

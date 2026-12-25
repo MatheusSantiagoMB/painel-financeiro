@@ -40,6 +40,7 @@ function Lancamentos() {
   const contas = useContas(uid).data ?? []
   const categorias = useCategorias(uid).data ?? []
   const consulta = useLancamentosDoMes(uid, mes)
+  // Uma lista vazia abre a folha para um lançamento novo.
   const [grupo, setGrupo] = useState<Lancamento[] | null>(null)
   // Trocar a chave recria a barra e limpa o texto da busca.
   const [versaoDosFiltros, setVersaoDosFiltros] = useState(0)
@@ -70,15 +71,17 @@ function Lancamentos() {
       {consulta.isSuccess && todos.length === 0 && (
         <EstadoVazio
           acao={
-            mes === mesDaData(hoje) ? null : (
-              <Button variant="outline" onClick={() => mudar({ mes: undefined })}>
-                Ir para o mês atual
-              </Button>
-            )
+            <div className="flex flex-wrap gap-3">
+              <Button onClick={() => setGrupo([])}>Registrar lançamento</Button>
+              {mes !== mesDaData(hoje) && (
+                <Button variant="outline" onClick={() => mudar({ mes: undefined })}>
+                  Ir para o mês atual
+                </Button>
+              )}
+            </div>
           }
         >
-          Nada registrado em {formatarMes(mes)}. Use o botão Lançar para anotar um gasto, uma
-          entrada ou uma transferência.
+          Nada registrado em {formatarMes(mes)}. Anote um gasto, uma entrada ou uma transferência.
         </EstadoVazio>
       )}
       {consulta.isSuccess && todos.length > 0 && (
@@ -86,7 +89,6 @@ function Lancamentos() {
           <Resumo
             realizado={calcularTotais(realizados, categorias)}
             previsto={calcularTotais(previstos, categorias)}
-            temPrevistos={previstos.length > 0}
           />
           <BarraDeFiltros
             key={versaoDosFiltros}

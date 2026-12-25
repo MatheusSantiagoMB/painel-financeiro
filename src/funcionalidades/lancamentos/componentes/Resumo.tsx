@@ -4,10 +4,10 @@ import type { Totais } from '@/dominio/lancamentos'
 interface Props {
   realizado: Totais
   previsto: Totais
-  temPrevistos: boolean
 }
 
-export function Resumo({ realizado, previsto, temPrevistos }: Props) {
+// Um futuro só de transferências ou ocultos não tem o que mostrar.
+export function Resumo({ realizado, previsto }: Props) {
   return (
     <section aria-label="Totais" className="border-b pb-4">
       <dl className="flex flex-wrap items-end gap-x-8 gap-y-3">
@@ -30,7 +30,7 @@ export function Resumo({ realizado, previsto, temPrevistos }: Props) {
           </dd>
         </div>
       </dl>
-      {temPrevistos && (
+      {(previsto.entradasCentavos !== 0 || previsto.gastosCentavos !== 0) && (
         <p className="mt-3 text-sm text-muted-foreground">
           Ainda previsto: entradas de{' '}
           <Dinheiro centavos={previsto.entradasCentavos} className="text-foreground" /> e gastos de{' '}

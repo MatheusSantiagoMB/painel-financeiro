@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Button } from '@/componentes/ui/button'
-import { mensagemDoErro } from '@/lib/erros'
+import { ehFaltaDeConexao, mensagemDoErro } from '@/lib/erros'
 
 export function EstadoCarregando({ oQue }: { oQue: string }) {
   return (
@@ -37,7 +37,9 @@ export function ErroAoSalvar({ erro }: { erro: unknown }) {
   if (!erro) return null
   return (
     <p role="alert" className="text-destructive">
-      Não foi salvo. {mensagemDoErro(erro)}
+      {ehFaltaDeConexao(erro)
+        ? 'Não consegui confirmar se foi salvo. Confira a internet e tente de novo: não vai duplicar.'
+        : `Não foi salvo. ${mensagemDoErro(erro)}`}
     </p>
   )
 }

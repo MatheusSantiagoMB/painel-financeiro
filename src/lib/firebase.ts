@@ -103,16 +103,25 @@ interface Novo {
   campos: DocumentData
 }
 
+interface Criacao extends Novo {
+  /** Padrão: atualizar, porque a tentativa anterior pode ter gravado sem a resposta chegar. */
+  seExistir?: 'atualizar' | 'manter'
+}
+
 /**
- * Cria os documentos que ainda não existem. Repetir com os mesmos ids não duplica, então dá
- * para tentar de novo quando a resposta se perdeu no caminho.
+ * Cria os documentos sem nunca duplicar: repetir com os mesmos ids atualiza o que já está lá.
+ * Assim, quem corrige o valor depois de uma falha de conexão vê gravado o valor corrigido.
  */
-export async function criar(transacao: Transaction, uid: string, novos: Novo[]) {
+export async function criar(transacao: Transaction, uid: string, novos: Criacao[]) {
   const alvos = novos.map((novo) => ({ ...novo, ref: referencia(uid, novo.nome, novo.id) }))
   const atuais = await Promise.all(alvos.map(({ ref }) => transacao.get(ref)))
-  alvos.forEach(({ ref, campos }, i) => {
-    if (atuais[i]?.exists()) return
-    transacao.set(ref, { ...campos, criadoEm: serverTimestamp(), atualizadoEm: serverTimestamp() })
+  alvos.forEach(({ ref, campos, seExistir }, i) => {
+    const atualizadoEm = serverTimestamp()
+    if (!atuais[i]?.exists()) {
+      transacao.set(ref, { ...campos, criadoEm: serverTimestamp(), atualizadoEm })
+    } else if (seExistir !== 'manter') {
+      transacao.update(ref, { ...campos, atualizadoEm })
+    }
   })
 }
 

@@ -98,8 +98,18 @@ describe('filtrarLancamentos', () => {
   })
   it('combina os filtros', () => {
     expect(ids({ conta: 'poupanca' })).toEqual([destino.id])
-    expect(ids({ tipo: 'entrada', categoria: 'mercado' })).toEqual([estorno.id])
+    expect(ids({ tipo: 'saida', categoria: 'mercado' })).toEqual([
+      mercado.id,
+      estorno.id,
+      oculto.id,
+    ])
     expect(ids({ tipo: 'entrada', busca: 'feira' })).toEqual([])
+  })
+  it('o total de gastos é o mesmo com ou sem o filtro de gastos', () => {
+    const gastos = filtrarLancamentos(mes, { tipo: 'saida' }, categorias)
+    const entradas = filtrarLancamentos(mes, { tipo: 'entrada' }, categorias)
+    expect(calcularTotais(gastos, categorias).gastosCentavos).toBe(20001)
+    expect(calcularTotais(entradas, categorias).gastosCentavos).toBe(0)
   })
   it('sem filtro, devolve tudo', () => {
     expect(ids({})).toHaveLength(mes.length)

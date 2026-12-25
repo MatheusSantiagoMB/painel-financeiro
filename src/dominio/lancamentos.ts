@@ -38,7 +38,7 @@ export function calcularTotais(
   lancamentos: readonly LancamentoBasico[],
   categorias: readonly CategoriaBasica[],
 ): Totais {
-  const categoriasDeSaida = new Set(categorias.filter((c) => c.tipo === 'saida').map((c) => c.id))
+  const categoriasDeSaida = idsDeSaida(categorias)
   let entradasCentavos = 0
   let gastosCentavos = 0
   for (const lancamento of lancamentos) {
@@ -51,6 +51,9 @@ export function calcularTotais(
   }
   return { entradasCentavos, gastosCentavos, resultadoCentavos: entradasCentavos - gastosCentavos }
 }
+
+const idsDeSaida = (categorias: readonly CategoriaBasica[]) =>
+  new Set(categorias.filter((c) => c.tipo === 'saida').map((c) => c.id))
 
 function ehEstorno(lancamento: LancamentoBasico, categoriasDeSaida: ReadonlySet<string>) {
   return (
@@ -78,18 +81,22 @@ export interface Filtros {
   busca?: string | undefined
 }
 
-/** A busca olha a descrição e o nome da categoria, sem ligar para acento e maiúscula. */
+/**
+ * O estorno aparece junto dos gastos, para o total filtrado ser igual ao do mês.
+ * A busca olha a descrição e o nome da categoria, sem ligar para acento e maiúscula.
+ */
 export function filtrarLancamentos<T extends LancamentoBasico>(
   lancamentos: readonly T[],
   filtros: Filtros,
   categorias: readonly CategoriaBasica[],
 ): T[] {
+  const deSaida = idsDeSaida(categorias)
   const nomes = new Map(categorias.map((c) => [c.id, c.nome]))
   const busca = semAcento(filtros.busca ?? '')
   return lancamentos.filter((l) => {
     if (filtros.conta && l.contaId !== filtros.conta) return false
     if (filtros.categoria && l.categoriaId !== filtros.categoria) return false
-    if (filtros.tipo && l.tipo !== filtros.tipo) return false
+    if (filtros.tipo && filtros.tipo !== (ehEstorno(l, deSaida) ? 'saida' : l.tipo)) return false
     const nomeDaCategoria = nomes.get(l.categoriaId ?? '') ?? ''
     return !busca || semAcento(`${l.descricao} ${nomeDaCategoria}`).includes(busca)
   })

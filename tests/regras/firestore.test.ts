@@ -78,6 +78,14 @@ describe('acesso', () => {
 })
 
 describe('validação do lançamento', () => {
+  it.each(['2026-01-31', '2026-04-30', '2028-02-29', '2026-12-01', '2026-10-10'])(
+    'aceita %s',
+    async (data) => {
+      const novo = lancamento({ data, mes: data.slice(0, 7) })
+      await assertSucceeds(setDoc(doc(banco(DONO), caminho(DONO)), novo))
+    },
+  )
+
   const recusados: [string, Record<string, unknown>][] = [
     ['valor quebrado (não é centavo inteiro)', { valorCentavos: -25.9 }],
     ['saída com valor positivo', { valorCentavos: 2590 }],
@@ -88,6 +96,9 @@ describe('validação do lançamento', () => {
     ['descrição com mais de 140 caracteres', { descricao: 'x'.repeat(141) }],
     ['transferência sem par', { tipo: 'transferencia' }],
     ['parcela maior que o total', { parcelaNumero: 4, parcelaTotal: 3 }],
+    ['total de parcelas sem o número', { parcelaTotal: 3 }],
+    ['dia que não existe', { data: '2026-02-31', mes: '2026-02' }],
+    ['31 em mês de 30 dias', { data: '2026-11-31', mes: '2026-11' }],
     ['campo desconhecido', { admin: true }],
     ['data de criação inventada', { criadoEm: new Date(0) }],
   ]

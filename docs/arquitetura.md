@@ -13,7 +13,7 @@ Não existe servidor. O navegador fala direto com o Firestore, e as regras são 
 ```
 src/
   routes/            rotas do TanStack Router (finas: montam a tela)
-  funcionalidades/   uma pasta por assunto: lancamentos, contas, cartoes, painel...
+  funcionalidades/   uma pasta por assunto: acesso, cadastros (contas e categorias), lancamentos...
     lancamentos/
       api.ts         leitura e escrita no Firestore + hooks do TanStack Query
       esquema.ts     esquemas Zod e tipos
@@ -27,7 +27,7 @@ tests/regras/        testes do firestore.rules
 tests/e2e/           Playwright
 ```
 
-`dominio/` não importa React nem Firebase. Uma funcionalidade não importa de dentro de outra: o que é comum sobe para `componentes/` ou `dominio/`.
+`dominio/` não importa React nem Firebase. A rota busca os dados de cada funcionalidade e os entrega por parâmetro. Uma funcionalidade não importa de dentro de outra: o que é comum sobe para `componentes/` ou `dominio/`.
 
 ## Dados no Firestore
 
@@ -64,7 +64,7 @@ O emulador não exige índices; a produção, sim. Consulta nova: confira em pro
 
 - **Consulta:** chave `['lancamentos', uid, { mes }]`. Sair da conta limpa o cache.
 - **Leitura:** `withConverter` com Zod. Documento inválido vira erro visível, não some em silêncio.
-- **Gravações relacionadas** (transferência, parcelas): `writeBatch`, tudo ou nada, até 500 por lote.
+- **Gravações:** sempre por `gravar()` de `src/lib/firebase.ts`, que usa transação: tudo ou nada, até 500 documentos, e falha sem internet em vez de ficar na fila. `criar()` não duplica se a mesma gravação for repetida.
 - **Conexão:** o app exige internet para gravar. Sem conexão, avise e não simule sucesso.
 - **Formulário:** React Hook Form com `zodResolver`. A mesma regra vale no esquema Zod e no `firestore.rules`.
 - **Rotas:** `createHashHistory()`; mês e filtros em `validateSearch` com Zod.

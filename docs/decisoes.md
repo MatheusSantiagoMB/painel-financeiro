@@ -2,6 +2,18 @@
 
 Formato: data, decisão, motivo. A mais nova em cima.
 
+## 2026-12-25 (fase 4)
+
+- **Gravar com transação, e não com `setDoc` ou lote.** Sem internet, a gravação comum do Firestore fica numa fila e é enviada depois; a pessoa tentaria de novo e duplicaria o gasto. A transação falha na hora. O id nasce quando o formulário abre, então repetir não duplica.
+- **Leituras sempre do servidor** (`getDocsFromServer`). Sem internet, o cache devolveria uma lista vazia, como se não houvesse gastos.
+- **Totais do mês contam só até hoje.** O que tem data futura aparece à parte, como "ainda previsto".
+- **Descrição é opcional ao lançar** e vira o nome da categoria. Menos um campo no celular.
+- **O tipo da categoria não muda depois de criada**, porque transformaria gastos antigos em estornos.
+- **Conta e categoria só se arquivam.** Conta arquivada sai do saldo total.
+- **Até a fase 5 o app abre em Lançamentos.** A tela Painel volta ao menu quando tiver números.
+- **Ícone e cor da categoria são guardados pelo nome** (`carrinho`, `verde`), e o tom fica em `src/index.css`.
+- **Área compartilhada "Casa" vira a fase 4B.** O resto do app continua individual.
+
 ## 2026-12-25
 
 - **Marca amarela "marca-texto" e fonte Atkinson Hyperlegible Next.** Verde e vermelho já são do dinheiro; a fonte distingue bem os números. Tokens em `docs/design.md`. Dependência: `@fontsource-variable/atkinson-hyperlegible-next`, para não carregar fonte de terceiros.

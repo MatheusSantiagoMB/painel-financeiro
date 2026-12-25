@@ -118,7 +118,11 @@ function Contas() {
       )}
 
       {aberta && (
-        <Folha titulo={editada ? 'Editar conta' : 'Nova conta'} aoFechar={() => setAberta(null)}>
+        <Folha
+          titulo={editada ? 'Editar conta' : 'Nova conta'}
+          aoFechar={() => setAberta(null)}
+          ocupada={salvar.isPending || arquivar.isPending}
+        >
           <FormularioConta
             conta={editada}
             textoDoBotao="Salvar conta"

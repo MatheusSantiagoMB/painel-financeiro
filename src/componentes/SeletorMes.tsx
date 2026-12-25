@@ -2,6 +2,10 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/componentes/ui/button'
 import { formatarMes, somarMesesAoMes } from '@/dominio/datas'
 
+// Os limites que o banco aceita em `mes`.
+const PRIMEIRO_MES = '2000-01'
+const ULTIMO_MES = '2099-12'
+
 interface Props {
   mes: string
   aoMudar: (mes: string) => void
@@ -14,6 +18,7 @@ export function SeletorMes({ mes, aoMudar }: Props) {
         variant="ghost"
         size="icon"
         aria-label="Mês anterior"
+        disabled={mes <= PRIMEIRO_MES}
         onClick={() => aoMudar(somarMesesAoMes(mes, -1))}
       >
         <ChevronLeft className="size-5" />
@@ -25,6 +30,7 @@ export function SeletorMes({ mes, aoMudar }: Props) {
         variant="ghost"
         size="icon"
         aria-label="Próximo mês"
+        disabled={mes >= ULTIMO_MES}
         onClick={() => aoMudar(somarMesesAoMes(mes, 1))}
       >
         <ChevronRight className="size-5" />

@@ -75,6 +75,7 @@ describe.each([
   it.each([
     ['campo desconhecido', { admin: true }],
     ['nome vazio', { nome: '' }],
+    ['nome só com espaços', { nome: '   ' }],
     ['nome com mais de 60 letras', { nome: 'x'.repeat(61) }],
     ['tipo inventado', { tipo: 'outro' }],
     ['arquivada que não é sim ou não', { arquivada: 'sim' }],

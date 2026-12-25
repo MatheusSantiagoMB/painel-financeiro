@@ -96,6 +96,7 @@ function Categorias() {
         <Folha
           titulo={aberta.categoria ? 'Editar categoria' : 'Nova categoria'}
           aoFechar={() => setAberta(null)}
+          ocupada={salvar.isPending || arquivar.isPending}
         >
           <FormularioCategoria
             categoria={aberta.categoria}

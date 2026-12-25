@@ -47,6 +47,7 @@ interface Props {
 function valoresIniciais(
   grupo: Lancamento[],
   contas: ContaOpcao[],
+  categorias: CategoriaOpcao[],
   hoje: string,
 ): CamposFormulario {
   const ativas = disponiveis(contas, null)
@@ -64,12 +65,17 @@ function valoresIniciais(
       oculto: false,
     }
   }
+  const automatica =
+    primeiro.tipo === 'transferencia'
+      ? 'Transferência'
+      : categorias.find((c) => c.id === primeiro.categoriaId)?.nome
   const origem = grupo.find((l) => l.valorCentavos < 0) ?? primeiro
   const destino = grupo.find((l) => l.transferenciaId && l.valorCentavos > 0)
   return {
     tipo: primeiro.tipo,
     valor: centavosParaCampo(primeiro.valorCentavos),
-    descricao: primeiro.descricao,
+    // Descrição automática abre em branco, para acompanhar a troca de categoria.
+    descricao: primeiro.descricao === automatica ? '' : primeiro.descricao,
     data: primeiro.data,
     contaId: origem.contaId,
     contaDestinoId: destino?.contaId ?? '',
@@ -96,11 +102,14 @@ export function FolhaLancamento({ uid, hoje, contas, categorias, grupo = [], aoF
     resolver: zodResolver(
       criarFormulario(hoje, (idCategoria) => categorias.find((c) => c.id === idCategoria)?.nome),
     ),
-    defaultValues: valoresIniciais(grupo, contas, hoje),
+    defaultValues: valoresIniciais(grupo, contas, categorias, hoje),
   })
   const tipo = watch('tipo')
   const ocupado = isSubmitting || excluir.isPending
   const ehTransferencia = tipo === 'transferencia'
+  // Transferência usa outros ids. Se a tentativa que falhou chegou ao servidor, trocar entre ela
+  // e os outros tipos deixaria o lançamento antigo para trás.
+  const tipoTravado = !editando && erro !== null
   const contasDisponiveis = (emUso: string | undefined) => disponiveis(contas, emUso)
   const origemAtual = grupo.find((l) => l.valorCentavos < 0) ?? grupo[0]
   const destinoAtual = grupo.find((l) => l.transferenciaId && l.valorCentavos > 0)
@@ -151,6 +160,7 @@ export function FolhaLancamento({ uid, hoje, contas, categorias, grupo = [], aoF
     <Folha
       titulo={editando ? `Editar ${NOMES[tipo].objeto}` : 'Novo lançamento'}
       aoFechar={aoFechar}
+      ocupada={ocupado}
       aoAbrir={() => setFocus('valor')}
     >
       <form onSubmit={handleSubmit(aoEnviar)} noValidate className="flex flex-col gap-4">
@@ -160,15 +170,17 @@ export function FolhaLancamento({ uid, hoje, contas, categorias, grupo = [], aoF
             // Categoria de gasto em uma entrada é estorno: não pode sobrar da escolha anterior.
             registro={register('tipo', { onChange: () => setValue('categoriaId', '') })}
             opcoes={[
-              { valor: 'saida', nome: 'Gasto' },
-              { valor: 'entrada', nome: 'Entrada' },
+              { valor: 'saida', nome: 'Gasto', desabilitada: tipoTravado && ehTransferencia },
+              { valor: 'entrada', nome: 'Entrada', desabilitada: tipoTravado && ehTransferencia },
               ...(editando
                 ? []
                 : [
                     {
                       valor: 'transferencia' as const,
                       nome: 'Transferência',
-                      desabilitada: contasDisponiveis(undefined).length < 2,
+                      desabilitada:
+                        (tipoTravado && !ehTransferencia) ||
+                        contasDisponiveis(undefined).length < 2,
                     },
                   ]),
             ]}

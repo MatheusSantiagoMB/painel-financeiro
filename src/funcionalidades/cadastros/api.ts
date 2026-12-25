@@ -80,10 +80,12 @@ export function usePrimeiroAcesso(uid: string) {
             nome: 'categorias' as const,
             id: idCategoria,
             campos: { ...campos, arquivada: false },
+            // Outro aparelho pode ter começado antes e já mudado a categoria.
+            seExistir: 'manter' as const,
           })),
         ]),
       ),
-    onSuccess: async () => {
+    onSettled: async () => {
       await cliente.invalidateQueries({ queryKey: ['categorias', uid] })
       await cliente.invalidateQueries({ queryKey: ['contas', uid] })
     },
@@ -104,7 +106,7 @@ export function useSalvarConta(uid: string) {
         if (nova) await criar(t, uid, [{ nome: 'contas', id, campos: contaNova(dados) }])
         else editar(t, uid, { nome: 'contas', id, campos: dados })
       }),
-    onSuccess: () => cliente.invalidateQueries({ queryKey: ['contas', uid] }),
+    onSettled: () => cliente.invalidateQueries({ queryKey: ['contas', uid] }),
   })
 }
 
@@ -119,7 +121,7 @@ export function useSalvarCategoria(uid: string) {
           editar(t, uid, { nome: 'categorias', id, campos: dados })
         }
       }),
-    onSuccess: () => cliente.invalidateQueries({ queryKey: ['categorias', uid] }),
+    onSettled: () => cliente.invalidateQueries({ queryKey: ['categorias', uid] }),
   })
 }
 
@@ -128,6 +130,6 @@ export function useArquivar(uid: string, nome: 'contas' | 'categorias') {
   return useMutation({
     mutationFn: ({ id, arquivada }: { id: string; arquivada: boolean }) =>
       gravar(async (t) => editar(t, uid, { nome, id, campos: { arquivada } })),
-    onSuccess: () => cliente.invalidateQueries({ queryKey: [nome, uid] }),
+    onSettled: () => cliente.invalidateQueries({ queryKey: [nome, uid] }),
   })
 }

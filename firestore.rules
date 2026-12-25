@@ -22,6 +22,10 @@ service cloud.firestore {
       return v is string && v.size() >= min && v.size() <= max;
     }
 
+    function nomeValido(v) {
+      return texto(v, 1, 60) && v.trim().size() > 0;
+    }
+
     function textoOuNulo(v, max) {
       return v == null || texto(v, 1, max);
     }
@@ -32,7 +36,8 @@ service cloud.firestore {
     }
 
     function dataValida(v) {
-      return v is string && v.matches('^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+      // Dia de acordo com o mês. Só 29/02 de ano comum passa; o app não grava essa data.
+      return v is string && v.matches('^20[0-9]{2}-((0[1-9]|1[0-2])-(0[1-9]|1[0-9]|2[0-8])|(0[13-9]|1[0-2])-(29|30)|(0[13578]|1[02])-31|02-29)$');
     }
 
     function mesValido(v) {
@@ -56,7 +61,7 @@ service cloud.firestore {
       let campos = ['nome', 'tipo', 'moeda', 'saldoInicialCentavos', 'limiteCentavos',
         'diaFechamento', 'diaVencimento', 'arquivada', 'criadoEm', 'atualizadoEm'];
       return d.keys().hasOnly(campos) && d.keys().hasAll(campos)
-        && texto(d.nome, 1, 60)
+        && nomeValido(d.nome)
         && d.tipo in ['corrente', 'poupanca', 'dinheiro', 'cartao', 'investimento']
         && d.moeda == 'BRL'
         && centavos(d.saldoInicialCentavos)
@@ -70,7 +75,7 @@ service cloud.firestore {
     function categoriaValida(d) {
       let campos = ['nome', 'tipo', 'icone', 'cor', 'arquivada', 'criadoEm', 'atualizadoEm'];
       return d.keys().hasOnly(campos) && d.keys().hasAll(campos)
-        && texto(d.nome, 1, 60)
+        && nomeValido(d.nome)
         && d.tipo in ['entrada', 'saida']
         && texto(d.icone, 1, 40)
         && texto(d.cor, 1, 40)
@@ -102,7 +107,7 @@ service cloud.firestore {
         && textoOuNulo(d.categoriaId, 128)
         && (d.faturaMes == null || mesValido(d.faturaMes))
         && textoOuNulo(d.parcelamentoId, 128)
-        && (d.parcelaNumero == null || (d.parcelaNumero is int && d.parcelaNumero >= 1
+        && ((d.parcelaNumero == null && d.parcelaTotal == null) || (d.parcelaNumero is int && d.parcelaNumero >= 1
           && d.parcelaTotal is int && d.parcelaTotal <= 48 && d.parcelaNumero <= d.parcelaTotal))
         && textoOuNulo(d.recorrenciaId, 128)
         && d.origem in ['manual', 'importacao', 'recorrencia']
