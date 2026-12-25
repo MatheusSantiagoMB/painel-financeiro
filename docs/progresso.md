@@ -1,6 +1,6 @@
 # Progresso
 
-**Fase atual:** 3, aguardando o login do Firebase
+**Fase atual:** 3, aguardando o usuário liberar o domínio, entrar no site e informar o UID
 
 | Fase                                | Situação | Conferido em |
 | ----------------------------------- | -------- | ------------ |
@@ -18,14 +18,13 @@
 
 ## Dados do projeto
 
-- Nome do app: Painel financeiro (provisório)
+- Nome do app: Painel financeiro
 - Repositório: https://github.com/MatheusSantiagoMB/painel-financeiro
 - Site: https://matheussantiagomb.github.io/painel-financeiro/
-- ID do projeto Firebase:
+- ID do projeto Firebase: painel-financeiro-49570a
 
 ## Pendências e próximos passos
 
-- Usuário: entrar no Firebase; confirmar o nome do app e informar o e-mail de suporte do login (o e-mail não vai para o git).
-- O nome do app está provisório em `src/lib/app.ts`, `index.html` e `README.md`.
-- Depois do login: fase 3 de `docs/fases.md`, a partir do passo 1. O código do passo 7 e o teste do passo 9 já existem.
+- Usuário: adicionar `matheussantiagomb.github.io` aos domínios autorizados, entrar no site e informar o UID.
+- Depois: trocar `COLE_AQUI_SEU_UID` em `firestore.rules` (fase 3, passo 8).
 - O JavaScript inicial tem cerca de 1 MB (316 kB comprimido), quase todo do Firebase. Avaliar na fase 10.
