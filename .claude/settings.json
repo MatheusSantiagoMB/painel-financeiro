@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "extraKnownMarketplaces": {
+    "firebase": { "source": { "source": "github", "repo": "firebase/agent-skills" } }
+  },
+  "enabledPlugins": {
+    "firebase@firebase": true,
+    "context7@claude-plugins-official": true,
+    "playwright@claude-plugins-official": true,
+    "frontend-design@claude-plugins-official": true
+  },
+  "permissions": {
+    "allow": [
+      "Bash(npm install *)",
+      "Bash(npm ci)",
+      "Bash(npm run *)",
+      "Bash(npm view *)",
+      "Bash(npx shadcn@latest *)",
+      "Bash(npx biome *)",
+      "Bash(npx vitest *)",
+      "Bash(npx playwright *)",
+      "Bash(npx firebase projects:list *)",
+      "Bash(npx firebase apps:list *)",
+      "Bash(npx firebase apps:sdkconfig *)",
+      "Bash(npx firebase deploy --only firestore *)",
+      "Bash(npx firebase emulators:*)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git push)",
+      "Bash(git push -u origin *)",
+      "Bash(gh run *)",
+      "Bash(gh pr view *)",
+      "Bash(gh pr create *)",
+      "Bash(claude plugin list *)"
+    ],
+    "ask": [
+      "Bash(gh repo edit *)",
+      "Bash(npx firebase firestore:delete *)",
+      "Bash(npx firebase firestore:bulkdelete *)"
+    ],
+    "deny": [
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(gh repo delete *)",
+      "Bash(npx firebase firestore:databases:delete *)",
+      "Read(./**/*service-account*.json)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/formatar.mjs\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

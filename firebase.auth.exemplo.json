@@ -1,0 +1,11 @@
+{
+  "auth": {
+    "providers": {
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "NOME_DO_APP",
+        "supportEmail": "EMAIL_DO_DONO",
+        "authorizedRedirectUris": ["https://ID_DO_PROJETO.firebaseapp.com/__/auth/handler"]
+      }
+    }
+  }
+}

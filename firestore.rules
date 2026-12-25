@@ -1,0 +1,138 @@
+rules_version = '2';
+
+// O site é público, então a segurança dos dados está AQUI, e não na tela.
+// Tudo que não tem regra explícita é negado. Coleção nova = regra nova + teste novo.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Quem pode usar o app. O UID não é segredo: sem o login da pessoa, ele não abre nada.
+    // 'dono-local' é o usuário do emulador. Em produção o Firebase gera os UIDs, então ninguém
+    // consegue se cadastrar com esse nome.
+    function liberados() {
+      return ['dono-local', 'COLE_AQUI_SEU_UID'];
+    }
+
+    function ehDono(uid) {
+      return request.auth != null
+        && request.auth.uid == uid
+        && request.auth.uid in liberados();
+    }
+
+    function texto(v, min, max) {
+      return v is string && v.size() >= min && v.size() <= max;
+    }
+
+    function textoOuNulo(v, max) {
+      return v == null || texto(v, 1, max);
+    }
+
+    // Dinheiro é sempre inteiro, em centavos. Limite: R$ 999.999.999,99.
+    function centavos(v) {
+      return v is int && v >= -99999999999 && v <= 99999999999;
+    }
+
+    function dataValida(v) {
+      return v is string && v.matches('^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+    }
+
+    function mesValido(v) {
+      return v is string && v.matches('^20[0-9]{2}-(0[1-9]|1[0-2])$');
+    }
+
+    function diaOuNulo(v) {
+      return v == null || (v is int && v >= 1 && v <= 31);
+    }
+
+    // criadoEm nasce com a hora do servidor e nunca muda; atualizadoEm muda sempre.
+    function carimbosNovos(d) {
+      return d.criadoEm == request.time && d.atualizadoEm == request.time;
+    }
+
+    function carimbosEditados(d, antes) {
+      return d.criadoEm == antes.criadoEm && d.atualizadoEm == request.time;
+    }
+
+    function contaValida(d) {
+      let campos = ['nome', 'tipo', 'moeda', 'saldoInicialCentavos', 'limiteCentavos',
+        'diaFechamento', 'diaVencimento', 'arquivada', 'criadoEm', 'atualizadoEm'];
+      return d.keys().hasOnly(campos) && d.keys().hasAll(campos)
+        && texto(d.nome, 1, 60)
+        && d.tipo in ['corrente', 'poupanca', 'dinheiro', 'cartao', 'investimento']
+        && d.moeda == 'BRL'
+        && centavos(d.saldoInicialCentavos)
+        && (d.limiteCentavos == null || (centavos(d.limiteCentavos) && d.limiteCentavos >= 0))
+        && diaOuNulo(d.diaFechamento)
+        && diaOuNulo(d.diaVencimento)
+        && (d.tipo != 'cartao' || (d.diaFechamento != null && d.diaVencimento != null))
+        && d.arquivada is bool;
+    }
+
+    function categoriaValida(d) {
+      let campos = ['nome', 'tipo', 'icone', 'cor', 'arquivada', 'criadoEm', 'atualizadoEm'];
+      return d.keys().hasOnly(campos) && d.keys().hasAll(campos)
+        && texto(d.nome, 1, 60)
+        && d.tipo in ['entrada', 'saida']
+        && texto(d.icone, 1, 40)
+        && texto(d.cor, 1, 40)
+        && d.arquivada is bool;
+    }
+
+    // O sinal acompanha o tipo: entrada é positiva, saída é negativa.
+    // Transferência são dois lançamentos (um de cada sinal) com o mesmo transferenciaId.
+    // Estorno é uma entrada na categoria da compra.
+    function sinalCerto(d) {
+      return (d.tipo == 'entrada' && d.valorCentavos > 0 && d.transferenciaId == null)
+        || (d.tipo == 'saida' && d.valorCentavos < 0 && d.transferenciaId == null)
+        || (d.tipo == 'transferencia' && d.valorCentavos != 0 && d.transferenciaId != null);
+    }
+
+    function lancamentoValido(d) {
+      let campos = ['tipo', 'valorCentavos', 'data', 'mes', 'descricao', 'contaId', 'categoriaId',
+        'faturaMes', 'parcelamentoId', 'parcelaNumero', 'parcelaTotal', 'recorrenciaId',
+        'transferenciaId', 'origem', 'ocultoNasAnalises', 'criadoEm', 'atualizadoEm'];
+      return d.keys().hasOnly(campos) && d.keys().hasAll(campos)
+        && centavos(d.valorCentavos)
+        && textoOuNulo(d.transferenciaId, 128)
+        && sinalCerto(d)
+        && dataValida(d.data)
+        && mesValido(d.mes)
+        && d.data.matches('^' + d.mes + '-.*$')
+        && texto(d.descricao, 1, 140)
+        && texto(d.contaId, 1, 128)
+        && textoOuNulo(d.categoriaId, 128)
+        && (d.faturaMes == null || mesValido(d.faturaMes))
+        && textoOuNulo(d.parcelamentoId, 128)
+        && (d.parcelaNumero == null || (d.parcelaNumero is int && d.parcelaNumero >= 1
+          && d.parcelaTotal is int && d.parcelaTotal <= 48 && d.parcelaNumero <= d.parcelaTotal))
+        && textoOuNulo(d.recorrenciaId, 128)
+        && d.origem in ['manual', 'importacao', 'recorrencia']
+        && d.ocultoNasAnalises is bool;
+    }
+
+    match /usuarios/{uid} {
+      match /contas/{id} {
+        allow read, delete: if ehDono(uid);
+        allow create: if ehDono(uid) && contaValida(request.resource.data)
+          && carimbosNovos(request.resource.data);
+        allow update: if ehDono(uid) && contaValida(request.resource.data)
+          && carimbosEditados(request.resource.data, resource.data);
+      }
+
+      match /categorias/{id} {
+        allow read, delete: if ehDono(uid);
+        allow create: if ehDono(uid) && categoriaValida(request.resource.data)
+          && carimbosNovos(request.resource.data);
+        allow update: if ehDono(uid) && categoriaValida(request.resource.data)
+          && carimbosEditados(request.resource.data, resource.data);
+      }
+
+      match /lancamentos/{id} {
+        allow read, delete: if ehDono(uid);
+        allow create: if ehDono(uid) && lancamentoValido(request.resource.data)
+          && carimbosNovos(request.resource.data);
+        allow update: if ehDono(uid) && lancamentoValido(request.resource.data)
+          && carimbosEditados(request.resource.data, resource.data);
+      }
+    }
+  }
+}
