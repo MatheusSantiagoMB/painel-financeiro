@@ -26,6 +26,7 @@ import {
   usePessoas,
 } from '@/funcionalidades/casa/api'
 import { FolhaLancamento } from '@/funcionalidades/lancamentos/componentes/FolhaLancamento'
+import { useFixos, useLancarFixos } from '@/funcionalidades/plano/api'
 import { dataDeHoje } from '@/lib/agora'
 
 export const Route = createRootRoute({
@@ -53,6 +54,7 @@ function App() {
   const navegar = useNavigate()
   const eu = acharEu(usePessoas().data, email)
   useParteDaCasa(uid, eu?.pessoaId)
+  useFixosVencidos(uid)
 
   if (!contas.data || !categorias.data) {
     const erro = contas.error ?? categorias.error
@@ -116,6 +118,17 @@ function useParteDaCasa(uid: string, pessoaId: string | undefined) {
   useEffect(() => {
     if (isError)
       toast.error('Sua parte da fatura não entrou no painel. Abra Casa para tentar de novo.')
+  }, [isError])
+}
+
+/** Também ao abrir: salário e contas do mês que venceram desde a última visita. */
+function useFixosVencidos(uid: string) {
+  const fixos = useFixos(uid)
+  const lancados = useLancarFixos(uid, fixos.data, dataDeHoje())
+  const isError = lancados.isError || (fixos.isError && !fixos.data)
+  useEffect(() => {
+    if (isError)
+      toast.error('Nem todos os fixos do mês foram lançados. Abra o app de novo para tentar.')
   }, [isError])
 }
 

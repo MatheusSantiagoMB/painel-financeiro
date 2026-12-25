@@ -27,6 +27,10 @@ Formato: data, decisão, motivo. A mais nova em cima.
 
 ## 2026-12-25
 
+- **Firestore na versão leve (`firebase/firestore/lite`).** O app só lê e grava direto no servidor; tempo real e cache próprio não são usados. O arquivo inicial caiu de 1,2 MB para cerca de 0,87 MB. Sem conexão, ela devolve o código `unknown`, tratado em `src/lib/erros.ts`.
+- **Saíram `date-fns`, `@tanstack/react-table` e `@testing-library/user-event`,** que nada usava. `recharts` fica para a fase 5.
+- **Um teto único para gastos variáveis, em vez de limite por categoria.** Pedido do dono: um valor só para tudo que é escolha. A fase 7 passou na frente da 5 e da 6.
+- **Tela Plano no menu do celular, no lugar de Contas.** Contas foi para Configurações: o teto é consultado todo dia, a conta não.
 - **Instalável no celular sem service worker.** Bastam o `manifest.webmanifest` e os ícones. O app precisa de internet de qualquer forma, e sem cache próprio ninguém fica preso em versão velha.
 - **Marca amarela "marca-texto" e fonte Atkinson Hyperlegible Next.** Verde e vermelho já são do dinheiro; a fonte distingue bem os números. Tokens em `docs/design.md`. Dependência: `@fontsource-variable/atkinson-hyperlegible-next`, para não carregar fonte de terceiros.
 - **Dependências que o shadcn/ui trouxe:** `radix-ui`, `class-variance-authority`, `cn` e `tw-animate-css`. O pacote `shadcn` fica em desenvolvimento, porque só o CSS dele entra no build.

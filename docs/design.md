@@ -44,7 +44,7 @@ Evite a cara padrão de modelo pronto: degradê roxo, cartões idênticos em gra
 ## Navegação
 
 - Computador: barra lateral. Celular: barra inferior com quatro itens e o botão **+** no centro.
-- Telas: Painel, Lançamentos, Cartões, Orçamentos, Metas, Patrimônio, Configurações. Uma tela só aparece no menu quando existe.
+- Telas: Painel, Lançamentos, Plano (teto, fixos e metas), Cartões, Patrimônio, Configurações. Uma tela só aparece no menu quando existe.
 
 ## Painel, de cima para baixo
 

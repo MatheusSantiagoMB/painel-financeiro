@@ -7,7 +7,7 @@ import {
   signInWithPopup,
   signOut,
 } from 'firebase/auth'
-import { collection, getDocsFromServer, limit, query } from 'firebase/firestore'
+import { collection, getDocs, limit, query } from 'firebase/firestore/lite'
 import { useEffect, useRef, useState } from 'react'
 import { firebase } from '@/lib/firebase'
 import { esquemaUsuario, type Usuario } from './esquema'
@@ -52,8 +52,7 @@ export function useSessao(): Sessao {
 /** Quem não está na lista de `firestore.rules` recebe "negado" na primeira leitura. */
 async function testarAcesso(uid: string): Promise<'liberado' | 'negado'> {
   try {
-    // Do servidor: sem conexão isto falha, em vez de devolver uma lista vazia do cache.
-    await getDocsFromServer(query(collection(firebase().db, `usuarios/${uid}/contas`), limit(1)))
+    await getDocs(query(collection(firebase().db, `usuarios/${uid}/contas`), limit(1)))
     return 'liberado'
   } catch (erro) {
     if (erro instanceof FirebaseError && erro.code === 'permission-denied') return 'negado'

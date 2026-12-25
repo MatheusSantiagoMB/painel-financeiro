@@ -11,7 +11,7 @@ import {
   serverTimestamp,
   Timestamp,
   type Transaction,
-} from 'firebase/firestore'
+} from 'firebase/firestore/lite'
 import type { z } from 'zod'
 
 export const usarEmuladores = import.meta.env.VITE_USAR_EMULADORES === 'true'
@@ -75,6 +75,10 @@ export type Colecao =
   | 'categorias'
   | 'lancamentos'
   | 'preferencias'
+  | 'orcamentos'
+  | 'recorrencias'
+  | 'metas'
+  | `metas/${string}/movimentos`
   | 'pessoas'
   | 'faturas'
   | `faturas/${string}/itens`
@@ -114,6 +118,26 @@ const referencia = (espaco: Espaco, nome: Colecao, id: string) =>
  */
 export function gravar(operacao: (transacao: Transaction) => Promise<void>): Promise<void> {
   return runTransaction(firebase().db, operacao, { maxAttempts: 2 })
+}
+
+/** Lê dentro da transação, para decidir com o que está no servidor agora. */
+export async function ler<T extends DocumentData>(
+  transacao: Transaction,
+  espaco: Espaco,
+  nome: Colecao,
+  id: string,
+  esquema: z.ZodType<T>,
+): Promise<T | undefined> {
+  return (await transacao.get(doc(colecao(espaco, nome, esquema), id))).data()
+}
+
+/** Como ler(), mas falha se o documento foi apagado em outro aparelho. */
+export async function exigir<T extends DocumentData>(
+  ...[transacao, espaco, nome, id, esquema]: Parameters<typeof ler<T>>
+): Promise<T> {
+  const atual = await ler(transacao, espaco, nome, id, esquema)
+  if (atual) return atual
+  throw Object.assign(new Error(`${nome}/${id} não existe`), { code: 'not-found' })
 }
 
 interface Novo {

@@ -189,7 +189,9 @@ Pedido do dono em 2026-12-25. Na casa são três pessoas. Todo mês a mãe pega 
 
 **Pronto quando:** todos os casos de `docs/dominio.md` têm teste e pagar uma fatura não muda o total de gastos do mês.
 
-## Fase 7. Orçamentos, metas e recorrências
+## Fase 7. Teto de gastos, metas e fixos
+
+Feita antes das fases 5 e 6, a pedido do dono. Um teto único para os gastos variáveis, em vez de um limite por categoria.
 
 **Pronto quando:** abrir o app duas vezes, ou em dois aparelhos, não duplica recorrência, e os avisos de 80% e 100% aparecem.
 

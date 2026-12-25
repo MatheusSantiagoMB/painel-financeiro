@@ -2,8 +2,12 @@ import { z } from 'zod'
 
 const comCodigo = z.object({ code: z.string() })
 
+const SEM_CONEXAO = 'Sem conexão com o banco. Confira a internet e tente de novo.'
+
 const MENSAGENS: Record<string, string> = {
-  unavailable: 'Sem conexão com o banco. Confira a internet e tente de novo.',
+  unavailable: SEM_CONEXAO,
+  // A versão leve do Firestore usa este código quando a chamada nem chega ao servidor.
+  unknown: SEM_CONEXAO,
   'permission-denied':
     'O banco recusou a operação. Se você já usava o app, saia e entre de novo; se continuar, as regras precisam de revisão.',
   'not-found': 'Este registro não existe mais. Ele pode ter sido apagado em outro aparelho.',
@@ -13,7 +17,9 @@ const MENSAGENS: Record<string, string> = {
 }
 
 export const ehFaltaDeConexao = (erro: unknown) =>
-  ['unavailable', 'deadline-exceeded'].includes(comCodigo.safeParse(erro).data?.code ?? '')
+  ['unavailable', 'deadline-exceeded', 'unknown'].includes(
+    comCodigo.safeParse(erro).data?.code ?? '',
+  )
 
 export function mensagemDoErro(erro: unknown): string {
   if (erro instanceof z.ZodError) return 'Há um registro em formato que o app não reconhece.'

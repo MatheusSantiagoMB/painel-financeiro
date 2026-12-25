@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, test } from '@playwright/test'
-import { criarPrimeiraConta, entrar, limparBanco, vigiarErros } from './apoio.ts'
+import { criarPrimeiraConta, entrar, irPara, limparBanco, vigiarErros } from './apoio.ts'
 
 test.beforeEach(limparBanco)
 
@@ -154,7 +154,7 @@ test('a mãe divide a fatura e a parte de cada um chega ao painel certo', async 
   await expect(page.getByLabel('Valor (R$)')).toHaveAttribute('readonly')
   await page.getByLabel('Descrição (opcional)').fill('Cartão da mãe')
   await page.getByRole('button', { name: 'Salvar gasto' }).click()
-  await page.getByRole('link', { name: 'Contas', exact: true }).click()
+  await irPara(page, 'Contas')
   await expect(page.getByRole('button', { name: /Banco Azul/ })).toContainText('R$ 936,15')
 
   // A mãe corrige: a farmácia era só dela. O valor muda no painel; a descrição escolhida, não.

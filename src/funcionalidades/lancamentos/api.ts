@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { getDocsFromServer, orderBy, query, where } from 'firebase/firestore'
+import { getDocs, orderBy, query, where } from 'firebase/firestore/lite'
 import {
   CAMPOS_DE_OUTRAS_FASES,
   type DadosLancamento,
@@ -12,7 +12,7 @@ export function useLancamentosDoMes(uid: string, mes: string) {
   return useQuery({
     queryKey: ['lancamentos', uid, { mes }],
     queryFn: async (): Promise<Lancamento[]> => {
-      const resposta = await getDocsFromServer(
+      const resposta = await getDocs(
         query(
           colecao(uid, 'lancamentos', esquemaLancamento),
           where('mes', '==', mes),

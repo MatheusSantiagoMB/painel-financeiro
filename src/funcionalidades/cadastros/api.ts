@@ -1,12 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  collection,
-  getAggregateFromServer,
-  getDocsFromServer,
-  query,
-  sum,
-  where,
-} from 'firebase/firestore'
+import { collection, getAggregate, getDocs, query, sum, where } from 'firebase/firestore/lite'
 import { colecao, criar, editar, firebase, gravar } from '@/lib/firebase'
 import { CATEGORIAS_INICIAIS } from './categoriasIniciais'
 import {
@@ -24,7 +17,7 @@ export function useContas(uid: string) {
   return useQuery({
     queryKey: ['contas', uid],
     queryFn: async (): Promise<Conta[]> => {
-      const resposta = await getDocsFromServer(colecao(uid, 'contas', esquemaConta))
+      const resposta = await getDocs(colecao(uid, 'contas', esquemaConta))
       return resposta.docs.map((d) => d.data()).sort(porNome)
     },
   })
@@ -34,7 +27,7 @@ export function useCategorias(uid: string) {
   return useQuery({
     queryKey: ['categorias', uid],
     queryFn: async (): Promise<Categoria[]> => {
-      const resposta = await getDocsFromServer(colecao(uid, 'categorias', esquemaCategoria))
+      const resposta = await getDocs(colecao(uid, 'categorias', esquemaCategoria))
       return resposta.docs.map((d) => d.data()).sort(porNome)
     },
   })
@@ -48,7 +41,7 @@ export function useSaldos(uid: string, contas: Conta[], hoje: string) {
       const lancamentos = collection(firebase().db, 'usuarios', uid, 'lancamentos')
       const saldos = await Promise.all(
         contas.map(async (conta) => {
-          const soma = await getAggregateFromServer(
+          const soma = await getAggregate(
             query(lancamentos, where('contaId', '==', conta.id), where('data', '<=', hoje)),
             { movimento: sum('valorCentavos') },
           )

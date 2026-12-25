@@ -2,14 +2,14 @@ import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/
 import {
   deleteField,
   doc,
-  getAggregateFromServer,
-  getDocFromServer,
-  getDocsFromServer,
+  getAggregate,
+  getDoc,
+  getDocs,
   limit,
   orderBy,
   query,
   sum,
-} from 'firebase/firestore'
+} from 'firebase/firestore/lite'
 import {
   calcularPartes,
   idDoLancamentoDaCasa,
@@ -49,7 +49,7 @@ export function usePessoas() {
   return useQuery({
     queryKey: ['casa', 'pessoas'],
     queryFn: async (): Promise<Pessoa[]> => {
-      const resposta = await getDocsFromServer(colecao(CASA, 'pessoas', esquemaPessoa))
+      const resposta = await getDocs(colecao(CASA, 'pessoas', esquemaPessoa))
       // Ordem fixa: quem criou a casa primeiro, depois na ordem dos convites.
       return resposta.docs
         .map((d) => d.data())
@@ -108,7 +108,7 @@ export function useFaturas(ligada = true) {
     queryKey: ['casa', 'faturas'],
     enabled: ligada,
     queryFn: async (): Promise<Fatura[]> => {
-      const resposta = await getDocsFromServer(
+      const resposta = await getDocs(
         query(colecao(CASA, 'faturas', esquemaFatura), orderBy('mes', 'desc'), limit(36)),
       )
       return resposta.docs
@@ -121,7 +121,7 @@ export function useFaturas(ligada = true) {
 export const chaveDosItens = (faturaId: string) => ['casa', 'itens', faturaId]
 
 async function lerItens(faturaId: string): Promise<Item[]> {
-  const resposta = await getDocsFromServer(colecao(CASA, `faturas/${faturaId}/itens`, esquemaItem))
+  const resposta = await getDocs(colecao(CASA, `faturas/${faturaId}/itens`, esquemaItem))
   return resposta.docs
     .map((d) => d.data())
     .sort((a, b) => a.ordem - b.ordem || a.criadoEm - b.criadoEm)
@@ -421,8 +421,8 @@ export function useCaixinha(ligada = true) {
       const caixinha = colecao(CASA, 'caixinha', esquemaMovimento)
       // O servidor soma tudo; a lista traz só os últimos.
       const [soma, resposta] = await Promise.all([
-        getAggregateFromServer(caixinha, { saldo: sum('valorCentavos') }),
-        getDocsFromServer(query(caixinha, orderBy('data', 'desc'), limit(100))),
+        getAggregate(caixinha, { saldo: sum('valorCentavos') }),
+        getDocs(query(caixinha, orderBy('data', 'desc'), limit(100))),
       ])
       return {
         saldoCentavos: soma.data().saldo,
@@ -471,9 +471,7 @@ export function useDestino(uid: string) {
   return useQuery({
     queryKey: ['casa', 'destino', uid],
     queryFn: async (): Promise<Destino | null> => {
-      const resposta = await getDocFromServer(
-        doc(colecao(uid, 'preferencias', esquemaDestino), 'casa'),
-      )
+      const resposta = await getDoc(doc(colecao(uid, 'preferencias', esquemaDestino), 'casa'))
       return resposta.data() ?? null
     },
   })
@@ -538,7 +536,7 @@ export function useLevarAoPainel(alvo: {
           destino,
         )
         const campos = dados && montarLancamentos(id, dados)[0]?.campos
-        const atual = (await getDocFromServer(doc(lancamentos, id))).data()
+        const atual = (await getDoc(doc(lancamentos, id))).data()
         if (campos && !atual) {
           await gravar((t) =>
             criar(t, uid, [

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { criarPrimeiraConta, entrar, limparBanco, vigiarErros } from './apoio.ts'
+import { criarPrimeiraConta, entrar, irPara, limparBanco, vigiarErros } from './apoio.ts'
 
 test.beforeEach(limparBanco)
 
@@ -26,9 +26,6 @@ async function lancar(page: Page, l: Lancar) {
   await folha.getByRole('button', { name: /^Salvar/ }).click()
   await expect(folha).toBeHidden()
 }
-
-const irPara = (page: Page, nome: string) =>
-  page.getByRole('link', { name: nome, exact: true }).click()
 
 /** Texto da tela com espaço comum no lugar do que o Intl usa depois de "R$". */
 async function temTexto(page: Page, papel: 'region' | 'main', nome: string, textos: string[]) {

@@ -68,22 +68,29 @@ Casos de teste:
 - Compra em 31/01, segunda parcela em 28/02 e terceira em 31/03 (sempre a partir da data original).
 - Ao apagar ou editar: "só esta", "esta e as próximas" ou "todas".
 
-## Recorrências (assinaturas e contas fixas)
+## Gastos e entradas fixos (recorrências)
 
-- Guardam valor, dia, conta, categoria e situação ativa ou pausada.
+- Guardam tipo, valor, dia, conta, categoria e situação ativa ou pausada. Podem ter um último mês, para parcelas.
 - Sem servidor, nada roda sozinho. Ao abrir o app, ele cria os lançamentos que venceram desde a última visita.
 - O id do lançamento gerado é `rec_{recorrenciaId}_{AAAA-MM}`. Abrir o app em dois aparelhos não duplica.
+- `geradoAte` guarda o último mês lançado e avança na mesma transação. Assim, um lançamento que a pessoa excluiu não volta.
+- Editar vale para os próximos meses. O que venceu durante uma pausa não é lançado ao reativar, e o último mês anda junto: a pausa não consome parcelas.
+- Um fixo que terminou e é retomado recomeça de agora, sem lançar os meses parados.
+- **Sobra depois do teto** = entradas fixas − gastos fixos − teto, em um mês comum.
 
-## Orçamentos
+## Teto de gastos variáveis
 
-- Um limite por categoria de saída, por mês. O mês novo começa com os limites do anterior.
-- Avisos em 80% e 100%.
-- Ritmo: gasto até hoje comparado com o mesmo dia do mês anterior.
+- Um valor só por mês, para tudo que é escolha do dia a dia: sair, lanches, corridas, compras.
+- **Não gastam o teto:** gastos fixos, a parte da pessoa na fatura da casa, parcelas, transferências, lançamentos ocultos e as categorias que a pessoa deixou de fora. Categoria nova conta.
+- Estorno devolve ao teto. Gasto com data futura no mês já conta.
+- O teto vale do mês em que foi definido em diante; o mês novo começa com o anterior.
+- Por semana = o que resta × 7 ÷ dias que faltam, com hoje, arredondado para baixo. Na última semana é tudo que resta.
+- Avisos em 80%, em 100% e quando passa.
 
 ## Metas
 
-- Nome, valor alvo, prazo opcional e movimentos (guardar ou retirar).
-- Por mês = quanto falta ÷ meses até o prazo, arredondado para cima.
+- Nome, valor alvo, prazo opcional (mês) e movimentos (guardar ou retirar).
+- Por mês = quanto falta ÷ meses até o prazo, arredondado para cima. No mês do prazo, é tudo que falta.
 - Meta é uma separação mental do dinheiro: não altera saldo nem conta como gasto.
 
 ## Importação (OFX e CSV)

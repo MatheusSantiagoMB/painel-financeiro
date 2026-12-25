@@ -30,3 +30,12 @@ export function vigiarErros(page: Page): string[] {
   page.on('pageerror', (erro) => erros.push(erro.message))
   return erros
 }
+
+/** No celular, Contas fica dentro de Configurações. */
+export async function irPara(page: Page, nome: string) {
+  const link = page.getByRole('link', { name: nome, exact: true })
+  if (nome === 'Contas' && !(await link.isVisible())) {
+    await page.getByRole('link', { name: 'Configurações', exact: true }).click()
+    await page.getByRole('link', { name: 'Abrir contas' }).click()
+  } else await link.click()
+}

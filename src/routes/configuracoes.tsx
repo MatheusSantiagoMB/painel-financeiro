@@ -42,6 +42,16 @@ function Configuracoes() {
 
       <Instalar />
 
+      <section aria-labelledby="titulo-contas" className="flex flex-col items-start gap-3">
+        <h2 id="titulo-contas" className="text-lg font-semibold">
+          Contas
+        </h2>
+        <p className="text-muted-foreground">Onde está o seu dinheiro e quanto há em cada uma.</p>
+        <Button asChild variant="outline">
+          <Link to="/contas">Abrir contas</Link>
+        </Button>
+      </section>
+
       <section aria-labelledby="titulo-categorias" className="flex flex-col items-start gap-3">
         <h2 id="titulo-categorias" className="text-lg font-semibold">
           Categorias

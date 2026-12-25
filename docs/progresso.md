@@ -1,6 +1,6 @@
 # Progresso
 
-**Fase atual:** 4 e 4B publicadas, aguardando o dono testar no site. Próxima: 5 (Painel)
+**Fase atual:** 4, 4B e 7 publicadas, aguardando o dono testar no site. Próxima sugerida: 6 (cartões), com fatura individual e compras de terceiros
 
 | Fase                                | Situação                                                          | Conferido em |
 | ----------------------------------- | ----------------------------------------------------------------- | ------------ |
@@ -12,7 +12,7 @@
 | 4B. Casa (gastos compartilhados)    | publicada; falta conferir com as três pessoas e com faturas reais |              |
 | 5. Painel                           | pendente                                                          |              |
 | 6. Cartões, faturas e parcelas      | pendente                                                          |              |
-| 7. Orçamentos, metas e recorrências | pendente                                                          |              |
+| 7. Teto, metas e fixos              | publicada; falta conferir com o login do dono                     |              |
 | 8. Importação e backup              | pendente                                                          |              |
 | 9. Patrimônio e avisos              | pendente                                                          |              |
 | 10. Acabamento                      | pendente                                                          |              |
@@ -26,10 +26,12 @@
 
 ## Pendências e próximos passos
 
+- Fase 6, pedidos do dono: abrir a própria fatura a partir de arquivo (um dos formatos é CSV com colunas `date,title,amount`) e marcar compras de terceiros, com quanto falta receber.
+- Fase 9: poder marcar um dinheiro guardado como "não é meu", para não somar no patrimônio.
 - Instalação no celular publicada. Falta o dono instalar no aparelho dele e conferir o login do Google com o app instalado, principalmente no iPhone.
 - Usuário: criar a primeira conta e lançar um gasto no site. É o que prova os índices em produção.
 - Usuário: em Casa, começar a casa, convidar a mãe (com "Lança e divide as faturas") e a outra pessoa, e abrir uma fatura real de cada banco.
 - A leitura do CSV do C6 e do PDF do Santander foi testada só com arquivos fictícios, feitos a partir de leitores públicos. Se uma fatura real falhar, peça ao dono só o texto das linhas com nomes e valores trocados. Fatura real nunca entra no repositório.
 - As regras limitam consultas a documentos por gravação. 300 itens de uma vez passam no emulador; confirmar em produção com a primeira fatura.
 - No Windows, rode os testes a partir de `D:\` maiúsculo. Com `d:`, o Vitest carrega os módulos duas vezes e falha.
-- O JavaScript inicial tem cerca de 1 MB (316 kB comprimido), quase todo do Firebase. Avaliar na fase 10.
+- O JavaScript inicial tem cerca de 0,87 MB (276 kB comprimido). O maior peso restante é React, Zod e o login do Firebase. Avaliar na fase 10.

@@ -43,3 +43,15 @@ export function ErroAoSalvar({ erro }: { erro: unknown }) {
     </p>
   )
 }
+
+/** A releitura falhou, mas há dados na tela. Eles ficam, com o aviso. */
+export function Desatualizado({ aoTentar }: { aoTentar: () => void }) {
+  return (
+    <div role="alert" className="flex flex-wrap items-center gap-3">
+      <p className="text-destructive">Estes valores podem estar desatualizados.</p>
+      <Button variant="outline" onClick={aoTentar}>
+        Tentar de novo
+      </Button>
+    </div>
+  )
+}

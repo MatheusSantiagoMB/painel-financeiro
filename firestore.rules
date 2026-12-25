@@ -142,6 +142,47 @@ service cloud.firestore {
         && texto(d.categoriaId, 1, 128);
     }
 
+    // Um teto só, para todos os gastos variáveis. O id é o mês em que ele começa a valer.
+    function orcamentoValido(d, id) {
+      let campos = ['mes', 'limiteCentavos', 'categoriasFora', 'criadoEm', 'atualizadoEm'];
+      return d.keys().hasOnly(campos) && d.keys().hasAll(campos)
+        && mesValido(d.mes) && d.mes == id
+        && centavos(d.limiteCentavos) && d.limiteCentavos > 0
+        && d.categoriasFora is list && d.categoriasFora.size() <= 200;
+    }
+
+    // O valor vem sem sinal; o tipo diz se entra ou sai.
+    function recorrenciaValida(d) {
+      let campos = ['tipo', 'descricao', 'valorCentavos', 'dia', 'contaId', 'categoriaId', 'ativa',
+        'geradoAte', 'fim', 'criadoEm', 'atualizadoEm'];
+      return d.keys().hasOnly(campos) && d.keys().hasAll(campos)
+        && d.tipo in ['entrada', 'saida']
+        && texto(d.descricao, 1, 140)
+        && centavos(d.valorCentavos) && d.valorCentavos > 0
+        && d.dia is int && d.dia >= 1 && d.dia <= 31
+        && texto(d.contaId, 1, 128)
+        && texto(d.categoriaId, 1, 128)
+        && d.ativa is bool
+        && mesValido(d.geradoAte)
+        && (d.fim == null || mesValido(d.fim));
+    }
+
+    function metaValida(d) {
+      let campos = ['nome', 'alvoCentavos', 'prazo', 'criadoEm', 'atualizadoEm'];
+      return d.keys().hasOnly(campos) && d.keys().hasAll(campos)
+        && nomeValido(d.nome)
+        && centavos(d.alvoCentavos) && d.alvoCentavos > 0
+        && (d.prazo == null || mesValido(d.prazo));
+    }
+
+    // Positivo guarda, negativo retira.
+    function movimentoDaMetaValido(d) {
+      let campos = ['valorCentavos', 'data', 'criadoEm', 'atualizadoEm'];
+      return d.keys().hasOnly(campos) && d.keys().hasAll(campos)
+        && centavos(d.valorCentavos) && d.valorCentavos != 0
+        && dataValida(d.data);
+    }
+
     function pessoaValida(d, email) {
       let campos = ['pessoaId', 'nome', 'email', 'lanca', 'administra', 'ativa', 'criadoEm',
         'atualizadoEm'];
@@ -262,6 +303,38 @@ service cloud.firestore {
           && carimbosNovos(request.resource.data);
         allow update: if ehDono(uid) && preferenciaDaCasaValida(request.resource.data)
           && carimbosEditados(request.resource.data, resource.data);
+      }
+
+      match /orcamentos/{id} {
+        allow read, delete: if ehDono(uid);
+        allow create: if ehDono(uid) && orcamentoValido(request.resource.data, id)
+          && carimbosNovos(request.resource.data);
+        allow update: if ehDono(uid) && orcamentoValido(request.resource.data, id)
+          && carimbosEditados(request.resource.data, resource.data);
+      }
+
+      match /recorrencias/{id} {
+        allow read, delete: if ehDono(uid);
+        allow create: if ehDono(uid) && recorrenciaValida(request.resource.data)
+          && carimbosNovos(request.resource.data);
+        allow update: if ehDono(uid) && recorrenciaValida(request.resource.data)
+          && carimbosEditados(request.resource.data, resource.data);
+      }
+
+      match /metas/{id} {
+        allow read, delete: if ehDono(uid);
+        allow create: if ehDono(uid) && metaValida(request.resource.data)
+          && carimbosNovos(request.resource.data);
+        allow update: if ehDono(uid) && metaValida(request.resource.data)
+          && carimbosEditados(request.resource.data, resource.data);
+
+        match /movimentos/{movimentoId} {
+          allow read, delete: if ehDono(uid);
+          allow create: if ehDono(uid) && movimentoDaMetaValido(request.resource.data)
+            && carimbosNovos(request.resource.data);
+          allow update: if ehDono(uid) && movimentoDaMetaValido(request.resource.data)
+            && carimbosEditados(request.resource.data, resource.data);
+        }
       }
 
       match /contas/{id} {
