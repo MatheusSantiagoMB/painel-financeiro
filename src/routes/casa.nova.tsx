@@ -13,12 +13,15 @@ function Nova() {
   const navegar = Route.useNavigate()
   return (
     <div className="flex max-w-2xl flex-col gap-6">
-      <h1 className="text-3xl font-bold">Nova fatura</h1>
+      <Link to="/casa" className="flex min-h-11 items-center self-start underline">
+        Voltar para a casa
+      </Link>
+      <h1 className="-mt-4 text-3xl font-bold">Nova fatura</h1>
       {!eu.lanca ? (
         <EstadoVazio
           acao={
             <Button asChild>
-              <Link to="/casa">Voltar para a casa</Link>
+              <Link to="/casa">Ver as faturas</Link>
             </Button>
           }
         >

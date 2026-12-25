@@ -95,6 +95,23 @@ Casos de teste:
 - Mesmo valor e data a até 3 dias de um lançamento manual: "parece repetido", desmarcada por padrão.
 - Limite: arquivo de 5 MB.
 
+## Casa (fatura dividida e caixinha)
+
+- Cada compra da fatura é de uma pessoa, de algumas ou de todas, sempre em partes iguais. Estorno divide do mesmo jeito, negativo.
+- A soma das partes é sempre igual ao total. A sobra de centavos começa em uma pessoa diferente a cada compra: R$ 100,00 por três dá 33,34 + 33,33 + 33,33.
+- Uma fatura por cartão e mês, com o nome do **mês do vencimento**. Só conclui com tudo dividido.
+- A parte de cada um vira gasto no painel individual, **na data do vencimento**. Se a fatura for corrigida, mudam só o valor e a data. Parte zero apaga o lançamento; parte negativa vira estorno.
+- Quem paga a fatura ao banco não deve nada; os outros devem a parte deles a essa pessoa. Se a parte mudar depois do pagamento, aparece só a diferença.
+- **Sugestão:** a mesma loja repete a divisão da última vez, olhando as seis faturas anteriores. A parcela segue a parcela anterior. Loja já dividida de jeitos diferentes fica sem sugestão.
+- Caixinha: guardar e retirar. Não mexe no painel individual de ninguém.
+
+### Arquivos aceitos
+
+- **C6, CSV:** separador `;`, data `DD/MM/AAAA`, valor com ponto ou vírgula. Colunas usadas: Data de Compra, Final do Cartão, Descrição, Parcela e Valor (em R$).
+- **Santander, PDF:** linhas `DD/MM DESCRIÇÃO [NN/NN] VALOR` em duas colunas. O ano é o mais recente que não passa do vencimento, descontados os meses das parcelas já pagas.
+- Pagamento da fatura anterior fica fora. Linha não entendida aparece na tela, nunca some em silêncio.
+- O id da compra é `imp_` + SHA-256 dos campos dela e do número de ordem entre linhas idênticas: abrir o arquivo de novo não duplica nem apaga a divisão.
+
 ## Avisos do painel
 
 Uma ideia por aviso, com número e tom neutro, sem julgar. No máximo três, por prioridade. Ignorar diferenças menores que R$ 20.

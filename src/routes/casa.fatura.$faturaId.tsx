@@ -192,6 +192,11 @@ function Conteudo({ fatura, itens }: { fatura: Fatura; itens: Item[] }) {
           <h2 id="titulo-compras" className="text-lg font-semibold">
             Compras
           </h2>
+          {dividindo && faltam.length > 0 && ativas.length > 1 && (
+            <Button variant="outline" onClick={dividirOResto}>
+              Resto é de todos
+            </Button>
+          )}
           {!dividindo && itens.length > 0 && (
             <NativeSelect
               aria-label="Mostrar compras de"
@@ -244,9 +249,9 @@ function Conteudo({ fatura, itens }: { fatura: Fatura; itens: Item[] }) {
       {dividindo && itens.length > 0 && (
         <section
           aria-label="Andamento da divisão"
-          className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3 md:bottom-4"
+          className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] flex items-center gap-3 rounded-xl border bg-card p-2 pl-4 md:bottom-4"
         >
-          <p role="status" className="min-w-32 flex-1 font-semibold">
+          <p role="status" className="flex-1 font-semibold">
             {salvando
               ? 'Salvando…'
               : faltam.length === 0
@@ -254,14 +259,9 @@ function Conteudo({ fatura, itens }: { fatura: Fatura; itens: Item[] }) {
                 : `${faltam.length === 1 ? 'Falta 1 compra' : `Faltam ${faltam.length} compras`} de ${itens.length}`}
           </p>
           {faltam.length > 0 ? (
-            <>
-              <Button variant="outline" onClick={irParaProxima}>
-                Ir para a próxima
-              </Button>
-              <Button variant="outline" onClick={dividirOResto}>
-                Resto é de todos
-              </Button>
-            </>
+            <Button variant="outline" onClick={irParaProxima}>
+              Ir para a próxima
+            </Button>
           ) : (
             <Button disabled={salvando || concluir.isPending} onClick={aoConcluir}>
               {concluir.isPending ? 'Concluindo…' : 'Concluir fatura'}

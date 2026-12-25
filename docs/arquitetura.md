@@ -31,19 +31,38 @@ tests/e2e/           Playwright
 
 ## Dados no Firestore
 
-Tudo fica em `usuarios/{uid}/...`. As três primeiras coleções já têm regras em `firestore.rules`; as outras entram na fase indicada, com regra e teste.
+O painel individual fica em `usuarios/{uid}/...`; a área compartilhada, em `casas/casa/...` (veja abaixo). As três primeiras coleções já têm regras em `firestore.rules`; as outras entram na fase indicada, com regra e teste.
 
-| Coleção                           | Campos principais                                                                                                                                                                  | Fase |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| `contas`                          | nome, tipo, moeda, saldoInicialCentavos, limiteCentavos, diaFechamento, diaVencimento, arquivada                                                                                   | 4    |
-| `categorias`                      | nome, tipo, icone, cor, arquivada                                                                                                                                                  | 4    |
-| `lancamentos`                     | tipo, valorCentavos, data, mes, descricao, contaId, categoriaId, faturaMes, parcelamentoId, parcelaNumero, parcelaTotal, recorrenciaId, transferenciaId, origem, ocultoNasAnalises | 4    |
-| `parcelamentos`                   | descricao, totalCentavos, parcelas, dataCompra, contaId, categoriaId                                                                                                               | 6    |
-| `orcamentos`                      | id `{AAAA-MM}_{categoriaId}`; mes, categoriaId, limiteCentavos                                                                                                                     | 7    |
-| `metas` e `metas/{id}/movimentos` | nome, alvoCentavos, prazo; valorCentavos, data                                                                                                                                     | 7    |
-| `recorrencias`                    | descricao, valorCentavos, dia, contaId, categoriaId, ativa                                                                                                                         | 7    |
-| `investimentos`                   | nome, tipo, aplicadoCentavos, atualCentavos, atualizadoEm                                                                                                                          | 9    |
-| `fotosMensais`                    | id `{AAAA-MM}`; patrimonioCentavos                                                                                                                                                 | 9    |
+| Coleção                                | Campos principais                                                                                                                                                                  | Fase |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| `contas`                               | nome, tipo, moeda, saldoInicialCentavos, limiteCentavos, diaFechamento, diaVencimento, arquivada                                                                                   | 4    |
+| `categorias`                           | nome, tipo, icone, cor, arquivada                                                                                                                                                  | 4    |
+| `lancamentos`                          | tipo, valorCentavos, data, mes, descricao, contaId, categoriaId, faturaMes, parcelamentoId, parcelaNumero, parcelaTotal, recorrenciaId, transferenciaId, origem, ocultoNasAnalises | 4    |
+| `preferencias` (só o documento `casa`) | contaId, categoriaId: por onde a parte da pessoa nas faturas entra no painel                                                                                                       | 4B   |
+| `parcelamentos`                        | descricao, totalCentavos, parcelas, dataCompra, contaId, categoriaId                                                                                                               | 6    |
+| `orcamentos`                           | id `{AAAA-MM}_{categoriaId}`; mes, categoriaId, limiteCentavos                                                                                                                     | 7    |
+| `metas` e `metas/{id}/movimentos`      | nome, alvoCentavos, prazo; valorCentavos, data                                                                                                                                     | 7    |
+| `recorrencias`                         | descricao, valorCentavos, dia, contaId, categoriaId, ativa                                                                                                                         | 7    |
+| `investimentos`                        | nome, tipo, aplicadoCentavos, atualCentavos, atualizadoEm                                                                                                                          | 9    |
+| `fotosMensais`                         | id `{AAAA-MM}`; patrimonioCentavos                                                                                                                                                 | 9    |
+
+### Área da casa
+
+Existe uma casa só, em `casas/casa`.
+
+| Coleção              | Campos principais                                                                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pessoas`            | id = e-mail em minúsculas; pessoaId, nome, email, lanca, administra, ativa                                                                        |
+| `faturas`            | id `{cartao}_{AAAA-MM}`; cartao, mes, vencimento, totalInformadoCentavos, quemPagaId, situacao, partes, recebidos                                 |
+| `faturas/{id}/itens` | data, descricao, valorCentavos (compra positiva), parcelaNumero, parcelaTotal, finalCartao, divisao (lista de pessoaId, ou nulo), sugerida, ordem |
+| `caixinha`           | valorCentavos (guardar positivo, retirar negativo), data, descricao, pessoaId                                                                     |
+
+- O convite é o documento em `pessoas`. As regras comparam o e-mail confirmado do login com o id dele. Só quem está em `liberados()` convida. Quem é convidado ganha também o próprio painel individual.
+- `lanca` libera criar e dividir faturas. Os outros só leem; na caixinha, cada um registra o que é seu.
+- `partes` é gravado ao concluir a fatura. Depois disso, os itens ficam travados até reabrir, e a fatura não pode mais ser excluída.
+- Ao abrir o app, cada pessoa grava a própria parte em `usuarios/{uid}/lancamentos/casa_{faturaId}`. O app olha as faturas do mês atual, das futuras e dos dois meses anteriores.
+
+### Regras gerais
 
 - Todo documento tem `criadoEm` e `atualizadoEm` com `serverTimestamp()`.
 - Campo sem valor é `null`, nunca ausente. As regras exigem todos os campos.

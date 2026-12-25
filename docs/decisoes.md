@@ -2,6 +2,17 @@
 
 Formato: data, decisão, motivo. A mais nova em cima.
 
+## 2026-12-25 (fase 4B, Casa)
+
+- **Convite por e-mail, e não por UID.** Quem criou o painel convida pelo app, sem mudar as regras a cada pessoa. O e-mail fica no banco, fora do repositório, e precisa estar confirmado no login.
+- **Quem é convidado também ganha o painel individual.** Sem isso, a parte da fatura não teria onde entrar. Um não lê o do outro.
+- **Só quem tem `lanca` mexe nas faturas** (pedido do dono: a mãe). Quem criou a casa pode mudar quem lança.
+- **Uma casa só, com caminho fixo.** É o uso real, e deixa as regras curtas.
+- **A parte entra no painel quando a pessoa abre o app.** Sem servidor, ninguém pode gravar no painel de outro. O id vem da fatura, então não duplica.
+- **C6 em CSV e Santander em PDF.** São os formatos que cada banco oferece. O desenho dos arquivos veio de leitores públicos no GitHub; falta conferir com faturas reais.
+- **Dependência nova: `pdfjs-dist`**, para ler PDF no navegador. Só é baixada por quem abre um PDF. Versão `legacy`, por causa de celular antigo.
+- **No celular, Categorias foi para dentro de Configurações**, para Casa caber na barra.
+
 ## 2026-12-25 (fase 4)
 
 - **Gravar com transação, e não com `setDoc` ou lote.** Sem internet, a gravação comum do Firestore fica numa fila e é enviada depois; a pessoa tentaria de novo e duplicaria o gasto. A transação falha na hora. O id nasce quando o formulário abre, então repetir não duplica.

@@ -166,12 +166,12 @@ Publicar cedo mostra os problemas de hospedagem enquanto o app é pequeno.
 
 Pedido do dono em 2026-12-25. Na casa são três pessoas. Todo mês a mãe pega a fatura impressa do cartão e separa à mão o que é de cada um e o que se divide por três. Só esta área é compartilhada; o resto do app continua individual.
 
-- Dados em `casas/{casaId}`, fora de `usuarios/{uid}`, com lista de membros. Só membro lê e grava. Coleções, regras e testes novos.
+- Dados em `casas/casa`, fora de `usuarios/{uid}`, com lista de membros. Só membro lê e grava. Coleções, regras e testes novos.
 - Fatura do mês: itens digitados rápido, cada um marcado como "de uma pessoa" ou "dividido" (entre todos ou só alguns). No fim, quanto cada um deve e o que já pagou.
 - A sobra de centavos da divisão segue a regra das parcelas: a soma das partes é sempre igual ao total.
 - Lembrar a escolha anterior para compras parecidas e para parcelas, para a mãe não repetir trabalho.
 - Caixinha da casa: quem guardou, quem retirou, para quê e quanto há.
-- Perguntar antes de começar: de qual banco é a fatura e se ela pode ser baixada em CSV ou OFX; quem lança; se a parte de cada um deve entrar no painel individual.
+- Respostas do dono: cartões C6 e Santander; só a mãe lança e divide; a parte de cada um entra no painel individual; os três têm conta Google.
 
 **Pronto quando:** as três pessoas entram com a própria conta, a soma das partes bate com o total da fatura em um teste e um membro não consegue ler os dados individuais de outro.
 
