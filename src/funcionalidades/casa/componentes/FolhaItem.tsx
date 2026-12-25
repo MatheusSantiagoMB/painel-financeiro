@@ -9,8 +9,9 @@ import { Folha } from '@/componentes/Folha'
 import { Button } from '@/componentes/ui/button'
 import { Input } from '@/componentes/ui/input'
 import { centavosParaCampo } from '@/dominio/dinheiro'
+import { mensagemDoErro } from '@/lib/erros'
 import { novoId } from '@/lib/firebase'
-import { useExcluirItem, useSalvarItem } from '../api'
+import { useExcluirItem, useRestaurarItem, useSalvarItem } from '../api'
 import { type DadosItem, formularioItem, type Item, type Pessoa } from '../esquema'
 import { EscolhaDivisao } from './EscolhaDivisao'
 
@@ -33,6 +34,7 @@ export function FolhaItem(props: Props) {
   const [erro, setErro] = useState<unknown>(null)
   const salvar = useSalvarItem(faturaId)
   const excluir = useExcluirItem(faturaId)
+  const restaurar = useRestaurarItem(faturaId)
   const {
     register,
     handleSubmit,
@@ -72,11 +74,26 @@ export function FolhaItem(props: Props) {
     }
   }
 
-  async function aoExcluir() {
+  async function desfazer(excluido: Item) {
+    try {
+      await restaurar.mutateAsync(excluido)
+      toast.success('Compra de volta na fatura')
+    } catch (falha) {
+      toast.error(`Não voltou. ${mensagemDoErro(falha)}`, {
+        action: { label: 'Tentar de novo', onClick: () => desfazer(excluido) },
+        duration: Number.POSITIVE_INFINITY,
+      })
+    }
+  }
+
+  async function aoExcluir(alvo: Item) {
     setErro(null)
     try {
-      await excluir.mutateAsync(id)
-      toast.success('Compra excluída da fatura')
+      await excluir.mutateAsync(alvo.id)
+      toast('Compra excluída da fatura', {
+        action: { label: 'Desfazer', onClick: () => desfazer(alvo) },
+        duration: 10_000,
+      })
       aoFechar()
     } catch (falha) {
       setErro(falha)
@@ -138,7 +155,7 @@ export function FolhaItem(props: Props) {
               size="lg"
               className="text-base"
               disabled={ocupada}
-              onClick={aoExcluir}
+              onClick={() => aoExcluir(item)}
             >
               Excluir
             </Button>

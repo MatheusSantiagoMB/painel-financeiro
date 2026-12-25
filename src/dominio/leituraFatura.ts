@@ -138,8 +138,13 @@ export function vencimentoDoSantander({ inteiras }: TextoDoPdf): string | null {
 const LINHA_DO_SANTANDER = new RegExp(
   String.raw`^(?:\S{1,2}\s+)?(\d{2})/(\d{2})\s+(.+?)(?:\s+(\d{2})/(\d{2}))?\s+(${VALOR})(?:\s+${VALOR})?$`,
 )
-const COMECA_COM_DATA = /^(?:\S{1,2}\s+)?\d{2}\/\d{2}\s+\D/
-const IOF_SEM_DATA = new RegExp(String.raw`^(IOF .+?)\s+(${VALOR})$`, 'i')
+const COMECA_COM_DATA = /^(?:\S{1,2}\s+)?\d{2}\/\d{2}\s+\S/
+// Cobranças do banco que podem vir sem data. O resumo repete esses nomes, então só avisa.
+const COBRANCA_SEM_DATA = new RegExp(
+  String.raw`^(?:anuidade|juros|multa|encargos|tarifa|seguro|mora)\b.*?(${VALOR})$`,
+  'i',
+)
+const IOF_SEM_DATA = new RegExp(String.raw`^(IOF [^\d]+?)\s+(${VALOR})(?:\s+${VALOR})?$`, 'i')
 const CARTAO = /[X*]{4}\s+(\d{4})\b/i
 
 /**
@@ -181,7 +186,8 @@ export function lerSantander(texto: TextoDoPdf, vencimento: string): FaturaLida 
     const partes = LINHA_DO_SANTANDER.exec(linha)
     if (!partes) {
       finalCartao = CARTAO.exec(linha)?.[1] ?? finalCartao
-      if (COMECA_COM_DATA.test(linha)) fatura.naoLidas.push(linha)
+      const cobranca = lerValorDoArquivo(COBRANCA_SEM_DATA.exec(linha)?.[1] ?? '')
+      if (COMECA_COM_DATA.test(linha) || cobranca) fatura.naoLidas.push(linha)
       continue
     }
     const [, dia = '', mes = '', nome = '', numero, total, valor = ''] = partes

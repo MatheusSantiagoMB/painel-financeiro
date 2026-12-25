@@ -158,7 +158,9 @@ function MinhaSituacao({ fatura, euId }: { fatura: Fatura; euId: string }) {
           ? 'sua parte'
           : falta > 0
             ? 'sua parte, a pagar'
-            : 'sua parte, acertada'}
+            : falta < 0
+              ? 'sua parte, pagou a mais'
+              : 'sua parte, acertada'}
       </span>
     </span>
   )

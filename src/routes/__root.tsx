@@ -6,7 +6,8 @@ import {
   useLocation,
   useNavigate,
 } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { toast } from 'sonner'
 import { Avisos } from '@/componentes/Avisos'
 import { Carregando } from '@/componentes/Carregando'
 import { Casca } from '@/componentes/Casca'
@@ -70,7 +71,7 @@ function App() {
   }
   const semConta = contas.data.length === 0
   // Quem só divide a fatura usa a casa sem precisar criar uma conta.
-  if (semConta && !pathname.startsWith('/casa')) {
+  if (semConta && !['/casa', '/configuracoes'].some((inicio) => pathname.startsWith(inicio))) {
     return (
       <PrimeiroAcesso
         uid={uid}
@@ -105,13 +106,17 @@ function App() {
 function useParteDaCasa(uid: string, pessoaId: string | undefined) {
   const faturas = useFaturas(pessoaId !== undefined)
   const destino = useDestino(uid)
-  useLevarAoPainel({
+  const { isError } = useLevarAoPainel({
     uid,
     hoje: dataDeHoje(),
     pessoaId,
     faturas: faturas.data,
     destino: destino.data,
   })
+  useEffect(() => {
+    if (isError)
+      toast.error('Sua parte da fatura não entrou no painel. Abra Casa para tentar de novo.')
+  }, [isError])
 }
 
 function Erro({ reset }: ErrorComponentProps) {

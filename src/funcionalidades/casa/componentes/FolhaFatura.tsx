@@ -27,6 +27,7 @@ export function FolhaFatura({ fatura, pessoas, aoFechar, aoExcluir }: Props) {
     register,
     handleSubmit,
     setError,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<CamposFatura, unknown, DadosFatura>({
     resolver: zodResolver(formularioFatura),
@@ -40,6 +41,9 @@ export function FolhaFatura({ fatura, pessoas, aoFechar, aoExcluir }: Props) {
       quemPagaId: fatura.quemPagaId,
     },
   })
+  // Quem pagou, pagou ao anterior: a marcação não vale para outra pessoa.
+  const perdePagamentos =
+    watch('quemPagaId') !== fatura.quemPagaId && Object.keys(fatura.recebidos).length > 0
   const ocupada = isSubmitting || excluir.isPending
 
   async function aoEnviar({ vencimento, total, quemPagaId }: DadosFatura) {
@@ -49,7 +53,12 @@ export function FolhaFatura({ fatura, pessoas, aoFechar, aoExcluir }: Props) {
     }
     setErro(null)
     try {
-      await editar.mutateAsync({ vencimento, totalInformadoCentavos: total, quemPagaId })
+      await editar.mutateAsync({
+        vencimento,
+        totalInformadoCentavos: total,
+        quemPagaId,
+        ...(quemPagaId === fatura.quemPagaId ? {} : { recebidos: {} }),
+      })
       toast.success('Fatura salva')
       aoFechar()
     } catch (falha) {
@@ -77,6 +86,11 @@ export function FolhaFatura({ fatura, pessoas, aoFechar, aoExcluir }: Props) {
           pessoas={pessoas}
           cartaoFixo={fatura.cartao}
         />
+        {perdePagamentos && (
+          <p className="text-destructive">
+            Ao trocar quem paga, as marcações de "já pagou" desta fatura são apagadas.
+          </p>
+        )}
         <ErroAoSalvar erro={erro} />
         <Button type="submit" size="lg" className="text-base" disabled={ocupada}>
           {isSubmitting ? 'Salvando…' : 'Salvar fatura'}

@@ -23,6 +23,7 @@ interface Props {
 export function FolhaPessoa({ pessoas, pessoa, primeira, aoFechar }: Props) {
   const [pessoaId] = useState(() => pessoa?.pessoaId ?? novoId())
   const [erro, setErro] = useState<unknown>(null)
+  const [confirmando, setConfirmando] = useState(false)
   const salvar = useSalvarPessoa()
   const acesso = useMudarAcesso()
   const emailFixo = primeira !== undefined || pessoa?.administra === true
@@ -90,7 +91,9 @@ export function FolhaPessoa({ pessoas, pessoa, primeira, aoFechar }: Props) {
           ajuda={
             emailFixo
               ? 'O da conta com que você entrou.'
-              : 'A pessoa entra no site com esta conta Google. Ela não vê o seu painel, nem você o dela.'
+              : pessoa
+                ? 'Com outro e-mail, a pessoa entra em outra conta e começa um painel individual novo.'
+                : 'A pessoa entra no site com esta conta Google. Ela não vê o seu painel, nem você o dela.'
           }
         >
           {(controle) => (
@@ -112,14 +115,26 @@ export function FolhaPessoa({ pessoas, pessoa, primeira, aoFechar }: Props) {
         <Button type="submit" size="lg" className="text-base" disabled={ocupada}>
           {isSubmitting ? 'Salvando…' : 'Salvar pessoa'}
         </Button>
+        {confirmando && (
+          <p>
+            Sem acesso, {pessoa?.nome} deixa de ver a casa e também o próprio painel individual.
+            Nada é apagado: devolvendo o acesso, tudo volta.
+          </p>
+        )}
         {pessoa && !pessoa.administra && (
           <Button
             type="button"
-            variant="ghost"
+            variant={confirmando ? 'destructive' : 'ghost'}
             disabled={ocupada}
-            onClick={() => mudarAcesso(pessoa)}
+            onClick={() =>
+              pessoa.ativa && !confirmando ? setConfirmando(true) : mudarAcesso(pessoa)
+            }
           >
-            {pessoa.ativa ? 'Tirar o acesso' : 'Devolver o acesso'}
+            {!pessoa.ativa
+              ? 'Devolver o acesso'
+              : confirmando
+                ? 'Tirar o acesso mesmo assim'
+                : 'Tirar o acesso'}
           </Button>
         )}
       </form>

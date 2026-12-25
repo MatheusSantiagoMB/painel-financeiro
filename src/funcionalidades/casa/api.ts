@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  deleteField,
   doc,
   getAggregateFromServer,
   getDocFromServer,
@@ -9,7 +10,6 @@ import {
   query,
   sum,
 } from 'firebase/firestore'
-import { useRef } from 'react'
 import {
   calcularPartes,
   idDoLancamentoDaCasa,
@@ -118,7 +118,7 @@ export function useFaturas(ligada = true) {
   })
 }
 
-const chaveDosItens = (faturaId: string) => ['casa', 'itens', faturaId]
+export const chaveDosItens = (faturaId: string) => ['casa', 'itens', faturaId]
 
 async function lerItens(faturaId: string): Promise<Item[]> {
   const resposta = await getDocsFromServer(colecao(CASA, `faturas/${faturaId}/itens`, esquemaItem))
@@ -177,7 +177,13 @@ export function useCriarFatura() {
       await gravar(async (t) => {
         if (jaExiste) {
           await criar(t, CASA, novosItens)
-          editar(t, CASA, { nome: 'faturas', id, campos: fatura })
+          // Quem paga e o total já informado continuam valendo: o arquivo do C6 não traz nenhum.
+          const { vencimento } = dados
+          editar(t, CASA, {
+            nome: 'faturas',
+            id,
+            campos: total === null ? { vencimento } : { vencimento, totalInformadoCentavos: total },
+          })
         } else {
           await criar(t, CASA, [
             {
@@ -196,51 +202,104 @@ export function useCriarFatura() {
   })
 }
 
+// ---------- Fila de gravações da divisão ----------
+
+const chaveDaFila = (faturaId: string) => ['casa', 'dividir', faturaId]
+
+/** Há gravação em andamento nesta fatura? Enquanto houver, a tela não pode dizer que salvou. */
+export const useSalvandoDivisao = (faturaId: string) =>
+  useIsMutating({ mutationKey: chaveDaFila(faturaId) }) > 0
+
+interface Fila {
+  /** O que o banco confirmou. É para onde a tela volta se algo falhar. */
+  confirmados: Item[] | undefined
+  falhou: boolean
+  reler: boolean
+}
+const filas = new Map<string, Fila>()
+
+/** Toda gravação de itens passa pela mesma fila, na ordem dos toques. */
+function useFila(faturaId: string) {
+  const cliente = useQueryClient()
+  const chave = chaveDosItens(faturaId)
+  const mudarItens = (itens: Item[] | undefined, mudancas: MudancaDeDivisao[]) => {
+    const novas = new Map(mudancas.map((m) => [m.id, m]))
+    return itens?.map((item) => ({ ...item, ...novas.get(item.id) }))
+  }
+  return {
+    opcoes: { mutationKey: chaveDaFila(faturaId), scope: { id: `dividir-${faturaId}` } },
+    entrar: async (mudancas: MudancaDeDivisao[] = []) => {
+      if (!filas.has(faturaId)) {
+        const confirmados = cliente.getQueryData<Item[]>(chave)
+        filas.set(faturaId, { confirmados, falhou: false, reler: false })
+      }
+      await cliente.cancelQueries({ queryKey: chave })
+      cliente.setQueryData<Item[]>(chave, (itens) => mudarItens(itens, mudancas))
+    },
+    confirmar: (mudancas: MudancaDeDivisao[]) => {
+      const fila = filas.get(faturaId)
+      if (fila) fila.confirmados = mudarItens(fila.confirmados, mudancas)
+    },
+    falhar: () => {
+      const fila = filas.get(faturaId)
+      if (fila) fila.falhou = true
+    },
+    pedirReleitura: () => {
+      const fila = filas.get(faturaId)
+      if (fila) fila.reler = true
+    },
+    /** Só a última da fila relê: antes disso, o banco ainda não tem os toques seguintes. */
+    sair: () => {
+      const fila = filas.get(faturaId)
+      if (!fila || cliente.isMutating({ mutationKey: chaveDaFila(faturaId) }) > 1) return
+      filas.delete(faturaId)
+      if (fila.falhou && fila.confirmados) cliente.setQueryData(chave, fila.confirmados)
+      if (fila.falhou || fila.reler) cliente.invalidateQueries({ queryKey: chave })
+    },
+  }
+}
+
 type MudancaDeDivisao = Pick<Item, 'id' | 'divisao' | 'sugerida'>
 
-export const CHAVE_DIVIDIR = ['casa', 'dividir']
-
-/**
- * A tela muda no toque e a gravação vai atrás, uma de cada vez, na ordem dos toques. Se alguma
- * falhar, `aoFalhar` avisa e a lista volta a ser a do banco.
- */
+/** A tela muda no toque e a gravação vai atrás. Se falhar, volta ao que o banco confirmou. */
 export function useDividir(faturaId: string, aoFalhar: (erro: unknown) => void) {
-  const cliente = useQueryClient()
-  const falhou = useRef(false)
+  const fila = useFila(faturaId)
   return useMutation({
-    mutationKey: CHAVE_DIVIDIR,
-    scope: { id: `dividir-${faturaId}` },
+    ...fila.opcoes,
     mutationFn: (mudancas: MudancaDeDivisao[]) =>
       gravar(async (t) => {
         for (const { id, ...campos } of mudancas) {
           editar(t, CASA, { nome: `faturas/${faturaId}/itens`, id, campos })
         }
       }),
-    onMutate: async (mudancas) => {
-      await cliente.cancelQueries({ queryKey: chaveDosItens(faturaId) })
-      const novas = new Map(mudancas.map((m) => [m.id, m]))
-      cliente.setQueryData<Item[]>(chaveDosItens(faturaId), (itens) =>
-        itens?.map((item) => ({ ...item, ...novas.get(item.id) })),
-      )
-    },
+    onMutate: fila.entrar,
+    onSuccess: (_nada, mudancas) => fila.confirmar(mudancas),
     onError: (erro) => {
-      falhou.current = true
+      fila.falhar()
       aoFalhar(erro)
     },
-    onSettled: () => {
-      // Com toques ainda na fila, reler agora mostraria a divisão antiga deles.
-      if (falhou.current && cliente.isMutating({ mutationKey: CHAVE_DIVIDIR }) === 1) {
-        falhou.current = false
-        return cliente.invalidateQueries({ queryKey: chaveDosItens(faturaId) })
-      }
+    onSettled: fila.sair,
+  })
+}
+
+/** Lançar, editar, excluir ou devolver uma compra: a lista é relida quando a fila acabar. */
+function useMudarItens<T>(faturaId: string, mutationFn: (alvo: T) => Promise<void>) {
+  const fila = useFila(faturaId)
+  return useMutation({
+    ...fila.opcoes,
+    mutationFn,
+    onMutate: async () => {
+      await fila.entrar()
+      fila.pedirReleitura()
     },
+    onSettled: fila.sair,
   })
 }
 
 export function useSalvarItem(faturaId: string) {
-  const cliente = useQueryClient()
-  return useMutation({
-    mutationFn: (alvo: {
+  return useMudarItens(
+    faturaId,
+    (alvo: {
       id: string
       novo: { ordem: number } | null
       dados: DadosItem
@@ -257,17 +316,23 @@ export function useSalvarItem(faturaId: string) {
           editar(t, CASA, { nome, id: alvo.id, campos })
         }
       }),
-    onSettled: () => cliente.invalidateQueries({ queryKey: chaveDosItens(faturaId) }),
-  })
+  )
 }
 
 export function useExcluirItem(faturaId: string) {
-  const cliente = useQueryClient()
-  return useMutation({
-    mutationFn: (id: string) =>
-      gravar(async (t) => apagar(t, CASA, `faturas/${faturaId}/itens`, id)),
-    onSettled: () => cliente.invalidateQueries({ queryKey: chaveDosItens(faturaId) }),
-  })
+  return useMudarItens(faturaId, (id: string) =>
+    gravar(async (t) => apagar(t, CASA, `faturas/${faturaId}/itens`, id)),
+  )
+}
+
+export function useRestaurarItem(faturaId: string) {
+  return useMudarItens(
+    faturaId,
+    ({ id, criadoEm: _criado, atualizadoEm: _atualizado, ...campos }: Item) =>
+      gravar((t) =>
+        criar(t, CASA, [{ nome: `faturas/${faturaId}/itens`, id, campos, seExistir: 'manter' }]),
+      ),
+  )
 }
 
 export class FaltaDividir extends Error {}
@@ -277,23 +342,34 @@ export function useConcluirFatura(faturaId: string) {
   const cliente = useQueryClient()
   return useMutation({
     mutationFn: async (ativas: string[]) => {
+      const mudar = (campos: MudancaDaFatura) =>
+        gravar(async (t) => editar(t, CASA, { nome: 'faturas', id: faturaId, campos }))
+      const incompleta = (itens: Item[]) => itens.length === 0 || semDivisao(itens).length > 0
+
       const itens = await lerItens(faturaId)
-      if (itens.length === 0 || semDivisao(itens).length > 0) throw new FaltaDividir()
+      if (incompleta(itens)) throw new FaltaDividir()
       const partes = calcularPartes(itens, ativas)
-      await gravar(async (t) =>
-        editar(t, CASA, {
-          nome: 'faturas',
-          id: faturaId,
-          campos: { situacao: 'fechada', partes },
-        }),
-      )
+      await mudar({ situacao: 'fechada', partes })
+
+      // Fechada, ninguém mexe mais nos itens. Se outro aparelho mexeu no meio, refaz a conta.
+      const finais = await lerItens(faturaId)
+      if (incompleta(finais)) {
+        await mudar({ situacao: 'aberta' })
+        throw new FaltaDividir()
+      }
+      const corretas = calcularPartes(finais, ativas)
+      const ids = new Set([...Object.keys(partes), ...Object.keys(corretas)])
+      if ([...ids].some((id) => partes[id] !== corretas[id])) await mudar({ partes: corretas })
     },
     onSettled: () => cliente.invalidateQueries({ queryKey: ['casa'] }),
   })
 }
 
 type MudancaDaFatura = Partial<
-  Pick<Fatura, 'situacao' | 'recebidos' | 'totalInformadoCentavos' | 'quemPagaId' | 'vencimento'>
+  Pick<
+    Fatura,
+    'situacao' | 'partes' | 'recebidos' | 'totalInformadoCentavos' | 'quemPagaId' | 'vencimento'
+  >
 >
 
 export function useEditarFatura(faturaId: string) {
@@ -301,6 +377,22 @@ export function useEditarFatura(faturaId: string) {
   return useMutation({
     mutationFn: (campos: MudancaDaFatura) =>
       gravar(async (t) => editar(t, CASA, { nome: 'faturas', id: faturaId, campos })),
+    onSettled: () => cliente.invalidateQueries({ queryKey: ['casa', 'faturas'] }),
+  })
+}
+
+/** Muda só o campo da pessoa: marcar em outro aparelho não apaga o que foi marcado neste. */
+export function useMarcarRecebido(faturaId: string) {
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: ({ pessoaId, centavos }: { pessoaId: string; centavos: number | null }) =>
+      gravar(async (t) =>
+        editar(t, CASA, {
+          nome: 'faturas',
+          id: faturaId,
+          campos: { [`recebidos.${pessoaId}`]: centavos ?? deleteField() },
+        }),
+      ),
     onSettled: () => cliente.invalidateQueries({ queryKey: ['casa', 'faturas'] }),
   })
 }
@@ -398,6 +490,10 @@ export function useSalvarDestino(uid: string) {
 
 const MESES_PARA_TRAS = 2
 
+/** Faturas mais antigas não mexem mais no painel de ninguém. */
+export const aindaVaiAoPainel = (mes: string, hoje: string) =>
+  mes >= somarMesesAoMes(mesDaData(hoje), -MESES_PARA_TRAS)
+
 /**
  * Sem servidor, é o app de cada pessoa que lança a parte dela, ao abrir. O id vem da fatura:
  * abrir de novo ou em outro aparelho não duplica, e uma correção da fatura muda só o valor e a
@@ -412,10 +508,18 @@ export function useLevarAoPainel(alvo: {
 }) {
   const cliente = useQueryClient()
   const { uid, pessoaId = '', destino } = alvo
-  const desde = somarMesesAoMes(mesDaData(alvo.hoje), -MESES_PARA_TRAS)
   const concluidas = (alvo.faturas ?? []).flatMap((f) =>
-    f.situacao === 'fechada' && f.partes && f.mes >= desde
-      ? [{ id: f.id, cartao: f.cartao, vencimento: f.vencimento, parte: f.partes[pessoaId] ?? 0 }]
+    f.situacao === 'fechada' && f.partes && aindaVaiAoPainel(f.mes, alvo.hoje)
+      ? [
+          {
+            id: f.id,
+            cartao: f.cartao,
+            vencimento: f.vencimento,
+            parte: f.partes[pessoaId] ?? 0,
+            // Voltar a um valor antigo também é uma mudança a levar.
+            atualizadoEm: f.atualizadoEm,
+          },
+        ]
       : [],
   )
   return useQuery({

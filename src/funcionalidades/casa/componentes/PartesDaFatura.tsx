@@ -3,7 +3,7 @@ import { Dinheiro } from '@/componentes/Dinheiro'
 import { Button } from '@/componentes/ui/button'
 import { type Partes, quantoFalta } from '@/dominio/casa'
 import { mensagemDoErro } from '@/lib/erros'
-import { useEditarFatura } from '../api'
+import { useMarcarRecebido } from '../api'
 import type { Fatura, Pessoa } from '../esquema'
 
 interface Props {
@@ -16,18 +16,15 @@ interface Props {
 }
 
 export function PartesDaFatura({ fatura, partes, pessoas, euId, podeMarcar }: Props) {
-  const editar = useEditarFatura(fatura.id)
+  const recebido = useMarcarRecebido(fatura.id)
   const concluida = fatura.situacao === 'fechada'
   const quemPaga = pessoas.find((p) => p.pessoaId === fatura.quemPagaId)
   const linhas = pessoas.filter((p) => partes[p.pessoaId] !== undefined)
 
   async function marcar(pessoa: Pessoa, recebeu: boolean) {
-    const { [pessoa.pessoaId]: _anterior, ...outros } = fatura.recebidos
-    const recebidos = recebeu
-      ? { ...outros, [pessoa.pessoaId]: partes[pessoa.pessoaId] ?? 0 }
-      : outros
+    const { pessoaId } = pessoa
     try {
-      await editar.mutateAsync({ recebidos })
+      await recebido.mutateAsync({ pessoaId, centavos: recebeu ? (partes[pessoaId] ?? 0) : null })
     } catch (falha) {
       toast.error(`Não foi salvo. ${mensagemDoErro(falha)}`)
     }
@@ -42,7 +39,7 @@ export function PartesDaFatura({ fatura, partes, pessoas, euId, podeMarcar }: Pr
         {linhas.map((pessoa) => {
           const id = pessoa.pessoaId
           const falta = quantoFalta(id, fatura)
-          const recebido = fatura.recebidos[id]
+          const pago = fatura.recebidos[id]
           return (
             <li
               key={id}
@@ -56,7 +53,7 @@ export function PartesDaFatura({ fatura, partes, pessoas, euId, podeMarcar }: Pr
                     {id === fatura.quemPagaId ? (
                       'Paga a fatura ao banco'
                     ) : falta === 0 ? (
-                      recebido === undefined ? (
+                      pago === undefined ? (
                         'Nada a pagar'
                       ) : (
                         `Já pagou a ${quemPaga?.nome ?? 'quem pagou a fatura'}`
@@ -77,7 +74,7 @@ export function PartesDaFatura({ fatura, partes, pessoas, euId, podeMarcar }: Pr
               {concluida && podeMarcar && id !== fatura.quemPagaId && (
                 <Button
                   variant="outline"
-                  disabled={editar.isPending || (falta === 0 && recebido === undefined)}
+                  disabled={recebido.isPending || (falta === 0 && pago === undefined)}
                   aria-label={
                     falta === 0
                       ? `Desmarcar pagamento de ${pessoa.nome}`

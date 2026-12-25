@@ -128,6 +128,21 @@ describe('PDF do Santander', () => {
   })
 })
 
+it('Santander: IOF usa o valor em reais, e nada que pareça cobrança some calado', () => {
+  const linhas = [
+    'IOF COMPRA EXTERIOR 0,71 0,13',
+    '05/12 99 TECNOLOGIA 25,9',
+    'JUROS DE MORA 12,34',
+    'Juros do rotativo 0,00',
+    '(+) Total de despesas no Brasil 100,00',
+  ]
+  const fatura = lerSantander({ linhas, inteiras: linhas }, '2026-12-10')
+  expect(fatura.itens.map((i) => [i.descricao, i.valorCentavos])).toEqual([
+    ['IOF COMPRA EXTERIOR', 71],
+  ])
+  expect(fatura.naoLidas).toEqual(['05/12 99 TECNOLOGIA 25,9', 'JUROS DE MORA 12,34'])
+})
+
 it('duas compras iguais no mesmo dia têm chaves diferentes, e a chave não muda entre leituras', () => {
   const cafe = {
     data: '2026-12-05',

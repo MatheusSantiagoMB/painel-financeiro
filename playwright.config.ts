@@ -7,7 +7,12 @@ export default defineConfig({
   workers: 1,
   forbidOnly: !!process.env.CI,
   globalSetup: './tests/e2e/preparar.ts',
-  use: { baseURL: 'http://localhost:5175', trace: 'retain-on-failure', locale: 'pt-BR' },
+  use: {
+    baseURL: 'http://localhost:5175',
+    actionTimeout: 30_000,
+    trace: 'retain-on-failure',
+    locale: 'pt-BR',
+  },
   projects: [
     { name: 'computador', use: { ...devices['Desktop Chrome'] } },
     { name: 'celular', use: { ...devices['Pixel 7'], viewport: { width: 375, height: 812 } } },

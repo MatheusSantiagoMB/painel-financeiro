@@ -1,4 +1,4 @@
-import { useIsMutating } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -8,17 +8,24 @@ import { Dinheiro } from '@/componentes/Dinheiro'
 import { EstadoCarregando, EstadoErro, EstadoVazio } from '@/componentes/Estados'
 import { Button } from '@/componentes/ui/button'
 import { NativeSelect, NativeSelectOption } from '@/componentes/ui/native-select'
-import { calcularPartes, diferencaDoTotal, semDivisao, totalDosItens } from '@/dominio/casa'
-import { formatarData, formatarMes } from '@/dominio/datas'
-import { formatarDinheiro } from '@/dominio/dinheiro'
 import {
-  CHAVE_DIVIDIR,
+  calcularPartes,
+  diferencaDoTotal,
+  ehDeTodos,
+  semDivisao,
+  totalDosItens,
+} from '@/dominio/casa'
+import { formatarData, formatarMes } from '@/dominio/datas'
+import {
+  aindaVaiAoPainel,
+  chaveDosItens,
   FaltaDividir,
   useConcluirFatura,
   useDividir,
   useEditarFatura,
   useFaturas,
   useItens,
+  useSalvandoDivisao,
 } from '@/funcionalidades/casa/api'
 import { FolhaFatura } from '@/funcionalidades/casa/componentes/FolhaFatura'
 import { FolhaItem } from '@/funcionalidades/casa/componentes/FolhaItem'
@@ -50,7 +57,26 @@ function PaginaDaFatura() {
         <BotaoOlho />
       </div>
       {fatura && itens.data ? (
-        <Conteudo fatura={fatura} itens={itens.data} />
+        <>
+          {erro && (
+            <div>
+              <p>Esta lista pode estar desatualizada.</p>
+              <EstadoErro
+                erro={erro}
+                aoTentar={() => {
+                  faturas.refetch()
+                  itens.refetch()
+                }}
+              />
+            </div>
+          )}
+          <Conteudo
+            fatura={fatura}
+            itens={itens.data}
+            desatualizada={erro !== null}
+            conferindo={itens.isFetching}
+          />
+        </>
       ) : erro ? (
         <EstadoErro
           erro={erro}
@@ -76,7 +102,16 @@ function PaginaDaFatura() {
   )
 }
 
-function Conteudo({ fatura, itens }: { fatura: Fatura; itens: Item[] }) {
+interface PropsDoConteudo {
+  fatura: Fatura
+  itens: Item[]
+  /** A última leitura falhou: nada que dependa da lista inteira pode ser gravado. */
+  desatualizada: boolean
+  conferindo: boolean
+}
+
+function Conteudo({ fatura, itens, desatualizada, conferindo }: PropsDoConteudo) {
+  const cliente = useQueryClient()
   const { eu, pessoas } = useCasa()
   const { pessoa: filtro } = Route.useSearch()
   const navegar = Route.useNavigate()
@@ -87,8 +122,9 @@ function Conteudo({ fatura, itens }: { fatura: Fatura; itens: Item[] }) {
   const dividir = useDividir(fatura.id, avisarFalha)
   const concluir = useConcluirFatura(fatura.id)
   const editar = useEditarFatura(fatura.id)
-  const salvando = useIsMutating({ mutationKey: CHAVE_DIVIDIR }) > 0
+  const salvando = useSalvandoDivisao(fatura.id)
 
+  const ocupada = salvando || conferindo || desatualizada
   const aberta = fatura.situacao === 'aberta'
   const dividindo = aberta && eu.lanca
   const ativas = pessoas.filter((p) => p.ativa).map((p) => p.pessoaId)
@@ -110,15 +146,28 @@ function Conteudo({ fatura, itens }: { fatura: Fatura; itens: Item[] }) {
     const anteriores = faltam.map(({ id, divisao, sugerida }) => ({ id, divisao, sugerida }))
     dividir.mutate(faltam.map(({ id }) => ({ id, divisao: ativas, sugerida: false })))
     toast(`${faltam.length} compras divididas por todos`, {
-      action: { label: 'Desfazer', onClick: () => dividir.mutate(anteriores) },
+      action: { label: 'Desfazer', onClick: () => desfazer(anteriores) },
       duration: 10_000,
     })
+  }
+
+  /** Devolve só o que continua de todos: o que foi mudado depois do botão fica como está. */
+  function desfazer(anteriores: Pick<Item, 'id' | 'divisao' | 'sugerida'>[]) {
+    const agora = cliente.getQueryData<Item[]>(chaveDosItens(fatura.id)) ?? []
+    const intactos = anteriores.filter((anterior) =>
+      ehDeTodos(agora.find((i) => i.id === anterior.id)?.divisao ?? null, ativas),
+    )
+    if (intactos.length > 0) dividir.mutate(intactos)
   }
 
   async function aoConcluir() {
     try {
       await concluir.mutateAsync(ativas)
-      toast.success('Fatura concluída. A parte de cada um entra no painel de cada um.')
+      toast.success(
+        aindaVaiAoPainel(fatura.mes, dataDeHoje())
+          ? 'Fatura concluída. A parte de cada um entra no painel de cada um.'
+          : 'Fatura concluída. Por ser antiga, ela não muda o painel individual de ninguém.',
+      )
       window.scrollTo({ top: 0 })
     } catch (falha) {
       toast.error(
@@ -132,7 +181,7 @@ function Conteudo({ fatura, itens }: { fatura: Fatura; itens: Item[] }) {
   async function reabrir() {
     try {
       await editar.mutateAsync({ situacao: 'aberta' })
-      toast.success('Fatura reaberta. Conclua de novo para atualizar a parte de cada um.')
+      toast.success('Fatura reaberta. Corrija e conclua de novo.')
     } catch (falha) {
       toast.error(`Não foi reaberta. ${mensagemDoErro(falha)}`)
     }
@@ -150,11 +199,19 @@ function Conteudo({ fatura, itens }: { fatura: Fatura; itens: Item[] }) {
         <Dinheiro centavos={total} className="mt-3 block text-4xl font-bold" />
         {fatura.totalInformadoCentavos !== null && itens.length > 0 && (
           <p className={diferenca ? 'mt-1 text-destructive' : 'mt-1 text-muted-foreground'}>
-            {diferenca === null
-              ? 'A soma bate com o total da fatura.'
-              : diferenca.centavos > 0
-                ? `Faltam ${formatarDinheiro(diferenca.centavos)} para o total da fatura. Confira se alguma compra ficou de fora.`
-                : `A soma passa ${formatarDinheiro(-diferenca.centavos)} do total da fatura. Confira se alguma compra entrou a mais.`}
+            {diferenca === null ? (
+              'A soma bate com o total da fatura.'
+            ) : diferenca.centavos > 0 ? (
+              <>
+                Faltam <Dinheiro centavos={diferenca.centavos} /> para o total da fatura. Confira se
+                alguma compra ficou de fora.
+              </>
+            ) : (
+              <>
+                A soma passa <Dinheiro centavos={-diferenca.centavos} /> do total da fatura. Confira
+                se alguma compra entrou a mais.
+              </>
+            )}
           </p>
         )}
         {eu.lanca && (
@@ -193,7 +250,7 @@ function Conteudo({ fatura, itens }: { fatura: Fatura; itens: Item[] }) {
             Compras
           </h2>
           {dividindo && faltam.length > 0 && ativas.length > 1 && (
-            <Button variant="outline" onClick={dividirOResto}>
+            <Button variant="outline" disabled={ocupada} onClick={dividirOResto}>
               Resto é de todos
             </Button>
           )}
@@ -254,16 +311,20 @@ function Conteudo({ fatura, itens }: { fatura: Fatura; itens: Item[] }) {
           <p role="status" className="flex-1 font-semibold">
             {salvando
               ? 'Salvando…'
-              : faltam.length === 0
-                ? 'Tudo dividido e salvo'
-                : `${faltam.length === 1 ? 'Falta 1 compra' : `Faltam ${faltam.length} compras`} de ${itens.length}`}
+              : conferindo
+                ? 'Conferindo com o banco…'
+                : desatualizada
+                  ? 'Sem conexão com o banco'
+                  : faltam.length === 0
+                    ? 'Tudo dividido e salvo'
+                    : `${faltam.length === 1 ? 'Falta 1 compra' : `Faltam ${faltam.length} compras`} de ${itens.length}`}
           </p>
           {faltam.length > 0 ? (
             <Button variant="outline" onClick={irParaProxima}>
               Ir para a próxima
             </Button>
           ) : (
-            <Button disabled={salvando || concluir.isPending} onClick={aoConcluir}>
+            <Button disabled={ocupada || concluir.isPending} onClick={aoConcluir}>
               {concluir.isPending ? 'Concluindo…' : 'Concluir fatura'}
             </Button>
           )}

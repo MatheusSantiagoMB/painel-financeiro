@@ -252,11 +252,42 @@ test('Santander em PDF, sugestão da fatura anterior e arquivo repetido', async 
   await expect(mae.getByText('Faltam 2 compras de 3')).toBeVisible()
 
   // Sem conexão, a divisão que não foi salva volta atrás e avisa.
-  await mae.route('**/documents:commit*', (rota) => rota.abort())
+  // Nem a releitura funciona: a tela não pode dizer que salvou.
   await dividir(mae, 'POSTO DE GASOLINA', 'Mãe')
-  await expect(mae.getByText(/A divisão não foi salva/)).toBeVisible({ timeout: 25_000 })
-  await expect(mae.getByText('Faltam 2 compras de 3')).toBeVisible()
+  await dividir(mae, 'LOJA DE MOVEIS', 'Mãe')
+  await expect(mae.getByText('Tudo dividido e salvo')).toBeVisible()
+  await mae.route('**/127.0.0.1:8080/**', (rota) => rota.abort())
+  await dividir(mae, 'POSTO DE GASOLINA', 'Irmã')
+  await dividir(mae, 'POSTO DE GASOLINA', 'Mãe')
+  await expect(mae.getByText(/A divisão não foi salva/).first()).toBeVisible({ timeout: 25_000 })
+  await expect(mae.getByText('Esta lista pode estar desatualizada.')).toBeVisible({
+    timeout: 25_000,
+  })
+  await expect(mae.getByRole('button', { name: 'Concluir fatura' })).toBeDisabled()
+  const posto = mae.getByRole('group', { name: 'De quem é POSTO DE GASOLINA' })
+  await expect(posto.getByRole('button', { name: 'Mãe' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(posto.getByRole('button', { name: 'Irmã' })).toHaveAttribute('aria-pressed', 'false')
+  await mae.unroute('**/127.0.0.1:8080/**')
+  await mae.getByRole('button', { name: 'Tentar de novo' }).click()
+  await expect(mae.getByText('Tudo dividido e salvo')).toBeVisible({ timeout: 25_000 })
+
+  // Toques ainda na fila enquanto outra compra é excluída: nenhuma divisão se perde.
+  await mae.route('**/documents:commit*', async (rota) => {
+    await new Promise((pronto) => setTimeout(pronto, 600))
+    await rota.continue()
+  })
+  await dividir(mae, 'MERCADO CENTRAL', 'Mãe')
+  await dividir(mae, 'POSTO DE GASOLINA', 'Todos')
+  await mae.getByRole('button', { name: 'Editar LOJA DE MOVEIS' }).click()
+  await mae.getByRole('dialog').getByRole('button', { name: 'Excluir' }).click()
+  await expect(mae.getByText('LOJA DE MOVEIS', { exact: true })).toBeHidden({ timeout: 15_000 })
+  await expect(posto.getByRole('button', { name: 'Todos' })).toHaveAttribute('aria-pressed', 'true')
   await mae.unroute('**/documents:commit*')
+  await mae.getByRole('button', { name: 'Desfazer' }).last().click()
+  await expect(mae.getByText('LOJA DE MOVEIS', { exact: true })).toBeVisible()
+  await mae.reload()
+  await expect(posto.getByRole('button', { name: 'Todos' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(mae.getByText('Tudo dividido e salvo')).toBeVisible()
 
   await mae.getByRole('button', { name: 'Editar fatura' }).click()
   await mae.getByRole('button', { name: 'Excluir fatura' }).click()

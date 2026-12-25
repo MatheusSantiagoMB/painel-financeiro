@@ -32,6 +32,7 @@ export function NovaFatura({ pessoas, faturas, aoCriar }: Props) {
   const [senha, setSenha] = useState('')
   const [abrindo, setAbrindo] = useState(false)
   const [erroDoArquivo, setErroDoArquivo] = useState<string | null>(null)
+  const [anotou, setAnotou] = useState(false)
   const [erro, setErro] = useState<unknown>(null)
   const criar = useCriarFatura()
   const seletor = useRef<HTMLInputElement>(null)
@@ -69,6 +70,7 @@ export function NovaFatura({ pessoas, faturas, aoCriar }: Props) {
     setAbrindo(true)
     setErroDoArquivo(null)
     setAberta(null)
+    setAnotou(false)
     try {
       const fatura = await abrirFatura(arquivo, comSenha)
       setTravado(null)
@@ -188,6 +190,7 @@ export function NovaFatura({ pessoas, faturas, aoCriar }: Props) {
           errors={errors}
           pessoas={pessoas}
           cartaoFixo={aberta?.cartao}
+          existente={existente !== undefined}
         />
         {aberta && !temVencimento && (
           <p className="text-muted-foreground">Escolha o vencimento para ver as compras.</p>
@@ -209,7 +212,9 @@ export function NovaFatura({ pessoas, faturas, aoCriar }: Props) {
             )}
             {lida.naoLidas.length > 0 && (
               <div className="text-sm text-destructive">
-                <p>Não entendi estas linhas. Confira e, se for compra, lance à mão depois:</p>
+                <p>
+                  Não entendi estas linhas. Se alguma for compra, anote para lançar à mão depois:
+                </p>
                 <ul className="list-disc pl-5">
                   {lida.naoLidas.map((linha) => (
                     <li key={linha} className="break-words">
@@ -217,6 +222,15 @@ export function NovaFatura({ pessoas, faturas, aoCriar }: Props) {
                     </li>
                   ))}
                 </ul>
+                <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-3 text-foreground">
+                  <input
+                    type="checkbox"
+                    checked={anotou}
+                    onChange={(e) => setAnotou(e.target.checked)}
+                    className="size-5 accent-ring"
+                  />
+                  Já conferi estas linhas
+                </label>
               </div>
             )}
           </div>
@@ -235,7 +249,10 @@ export function NovaFatura({ pessoas, faturas, aoCriar }: Props) {
           variant={aberta ? 'default' : 'outline'}
           className="self-start text-base"
           disabled={
-            isSubmitting || jaConcluida || abrindo || (lida !== null && lida.itens.length === 0)
+            isSubmitting ||
+            jaConcluida ||
+            abrindo ||
+            (lida !== null && (lida.itens.length === 0 || (lida.naoLidas.length > 0 && !anotou)))
           }
         >
           {isSubmitting ? 'Salvando…' : existente ? 'Continuar nesta fatura' : 'Criar fatura'}
