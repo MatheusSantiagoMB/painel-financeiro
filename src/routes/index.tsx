@@ -7,6 +7,7 @@ import { BotaoConfiguracoes } from '@/componentes/BotaoConfiguracoes'
 import { BotaoOlho } from '@/componentes/BotaoOlho'
 import { Dinheiro } from '@/componentes/Dinheiro'
 import { EstadoCarregando, EstadoErro } from '@/componentes/Estados'
+import { IconeCategoria } from '@/componentes/IconeCategoria'
 import { ListaDeAvisos } from '@/componentes/ListaDeAvisos'
 import { SeletorMes } from '@/componentes/SeletorMes'
 import { Button } from '@/componentes/ui/button'
@@ -15,9 +16,10 @@ import type { ResumoDaFatura } from '@/dominio/cartao'
 import { formatarDia, mesDaData, nomeDoMes } from '@/dominio/datas'
 import { faltaAteOMes, resumoDoDevedor } from '@/dominio/devedores'
 import { andamentoDaMeta, proximosFixos } from '@/dominio/plano'
-import type { ResumoDoMes } from '@/dominio/resumoDoMes'
+import type { GastoPorCategoria, ResumoDoMes } from '@/dominio/resumoDoMes'
 import { useUsuario } from '@/funcionalidades/acesso/contexto'
 import { useContas } from '@/funcionalidades/cadastros/api'
+import type { Categoria as TipoCategoria } from '@/funcionalidades/cadastros/esquema'
 import { dataDeHoje } from '@/lib/agora'
 import { nomeCurto, useCartoes } from './-cartoes'
 import { usePatrimonio } from './-patrimonio'
@@ -96,6 +98,9 @@ function Inicio() {
               <Reserva reserva={dados.reserva} mes={mesDaData(hoje)} />
             </div>
           </div>
+          {dados.gastos.length > 0 && (
+            <OndeMaisGasto mes={dados.mes} gastos={dados.gastos} categorias={dados.categorias} />
+          )}
         </>
       )}
     </div>
@@ -256,6 +261,83 @@ function Linha(props: { para: LinkProps['to']; mes?: string; nome: string; centa
       <Dinheiro centavos={props.centavos} className="font-semibold" />
       <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
     </Link>
+  )
+}
+
+interface PropsOndeMaisGasto {
+  mes: string
+  gastos: GastoPorCategoria[]
+  categorias: TipoCategoria[]
+}
+
+/** As maiores categorias à vista; o resto e o que há dentro de cada uma abrem com um toque. */
+function OndeMaisGasto({ mes, gastos, categorias }: PropsOndeMaisGasto) {
+  const lista = (quais: GastoPorCategoria[]) => (
+    <ul>
+      {quais.map((gasto) => (
+        <li key={gasto.categoriaId ?? 'sem'}>
+          <Categoria gasto={gasto} categoria={categorias.find((c) => c.id === gasto.categoriaId)} />
+        </li>
+      ))}
+    </ul>
+  )
+  const outras = gastos.slice(5)
+  return (
+    <section aria-labelledby="onde" className="rounded-3xl bg-card p-5">
+      <h2 id="onde" className="text-lg font-semibold">
+        Onde você mais gasta em {nomeDoMes(mes)}
+      </h2>
+      <p className="mb-2 text-sm text-muted-foreground">
+        Toque em uma linha para ver o que tem nela
+      </p>
+      {lista(gastos.slice(0, 5))}
+      {outras.length > 0 && (
+        <details>
+          <summary className="min-h-11 cursor-pointer py-2.5 font-semibold">
+            Ver as outras ({outras.length})
+          </summary>
+          {lista(outras)}
+        </details>
+      )}
+    </section>
+  )
+}
+
+function Categoria(props: { gasto: GastoPorCategoria; categoria: TipoCategoria | undefined }) {
+  const { gasto, categoria } = props
+  return (
+    <details>
+      <summary className="-mx-2 flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-2xl px-2 py-2 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+        <IconeCategoria icone={categoria?.icone ?? 'etiqueta'} cor={categoria?.cor ?? 'cinza'} />
+        <span className="min-w-0 flex-1">
+          <span className="flex items-baseline gap-3">
+            <span className="min-w-0 flex-1 truncate font-medium">
+              {categoria?.nome ?? 'Sem categoria'}
+            </span>
+            <span className="text-sm text-muted-foreground">{gasto.percentual}%</span>
+            <Dinheiro centavos={gasto.centavos} className="font-semibold" />
+          </span>
+          <span
+            aria-hidden="true"
+            className="mt-1 block h-2 rounded-r-sm bg-ring"
+            style={{ width: `${gasto.percentual}%` }}
+          />
+        </span>
+      </summary>
+      <ul className="mb-3 pl-13">
+        {gasto.itens.map((item) => (
+          <li key={item.descricao} className="flex items-baseline gap-3 py-1.5">
+            <span className="min-w-0 flex-1 break-words">
+              {item.descricao || 'Sem descrição'}
+              {item.vezes > 1 && (
+                <span className="text-sm text-muted-foreground"> {item.vezes} vezes</span>
+              )}
+            </span>
+            <Dinheiro centavos={item.centavos} />
+          </li>
+        ))}
+      </ul>
+    </details>
   )
 }
 

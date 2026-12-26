@@ -4,6 +4,7 @@ import { dataNoMes, mesDaData, somarMesesAoMes } from './datas'
 import { somarCentavos } from './dinheiro'
 import { type CategoriaBasica, calcularTotais, type LancamentoBasico } from './lancamentos'
 import type { FixoBasico } from './plano'
+import { semAcento } from './texto'
 
 export interface LancamentoDoResumo extends LancamentoBasico {
   origem: string
@@ -13,6 +14,7 @@ export interface LancamentoDoResumo extends LancamentoBasico {
 
 export interface FixoDoResumo extends FixoBasico {
   id: string
+  descricao: string
   contaId: string
   categoriaId: string
 }
@@ -94,6 +96,82 @@ function aindaVem(fixo: FixoDoResumo, mes: string, contas: readonly ContaComDias
   return false
 }
 
+interface Despesa {
+  tipo: TipoDeDespesa
+  categoriaId: string | null
+  descricao: string
+  centavos: number
+}
+
+/** Cada despesa do mês, já lançada ou prevista. A soma é o total de despesas do Resumo. */
+function despesasDoMes({ mes, contas, categorias, fixos, doMes, dasFaturas }: Dados): Despesa[] {
+  const cartoes = new Set(contas.filter((c) => c.tipo === 'cartao').map((c) => c.id))
+  const lancada = (l: LancamentoDoResumo, centavos: number): Despesa => ({
+    tipo: tipoDaDespesa(l, fixos),
+    categoriaId: l.categoriaId,
+    descricao: l.descricao,
+    centavos,
+  })
+  return [
+    ...doMes
+      .filter((l) => !cartoes.has(l.contaId))
+      .map((l) => lancada(l, calcularTotais([l], categorias).gastosCentavos)),
+    // Na fatura tudo é devido, mesmo o que a pessoa deixou fora dos gráficos.
+    ...dasFaturas
+      .filter((l) => l.tipo !== 'transferencia')
+      .map((l) => lancada(l, 0 - l.valorCentavos)),
+    ...fixos
+      .filter((f) => f.tipo === 'saida' && aindaVem(f, mes, contas))
+      .map(
+        (f): Despesa => ({
+          tipo: f.fim === null ? 'fixas' : 'parceladas',
+          categoriaId: f.categoriaId,
+          descricao: f.descricao,
+          centavos: f.valorCentavos,
+        }),
+      ),
+  ].filter((d) => d.centavos !== 0)
+}
+
+export interface GastoPorCategoria {
+  /** Nulo reúne o que não tem categoria conhecida. */
+  categoriaId: string | null
+  centavos: number
+  /** Inteiro, sobre o total de despesas do mês. */
+  percentual: number
+  /** O que tem o mesmo nome vem junto: oito pedidos no mesmo app são uma linha. */
+  itens: { descricao: string; vezes: number; centavos: number }[]
+}
+
+/** Onde o dinheiro do mês foi, da categoria que mais pesou à que menos pesou. */
+export function ondeMaisGasto(dados: Dados): GastoPorCategoria[] {
+  const despesas = despesasDoMes(dados)
+  const total = somarCentavos(despesas.map((d) => d.centavos))
+  const conhecidas = new Set(dados.categorias.map((c) => c.id))
+  const grupos = new Map<string | null, Map<string, GastoPorCategoria['itens'][number]>>()
+  for (const { categoriaId, descricao, centavos } of despesas) {
+    const id = categoriaId !== null && conhecidas.has(categoriaId) ? categoriaId : null
+    const itens = grupos.get(id) ?? new Map()
+    const antes = itens.get(semAcento(descricao)) ?? { descricao, vezes: 0, centavos: 0 }
+    itens.set(semAcento(descricao), {
+      ...antes,
+      // O estorno diminui o valor, mas não é mais uma compra.
+      vezes: antes.vezes + (centavos > 0 ? 1 : 0),
+      centavos: antes.centavos + centavos,
+    })
+    grupos.set(id, itens)
+  }
+  return [...grupos]
+    .map(([categoriaId, porNome]) => {
+      const itens = [...porNome.values()].sort((a, b) => b.centavos - a.centavos)
+      const centavos = somarCentavos(itens.map((i) => i.centavos))
+      const percentual = total > 0 ? Math.round((centavos * 100) / total) : 0
+      return { categoriaId, centavos, percentual, itens }
+    })
+    .filter((g) => g.centavos > 0)
+    .sort((a, b) => b.centavos - a.centavos)
+}
+
 /**
  * O mês pelo que sai do bolso: a compra no cartão pesa no mês em que a fatura vence, e o resto no
  * mês da data. Assim nada conta duas vezes. O que é de outra pessoa nem chega aqui.
@@ -102,23 +180,11 @@ export function resumirMes(dados: Dados): ResumoDoMes {
   const { mes, contas, categorias, fixos, guardadoCentavos } = dados
   const cartoes = new Set(contas.filter((c) => c.tipo === 'cartao').map((c) => c.id))
   const daConta = dados.doMes.filter((l) => !cartoes.has(l.contaId))
-  const compras = dados.dasFaturas.filter((l) => l.tipo !== 'transferencia')
-
-  // Na fatura tudo é devido, mesmo o que a pessoa deixou fora dos gráficos.
-  const gastos = (tipo: TipoDeDespesa) => {
-    const serve = (l: LancamentoDoResumo) => tipoDaDespesa(l, fixos) === tipo
-    return (
-      calcularTotais(daConta.filter(serve), categorias).gastosCentavos -
-      somarCentavos(compras.filter(serve).map((l) => l.valorCentavos))
-    )
-  }
-  const pendentes = fixos.filter((f) => f.tipo === 'saida' && aindaVem(f, mes, contas))
-  const previsto = (parcelado: boolean) =>
-    somarCentavos(
-      pendentes.filter((f) => (f.fim !== null) === parcelado).map((f) => f.valorCentavos),
-    )
-  const fixasCentavos = gastos('fixas') + previsto(false)
-  const parceladasCentavos = gastos('parceladas') + previsto(true)
+  const despesas = despesasDoMes(dados)
+  const gastos = (tipo: TipoDeDespesa) =>
+    somarCentavos(despesas.filter((d) => d.tipo === tipo).map((d) => d.centavos))
+  const fixasCentavos = gastos('fixas')
+  const parceladasCentavos = gastos('parceladas')
   const daCasaCentavos = gastos('casa')
   const variaveisCentavos = gastos('variaveis')
   const despesasCentavos = fixasCentavos + parceladasCentavos + variaveisCentavos + daCasaCentavos

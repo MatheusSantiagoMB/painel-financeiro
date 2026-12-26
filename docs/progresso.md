@@ -28,6 +28,7 @@
 ## Mudanças depois da reformulação
 
 - 2026-12-26: Parceladas, em Despesas > Fixas e no Início, com quantas faltam e até quando. Previsão por mês, só com as do dono; as de outra pessoa ficam em A receber. Listas fechadas, só com o total.
+- 2026-12-26: Início mostra onde você mais gasta no mês, por categoria.
 - 2026-12-26: Cartões separa a fatura em fixas, parceladas, variáveis e de outra pessoa, cada bloco com o total. A compra de outra pessoa mostra a parcela como no banco ("5 de 12").
 - 2026-12-26: PWA completo. O app instalado abre sem internet e avisa que precisa de conexão para mostrar os dados.
 

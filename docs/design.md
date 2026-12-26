@@ -61,8 +61,9 @@ Evite a cara padrão de modelo pronto: degradê roxo, cartões idênticos em gra
 3. Faturas: total de cada cartão, a minha parte e a de outras pessoas
 4. Minhas despesas: total, fixas, parceladas, variáveis e da casa
 5. A receber e reserva de emergência
+6. Onde você mais gasta: as cinco maiores categorias com barra; o resto e os itens abrem com um toque
 
-Cada bloco leva à sua tela. Sem gráficos.
+Cada bloco leva à sua tela. Sem outros gráficos.
 
 ## Gráficos
 

@@ -5,6 +5,7 @@ import {
   guardadoDoSalario,
   type LancamentoDoResumo,
   mesDoInicio,
+  ondeMaisGasto,
   resumirMes,
   separarPorTipo,
 } from './resumoDoMes'
@@ -34,6 +35,7 @@ const l = (mudancas: Partial<LancamentoDoResumo>): LancamentoDoResumo => ({
 })
 const salario: FixoDoResumo = {
   id: 'sal',
+  descricao: 'Salário',
   tipo: 'entrada' as const,
   valorCentavos: 500000,
   dia: 5,
@@ -229,5 +231,48 @@ describe('separarPorTipo', () => {
       ['parceladas', 7000],
       ['variaveis', 1500],
     ])
+  })
+})
+
+describe('ondeMaisGasto', () => {
+  const dados = {
+    ...vazio,
+    categorias: [...categorias, { id: 'comer', nome: 'Comer fora', tipo: 'saida' as const }],
+    fixos: [salario, { ...fixo, descricao: 'Streaming' }],
+    doMes: [
+      l({ descricao: 'Feira', categoriaId: 'comer', valorCentavos: -5000 }),
+      l({ descricao: 'Oculto', ocultoNasAnalises: true, valorCentavos: -7000 }),
+      l({ descricao: 'Pix', tipo: 'transferencia', categoriaId: null, transferenciaId: 't' }),
+    ],
+    dasFaturas: [
+      l({ contaId: 'roxo', descricao: 'Lanche', categoriaId: 'comer', valorCentavos: -9000 }),
+      l({ contaId: 'roxo', descricao: 'lanche', categoriaId: 'comer', valorCentavos: -7000 }),
+      l({
+        contaId: 'roxo',
+        descricao: 'Lanche',
+        categoriaId: 'comer',
+        tipo: 'entrada',
+        valorCentavos: 1000,
+      }),
+      l({ contaId: 'roxo', descricao: 'Antiga', categoriaId: 'apagada', valorCentavos: -500 }),
+    ],
+  }
+  it('ordena do maior ao menor, junta o mesmo nome e soma igual às despesas do mês', () => {
+    const gastos = ondeMaisGasto(dados)
+    expect(gastos.map((g) => [g.categoriaId, g.centavos, g.percentual])).toEqual([
+      ['comer', 20000, 66],
+      ['lazer', 10000, 33],
+      [null, 500, 2],
+    ])
+    expect(gastos[0]?.itens).toEqual([
+      { descricao: 'Lanche', vezes: 2, centavos: 15000 },
+      { descricao: 'Feira', vezes: 1, centavos: 5000 },
+    ])
+    expect(gastos.reduce((soma, g) => soma + g.centavos, 0)).toBe(
+      resumirMes(dados).despesasCentavos,
+    )
+  })
+  it('mês sem despesa não mostra nada', () => {
+    expect(ondeMaisGasto({ ...vazio, fixos: [] })).toEqual([])
   })
 })

@@ -73,6 +73,7 @@ O Início mostra o mês pelo que **sai do bolso**:
 - Compra de outra pessoa nunca entra. A fatura aparece inteira no cartão, com a parte de cada um.
 - **Fixas** = as já lançadas + as que ainda vão vencer no mês. **Parceladas** = compras em parcelas e fixos com fim. **Da casa** = a parte da pessoa. **Variáveis** = o resto.
 - Salário = entradas fixas do mês, lançadas ou esperadas, sem contar duas vezes. Em mês que já passou, só as lançadas.
+- **Onde você mais gasta** separa por categoria as mesmas despesas do mês, com as previstas: a soma é igual ao total. O mesmo nome vira uma linha só, com quantas vezes.
 - Cartão arquivado continua contando enquanto tiver fatura com valor.
 - **Disponível = entradas − despesas − o que foi do salário para a reserva.** Comprometido é a soma dos dois últimos.
 - Abre no mês atual. Se nenhuma fatura vence nele e a próxima já tem valor, abre no mês seguinte.
