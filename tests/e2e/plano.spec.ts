@@ -81,7 +81,7 @@ test('teto e fixos: só o variável gasta o teto, e o fixo entra uma vez só', a
   const fixos = secao(page, 'Todo mês')
   const academiaFixa = fixos.getByRole('button', { name: /Academia/ })
   await expect(academiaFixa).toContainText('Dia 1, Lazer, Banco Azul')
-  const parceladas = secao(page, 'Parceladas')
+  const parceladas = secao(page, 'Minhas parceladas')
   await expect(parceladas.getByRole('button', { name: /Curso/ })).toContainText('Terminou')
   await expect(fixos).toContainText('3% do que entra todo mês')
   await semRolagemLateral(page)

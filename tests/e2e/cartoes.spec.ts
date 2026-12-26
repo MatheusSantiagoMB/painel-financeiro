@@ -328,14 +328,15 @@ test('de quem é a compra: passa para outra pessoa, volta para mim, e o total n�
 
   // Em Fixas, a parcelada diz quanto falta e leva à fatura.
   await irPara(page, 'Fixas')
-  const parceladas = page.getByRole('region', { name: 'Parceladas' })
-  await expect(parceladas).toContainText(
-    /R\$\s33,34\s*nas próximas parcelas\. Falta pagar\s*R\$\s100,00/,
-  )
+  const parceladas = page.getByRole('region', { name: 'Minhas parceladas' })
+  await expect(parceladas).toContainText(/R\$\s100,00\s*falta pagar ao todo/)
   await expect(parceladas).not.toContainText('Passagem')
   const tenis = parceladas.getByRole('link', { name: /Tênis/ })
   await expect(tenis).toContainText(/Faltam 3 de 3, até /)
   await semRolagem(page)
+  const previsao = page.getByRole('region', { name: 'Parcelas por mês' }).getByRole('row')
+  await expect(previsao).toHaveCount(4)
+  await expect(previsao.nth(1)).toContainText(/R\$\s33,34$/)
   await tenis.click()
 
   // As três parcelas passam para Leo, com o centavo a mais da primeira.
@@ -346,6 +347,16 @@ test('de quem é a compra: passa para outra pessoa, volta para mim, e o total n�
   await expect(folha(page)).toBeHidden()
   await expect(fatura).toContainText(/Total da fatura\s*R\$\s83,34/)
   await expect(fatura).toContainText(/Minhas despesas\s*R\$\s0,00/)
+  await irPara(page, 'Fixas')
+  await expect(previsao.first()).toContainText(/Minhas\s*Leo/)
+  await expect(previsao.nth(1)).toContainText(/R\$\s0,00\s*R\$\s33,34/)
+  await expect(previsao).toHaveCount(4)
+  await expect(parceladas).toContainText('Nenhuma parcela em aberto')
+  const doLeo = page.getByRole('region', { name: 'Parceladas de Leo' })
+  await expect(doLeo).toContainText(/R\$\s100,00.*Não conta nos seus gastos/)
+  await expect(doLeo.getByRole('link', { name: /Tênis/ })).toContainText('Faltam 3, até')
+  await expect(doLeo).not.toContainText('Passagem')
+  await semRolagem(page)
   await irPara(page, 'A receber')
   const ficha = page.getByRole('article', { name: 'Leo' })
   await expect(ficha).toContainText(/R\$\s150,00 ao todo/)

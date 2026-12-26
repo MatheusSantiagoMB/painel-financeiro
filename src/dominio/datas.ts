@@ -113,3 +113,6 @@ export const formatarDia = (data: string) => formatarData(data).slice(0, 5)
 
 /** "2026-12" vira "dezembro". */
 export const nomeDoMes = (mes: string) => formatarMes(mes).split(' ')[0] ?? ''
+
+/** jan/2027 */
+export const mesCurto = (mes: string) => `${nomeDoMes(mes).slice(0, 3)}/${mes.slice(0, 4)}`

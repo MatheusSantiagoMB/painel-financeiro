@@ -1,6 +1,7 @@
 // Regras de docs/dominio.md, seção "Parceladas".
 import { type ContaComDias, diasDoCartao, faturaDaCompra, vencimentoDaFatura } from './cartao'
-import { dataNoMes, mesDaData } from './datas'
+import { dataNoMes, mesDaData, somarMesesAoMes } from './datas'
+import { type DividaBasica, ultimoMes } from './devedores'
 import { somarCentavos } from './dinheiro'
 import { mesesEntre } from './plano'
 import type { FixoDoResumo } from './resumoDoMes'
@@ -10,7 +11,6 @@ export interface ParcelaLancada {
   valorCentavos: number
   descricao: string
   contaId: string
-  categoriaId: string | null
   faturaMes: string | null
   parcelamentoId: string | null
   parcelaTotal: number | null
@@ -20,109 +20,163 @@ export interface ParcelaLancada {
 export interface Parcelada<F> {
   id: string
   descricao: string
-  contaId: string
-  categoriaId: string | null
-  /** Zero quando já terminou. */
-  faltam: number
-  /** Em quantas vezes foi a compra. Nulo no gasto fixo com fim, que só sabe quantas faltam. */
+  contaId: string | null
+  /** O que falta, do mais próximo ao mais distante, sem sinal. Vazio quando já terminou. */
+  parcelas: { mes: string; centavos: number }[]
+  /** Em quantas vezes foi a compra. Nulo quando só se sabe quantas faltam. */
   total: number | null
-  /** A próxima parcela, sem sinal. */
-  porMesCentavos: number
-  restanteCentavos: number
-  /** O mês em que a última parcela é paga. */
-  termina: string
-  /** A fatura da próxima parcela. Nulo no gasto fixo. */
-  faturaMes: string | null
   /** O cadastro, quando é um gasto fixo com fim. */
   fixo: F | null
 }
 
-/**
- * Tudo que tem hora para acabar: as compras em parcelas e os gastos fixos com último mês. A parcela
- * no cartão falta até o dia em que a fatura dela vence. A que termina antes vem primeiro; o que já
- * terminou ou está parado vai para o fim.
- */
+const cartaoDe = (contas: readonly ContaComDias[], contaId: string | null) =>
+  diasDoCartao(contas.find((c) => c.id === contaId))
+
+/** A parcela no cartão falta até o dia em que a fatura dela vence. */
+function aindaFalta(
+  mes: string,
+  contaId: string | null,
+  contas: readonly ContaComDias[],
+  hoje: string,
+) {
+  const cartao = cartaoDe(contas, contaId)
+  return cartao ? vencimentoDaFatura(mes, cartao) >= hoje : mes >= mesDaData(hoje)
+}
+
+const porMes = (a: { mes: string }, b: { mes: string }) => a.mes.localeCompare(b.mes)
+
+/** A que termina antes vem primeiro; o que já terminou ou está parado vai para o fim. */
+function emOrdem<F extends { ativa: boolean }>(parceladas: Parcelada<F>[]): Parcelada<F>[] {
+  const chave = (p: Parcelada<F>) =>
+    `${estaCorrendo(p) ? 0 : 1} ${p.parcelas.at(-1)?.mes ?? ''} ${p.descricao}`
+  return parceladas.sort((a, b) => chave(a).localeCompare(chave(b)))
+}
+
+/** O que é meu e tem hora para acabar: compras em parcelas e gastos fixos com último mês. */
 export function listarParceladas<F extends FixoDoResumo & { descricao: string }>(
   lancamentos: readonly ParcelaLancada[],
   fixos: readonly F[],
   contas: readonly ContaComDias[],
   hoje: string,
 ): Parcelada<F>[] {
-  const cartaoDe = (contaId: string) => diasDoCartao(contas.find((c) => c.id === contaId))
-  const aPagar = lancamentos.filter(({ tipo, faturaMes, contaId }) => {
-    if (tipo !== 'saida' || faturaMes === null) return false
-    const cartao = cartaoDe(contaId)
-    return cartao ? vencimentoDaFatura(faturaMes, cartao) >= hoje : faturaMes >= mesDaData(hoje)
-  })
-
-  const compras = new Map<string, (ParcelaLancada & { faturaMes: string })[]>()
-  for (const l of aPagar) {
-    if (l.parcelamentoId === null || l.faturaMes === null) continue
-    const parcela = { ...l, faturaMes: l.faturaMes }
-    compras.set(l.parcelamentoId, [...(compras.get(l.parcelamentoId) ?? []), parcela])
+  const compras = new Map<string, Parcelada<F>>()
+  const doFixo = new Map<string, Parcelada<F>['parcelas']>()
+  for (const l of lancamentos) {
+    if (l.tipo !== 'saida' || l.faturaMes === null) continue
+    if (!aindaFalta(l.faturaMes, l.contaId, contas, hoje)) continue
+    const parcela = { mes: l.faturaMes, centavos: -l.valorCentavos }
+    if (l.parcelamentoId !== null) {
+      const { descricao, contaId, parcelaTotal: total } = l
+      const id = l.parcelamentoId
+      const compra = compras.get(id) ?? { id, descricao, contaId, total, parcelas: [], fixo: null }
+      compra.parcelas.push(parcela)
+      compras.set(id, compra)
+    } else if (l.recorrenciaId !== null) {
+      doFixo.set(l.recorrenciaId, [...(doFixo.get(l.recorrenciaId) ?? []), parcela])
+    }
   }
-  const dasCompras = [...compras].flatMap(([id, parcelas]): Parcelada<F>[] => {
-    const emOrdem = parcelas.sort((a, b) => a.faturaMes.localeCompare(b.faturaMes))
-    const proxima = emOrdem[0]
-    const ultima = emOrdem.at(-1)
-    if (!proxima || !ultima) return []
-    return [
-      {
-        id,
-        descricao: proxima.descricao,
-        contaId: proxima.contaId,
-        categoriaId: proxima.categoriaId,
-        faltam: emOrdem.length,
-        total: proxima.parcelaTotal,
-        porMesCentavos: -proxima.valorCentavos,
-        restanteCentavos: -somarCentavos(emOrdem.map((p) => p.valorCentavos)),
-        termina: ultima.faturaMes,
-        faturaMes: proxima.faturaMes,
-        fixo: null,
-      },
-    ]
-  })
 
   const dosFixos = fixos.flatMap((fixo): Parcelada<F>[] => {
     if (fixo.tipo !== 'saida' || fixo.fim === null) return []
-    const cartao = cartaoDe(fixo.contaId)
-    const porLancar = Math.max(0, mesesEntre(fixo.geradoAte, fixo.fim))
-    // Já lançadas, mas em fatura que ainda não venceu.
-    const lancadas = aPagar.filter((l) => l.recorrenciaId === fixo.id).map((l) => -l.valorCentavos)
-    return [
-      {
-        id: fixo.id,
-        descricao: fixo.descricao,
-        contaId: fixo.contaId,
-        categoriaId: fixo.categoriaId,
-        faltam: porLancar + lancadas.length,
-        total: null,
-        porMesCentavos: fixo.valorCentavos,
-        restanteCentavos: porLancar * fixo.valorCentavos + somarCentavos(lancadas),
-        termina: cartao ? faturaDaCompra(dataNoMes(fixo.fim, fixo.dia), cartao) : fixo.fim,
-        faturaMes: null,
-        fixo,
+    const cartao = cartaoDe(contas, fixo.contaId)
+    const porLancar = Array.from(
+      { length: Math.max(0, mesesEntre(fixo.geradoAte, fixo.fim)) },
+      (_, i) => {
+        const mes = somarMesesAoMes(fixo.geradoAte, i + 1)
+        return {
+          mes: cartao ? faturaDaCompra(dataNoMes(mes, fixo.dia), cartao) : mes,
+          centavos: fixo.valorCentavos,
+        }
       },
-    ]
+    )
+    const { id, descricao, contaId } = fixo
+    // As já lançadas entram se a fatura delas ainda não venceu.
+    const parcelas = [...(doFixo.get(id) ?? []), ...porLancar]
+    return [{ id, descricao, contaId, parcelas, total: null, fixo }]
   })
 
-  const parada = (p: Parcelada<F>) => Number(!estaCorrendo(p))
-  return [...dasCompras, ...dosFixos].sort(
-    (a, b) =>
-      parada(a) - parada(b) ||
-      a.termina.localeCompare(b.termina) ||
-      a.descricao.localeCompare(b.descricao),
+  const todas = [...compras.values(), ...dosFixos]
+  for (const { parcelas } of todas) parcelas.sort(porMes)
+  return emOrdem(todas)
+}
+
+interface DividaParcelada extends DividaBasica {
+  id: string
+  descricao: string
+  contaId: string | null
+}
+
+/**
+ * As parceladas de outra pessoa. Quando a compra foi minha antes, o centavo a mais da primeira
+ * parcela ficou em outra anotação: as duas são a mesma compra.
+ */
+export function listarParceladasDeOutro(
+  dividas: readonly DividaParcelada[],
+  contas: readonly ContaComDias[],
+  hoje: string,
+): Parcelada<never>[] {
+  const compras: DividaParcelada[][] = []
+  for (const d of [...dividas].sort((a, b) => a.primeiroMes.localeCompare(b.primeiroMes))) {
+    const mesma = compras.find((partes) => {
+      const antes = partes.at(-1)
+      return (
+        antes !== undefined &&
+        antes.descricao === d.descricao &&
+        antes.contaId === d.contaId &&
+        antes.valorCentavos - d.valorCentavos === 1 &&
+        somarMesesAoMes(ultimoMes(antes), 1) === d.primeiroMes
+      )
+    })
+    if (mesma) mesma.push(d)
+    else compras.push([d])
+  }
+  return emOrdem(
+    compras.flatMap((partes): Parcelada<never>[] => {
+      const [primeira] = partes
+      const todas = partes.flatMap((d) =>
+        Array.from({ length: d.vezes }, (_, i) => ({
+          mes: somarMesesAoMes(d.primeiroMes, i),
+          centavos: d.valorCentavos,
+        })),
+      )
+      if (!primeira || todas.length < 2) return []
+      const { id, descricao, contaId } = primeira
+      const parcelas = todas.filter((p) => aindaFalta(p.mes, contaId, contas, hoje))
+      if (parcelas.length === 0) return []
+      return [{ id, descricao, contaId, parcelas, total: null, fixo: null }]
+    }),
   )
 }
 
 /** Ainda vai ser cobrada: não terminou, nem está desativada. */
 export const estaCorrendo = (p: Parcelada<{ ativa: boolean }>) =>
-  p.faltam > 0 && (p.fixo?.ativa ?? true)
+  p.parcelas.length > 0 && (p.fixo?.ativa ?? true)
 
-export function totalDasParceladas(parceladas: readonly Parcelada<{ ativa: boolean }>[]) {
-  const correndo = parceladas.filter(estaCorrendo)
-  return {
-    porMesCentavos: somarCentavos(correndo.map((p) => p.porMesCentavos)),
-    restanteCentavos: somarCentavos(correndo.map((p) => p.restanteCentavos)),
-  }
+const aCobrar = (parceladas: readonly Parcelada<{ ativa: boolean }>[]) =>
+  parceladas.filter(estaCorrendo).flatMap((p) => p.parcelas)
+
+export const restanteDasParceladas = (parceladas: readonly Parcelada<{ ativa: boolean }>[]) =>
+  somarCentavos(aCobrar(parceladas).map((p) => p.centavos))
+
+export interface MesDaPrevisao {
+  mes: string
+  minhasCentavos: number
+  deOutrosCentavos: number
+}
+
+/** Quanto vem de parcela em cada mês, até a última acabar. O meu e o de outros nunca se somam. */
+export function preverParcelas(
+  minhas: readonly Parcelada<{ ativa: boolean }>[],
+  deOutros: readonly Parcelada<{ ativa: boolean }>[],
+): MesDaPrevisao[] {
+  const [meus, deles] = [aCobrar(minhas), aCobrar(deOutros)]
+  const meses = [...meus, ...deles].map((p) => p.mes).sort()
+  const [primeiro, ultimo] = [meses[0], meses.at(-1)]
+  if (!primeiro || !ultimo) return []
+  const soma = (parcelas: typeof meus, mes: string) =>
+    somarCentavos(parcelas.filter((p) => p.mes === mes).map((p) => p.centavos))
+  return Array.from({ length: mesesEntre(primeiro, ultimo) + 1 }, (_, i) => {
+    const mes = somarMesesAoMes(primeiro, i)
+    return { mes, minhasCentavos: soma(meus, mes), deOutrosCentavos: soma(deles, mes) }
+  })
 }

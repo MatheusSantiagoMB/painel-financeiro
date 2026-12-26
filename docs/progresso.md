@@ -27,7 +27,7 @@
 
 ## Mudanças depois da reformulação
 
-- 2026-12-26: Parceladas, em Despesas > Fixas e no Início, com quantas faltam e até quando.
+- 2026-12-26: Parceladas, em Despesas > Fixas e no Início, com quantas faltam e até quando. Previsão das parcelas por mês, com as de outra pessoa separadas.
 
 ## Pendências e próximos passos
 
