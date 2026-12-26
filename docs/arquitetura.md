@@ -39,7 +39,7 @@ O painel individual fica em `usuarios/{uid}/...`; a área compartilhada, em `cas
 | `lancamentos`                          | tipo, valorCentavos, data, mes, descricao, contaId, categoriaId, faturaMes, parcelamentoId, parcelaNumero, parcelaTotal, recorrenciaId, transferenciaId, origem, ocultoNasAnalises | 4    |
 | `preferencias` (só o documento `casa`) | contaId, categoriaId: por onde a parte da pessoa nas faturas entra no painel                                                                                                       | 4B   |
 | `orcamentos`                           | id `{AAAA-MM}`, o mês em que o teto começa a valer; mes, limiteCentavos, categoriasFora                                                                                            | 7    |
-| `metas` e `metas/{id}/movimentos`      | nome, alvoCentavos, prazo (mês); valorCentavos, data                                                                                                                               | 7    |
+| `metas` e `metas/{id}/movimentos`      | nome, alvoCentavos, prazo (mês); valorCentavos, data, doSalario (opcional: sai do dinheiro do mês)                                                                                 | 7    |
 | `devedores`                            | nome de quem usa o cartão do dono e paga depois                                                                                                                                    | 7    |
 | `dividas`                              | devedorId, contaId (o cartão, opcional), descricao, valorCentavos (de cada parcela), primeiroMes, vezes                                                                            | 7    |
 | `recebimentos`                         | devedorId, valorCentavos, data                                                                                                                                                     | 7    |
@@ -56,12 +56,13 @@ Existe uma casa só, em `casas/casa`.
 | `pessoas`            | id = e-mail em minúsculas; pessoaId, nome, email, lanca, administra, ativa                                                                        |
 | `faturas`            | id `{cartao}_{AAAA-MM}`; cartao, mes, vencimento, totalInformadoCentavos, quemPagaId, situacao, partes, recebidos                                 |
 | `faturas/{id}/itens` | data, descricao, valorCentavos (compra positiva), parcelaNumero, parcelaTotal, finalCartao, divisao (lista de pessoaId, ou nulo), sugerida, ordem |
+| `despesas`           | nome, valorCentavos (positivo), data, categoria, divisao (lista de pessoaId), lancadoPorId                                                        |
 | `caixinha`           | valorCentavos (guardar positivo, retirar negativo), data, descricao, pessoaId                                                                     |
 
 - O convite é o documento em `pessoas`. As regras comparam o e-mail confirmado do login com o id dele. Só quem está em `liberados()` convida. Quem é convidado ganha também o próprio painel individual.
-- `lanca` libera criar e dividir faturas. Os outros só leem; na caixinha, cada um registra o que é seu.
+- `lanca` libera criar e dividir faturas. Os outros só leem as faturas; na caixinha e nas despesas, cada um registra o que é seu e corrige só isso.
 - `partes` é gravado ao concluir a fatura. Depois disso, os itens ficam travados até reabrir, e a fatura não pode mais ser excluída.
-- Ao abrir o app, cada pessoa grava a própria parte em `usuarios/{uid}/lancamentos/casa_{faturaId}`. O app olha as faturas do mês atual, das futuras e dos dois meses anteriores.
+- Ao abrir o app, cada pessoa grava a própria parte em `usuarios/{uid}/lancamentos/casa_{faturaId}`. O app olha as faturas do mês atual, das futuras e dos dois meses anteriores. As despesas entram do mesmo jeito, com o id `casa_d_{despesaId}`, e só saem do painel depois de o app confirmar no banco que foram apagadas.
 
 ### Regras gerais
 

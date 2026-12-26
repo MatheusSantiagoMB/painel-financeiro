@@ -1,18 +1,14 @@
-import { Link, type LinkProps } from '@tanstack/react-router'
+import { Link, type LinkProps, useLocation } from '@tanstack/react-router'
 import {
-  ChartBar,
   CreditCard,
-  Handshake,
+  HandCoins,
   House,
   LayoutGrid,
-  List,
   type LucideIcon,
   PiggyBank,
   Plus,
+  ReceiptText,
   Settings,
-  Tag,
-  Target,
-  Wallet,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button } from '@/componentes/ui/button'
@@ -22,97 +18,117 @@ interface Item {
   para: LinkProps['to']
   nome: string
   Icone: LucideIcon
+  /** Os endereços que fazem parte da tela. */
+  partes: string[]
+  /** Tem o botão de lançar flutuando no celular. */
+  lanca?: boolean
 }
 
-// Uma tela só entra aqui quando existe. No celular cabem quatro, com o + no centro: as outras se
-// abrem pelo Início, e a engrenagem leva às Configurações.
-const INICIO: Item = { para: '/', nome: 'Início', Icone: LayoutGrid }
-const TE_DEVE: Item = { para: '/te-deve', nome: 'Te deve', Icone: Handshake }
-const LANCAMENTOS: Item = { para: '/lancamentos', nome: 'Lançamentos', Icone: List }
-const PLANO: Item = { para: '/plano', nome: 'Plano', Icone: Target }
-const CASA: Item = { para: '/casa', nome: 'Casa', Icone: House }
-const CARTOES: Item = { para: '/cartoes', nome: 'Cartões', Icone: CreditCard }
-const GRAFICOS: Item = { para: '/graficos', nome: 'Gráficos', Icone: ChartBar }
-const PATRIMONIO: Item = { para: '/patrimonio', nome: 'Patrimônio', Icone: PiggyBank }
-const CONTAS: Item = { para: '/contas', nome: 'Contas', Icone: Wallet }
-const CATEGORIAS: Item = { para: '/categorias', nome: 'Categorias', Icone: Tag }
-const CONFIGURACOES: Item = { para: '/configuracoes', nome: 'Configurações', Icone: Settings }
+// São cinco telas, e só elas. O resto fica dentro de Configurações.
+const TELAS: Item[] = [
+  { para: '/', nome: 'Início', Icone: LayoutGrid, partes: ['/'], lanca: true },
+  {
+    para: '/lancamentos',
+    nome: 'Despesas',
+    Icone: ReceiptText,
+    partes: ['/lancamentos', '/casa', '/fixas'],
+    lanca: true,
+  },
+  { para: '/cartoes', nome: 'Cartões', Icone: CreditCard, partes: ['/cartoes'], lanca: true },
+  { para: '/receber', nome: 'A receber', Icone: HandCoins, partes: ['/receber'] },
+  { para: '/reserva', nome: 'Reserva', Icone: PiggyBank, partes: ['/reserva'] },
+]
+const CONFIGURACOES: Item = {
+  para: '/configuracoes',
+  nome: 'Configurações',
+  Icone: Settings,
+  partes: [
+    '/configuracoes',
+    '/contas',
+    '/categorias',
+    '/dados',
+    '/importar',
+    '/graficos',
+    '/patrimonio',
+    '/plano',
+  ],
+}
+/** Quem foi convidado e não tem conta própria só usa isto. */
+const SO_CASA: Item[] = [
+  { para: '/casa', nome: 'Casa', Icone: House, partes: ['/casa'], lanca: true },
+  CONFIGURACOES,
+]
+
+const estaEm = (pathname: string, { partes }: Item) =>
+  partes.some((p) => pathname === p || (p !== '/' && pathname.startsWith(`${p}/`)))
 
 interface Props {
+  soCasa: boolean
   aoLancar: () => void
   children: ReactNode
 }
 
-export function Casca({ aoLancar, children }: Props) {
+export function Casca({ soCasa, aoLancar, children }: Props) {
+  const { pathname } = useLocation()
+  const telas = soCasa ? SO_CASA : TELAS
+  const lanca = telas.some((t) => t.lanca && estaEm(pathname, t))
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
-      <aside className="sticky top-0 hidden h-dvh flex-col gap-5 overflow-y-auto px-4 py-6 md:flex">
+      <aside className="sticky top-0 hidden h-dvh flex-col gap-6 overflow-y-auto border-r bg-card px-4 py-6 md:flex">
         <p className="px-3 text-lg font-semibold">{NOME_DO_APP}</p>
         <Button onClick={aoLancar} className="text-base">
           <Plus aria-hidden="true" className="size-5" />
           Lançar
         </Button>
-        <nav aria-label="Principal" className="flex flex-col gap-1">
-          {[
-            INICIO,
-            LANCAMENTOS,
-            CARTOES,
-            PLANO,
-            TE_DEVE,
-            CASA,
-            GRAFICOS,
-            PATRIMONIO,
-            CONTAS,
-            CATEGORIAS,
-            CONFIGURACOES,
-          ].map(({ para, nome, Icone }) => (
+        <nav aria-label="Principal" className="flex flex-1 flex-col gap-1">
+          {(soCasa ? telas : [...telas, CONFIGURACOES]).map((item) => (
             <Link
-              key={para}
-              to={para}
-              activeOptions={{ exact: para === '/' }}
-              className="flex min-h-11 items-center gap-3 rounded-full px-3 text-muted-foreground hover:bg-muted hover:text-foreground data-[status=active]:bg-card data-[status=active]:font-semibold data-[status=active]:text-foreground"
+              key={item.para}
+              to={item.para}
+              {...ativo(estaEm(pathname, item))}
+              className="flex min-h-11 items-center gap-3 rounded-full px-3 text-muted-foreground last:mt-auto hover:bg-muted hover:text-foreground data-ativo:bg-muted data-ativo:font-semibold data-ativo:text-foreground"
             >
-              <Icone aria-hidden="true" className="size-5" />
-              {nome}
+              <item.Icone aria-hidden="true" className="size-5" />
+              {item.nome}
             </Link>
           ))}
         </nav>
       </aside>
 
-      <main className="mx-auto w-full max-w-4xl px-4 pt-5 pb-32 md:px-10 md:py-10">{children}</main>
+      <main className="mx-auto w-full max-w-4xl px-4 pt-5 pb-44 md:px-10 md:py-10">{children}</main>
 
-      <nav
-        aria-label="Principal"
-        className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-10 mx-auto grid max-w-md grid-cols-5 items-center rounded-full bg-card px-2 py-1.5 shadow-[0_6px_28px_-6px_rgb(18_38_45/0.28)] ring-1 ring-border md:hidden"
-      >
-        <ItemDaBarra {...INICIO} />
-        <ItemDaBarra {...LANCAMENTOS} />
+      {lanca && (
         <Button
           size="icon-lg"
           aria-label="Lançar"
           onClick={aoLancar}
-          className="justify-self-center rounded-full"
+          className="fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-10 size-14 shadow-[0_6px_20px_-4px_rgb(18_38_45/0.4)] md:hidden"
         >
-          <Plus className="size-6" />
+          <Plus className="size-7" />
         </Button>
-        <ItemDaBarra {...PLANO} />
-        <ItemDaBarra {...CASA} />
+      )}
+      <nav
+        aria-label="Principal"
+        className="fixed inset-x-0 bottom-0 z-10 flex border-t bg-card px-1 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] md:hidden"
+      >
+        {telas.map((item) => (
+          <Link
+            key={item.para}
+            to={item.para}
+            {...ativo(estaEm(pathname, item))}
+            className="group flex min-h-13 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-xs text-muted-foreground data-ativo:font-semibold data-ativo:text-foreground"
+          >
+            <span className="rounded-full px-4 py-1 group-data-ativo:bg-primary group-data-ativo:text-primary-foreground">
+              <item.Icone aria-hidden="true" className="size-5" />
+            </span>
+            {item.nome}
+          </Link>
+        ))}
       </nav>
     </div>
   )
 }
 
-function ItemDaBarra({ para, nome, Icone }: Item) {
-  return (
-    <Link
-      to={para}
-      activeOptions={{ exact: para === '/' }}
-      className="group flex min-h-12 flex-col items-center justify-center gap-0.5 text-[0.6875rem] text-muted-foreground data-[status=active]:font-semibold data-[status=active]:text-foreground"
-    >
-      <span className="rounded-full px-3 py-0.5 group-data-[status=active]:bg-muted">
-        <Icone aria-hidden="true" className="size-5" />
-      </span>
-      {nome}
-    </Link>
-  )
-}
+/** O item também fica marcado nas telas que estão dentro dele. */
+const ativo = (sim: boolean) =>
+  sim ? { 'data-ativo': '', 'aria-current': 'page' as const } : { 'aria-current': undefined }

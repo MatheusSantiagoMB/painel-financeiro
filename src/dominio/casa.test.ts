@@ -2,8 +2,13 @@ import { describe, expect, it } from 'vitest'
 import {
   alternarPessoa,
   calcularPartes,
+  despesaDoLancamento,
+  destinoDaCasa,
   dividirItem,
+  idDaDespesaNoPainel,
+  idDoLancamentoDaCasa,
   lancamentoDaCasa,
+  partesDaDespesa,
   quantoFalta,
   sugerirDivisoes,
   totalDosItens,
@@ -118,7 +123,7 @@ it('quantoFalta: quem paga a fatura não deve; correção depois do pagamento ap
 })
 
 describe('lancamentoDaCasa', () => {
-  const fatura = { nomeDoCartao: 'C6', vencimento: '2026-12-10' }
+  const fatura = { descricao: 'Minha parte: fatura C6', data: '2026-12-10' }
   const destino = { contaId: 'conta', categoriaId: 'moradia' }
   it('vira gasto na data do vencimento', () => {
     expect(lancamentoDaCasa(3334, fatura, destino)).toMatchObject({
@@ -135,5 +140,44 @@ describe('lancamentoDaCasa', () => {
       tipo: 'entrada',
       valorCentavos: 100,
     })
+  })
+})
+
+describe('despesa da casa', () => {
+  it('divide sem perder centavo e a sobra muda de pessoa com o dia', () => {
+    const de = (dia: string) =>
+      partesDaDespesa({ valorCentavos: 10000, divisao: TODOS, data: `2026-12-${dia}` })
+    expect(de('03')).toEqual({ ana: 3334, bia: 3333, caio: 3333 })
+    expect(de('04')).toEqual({ ana: 3333, bia: 3333, caio: 3334 })
+    expect(partesDaDespesa({ valorCentavos: 15000, divisao: ['bia'], data: '2026-12-04' })).toEqual(
+      {
+        bia: 15000,
+      },
+    )
+  })
+
+  it('reconhece no painel o que veio de uma despesa, e não de uma fatura', () => {
+    expect(despesaDoLancamento(idDaDespesaNoPainel('abc'))).toBe('abc')
+    expect(despesaDoLancamento(idDoLancamentoDaCasa('c6_2026-12'))).toBeNull()
+  })
+
+  it('entra na primeira conta que não é cartão, sem perguntar', () => {
+    const contas = [
+      { id: 'roxo', tipo: 'cartao', arquivada: false },
+      { id: 'velha', tipo: 'corrente', arquivada: true },
+      { id: 'azul', tipo: 'corrente', arquivada: false },
+    ]
+    const categorias = [
+      { id: 'salario', tipo: 'entrada', arquivada: false },
+      { id: 'mercado', tipo: 'saida', arquivada: false },
+      { id: 'moradia', tipo: 'saida', arquivada: false },
+    ]
+    expect(destinoDaCasa(null, contas, categorias)).toEqual({
+      contaId: 'azul',
+      categoriaId: 'moradia',
+    })
+    const escolhido = { contaId: 'velha', categoriaId: 'mercado' }
+    expect(destinoDaCasa(escolhido, contas, categorias)).toEqual(escolhido)
+    expect(destinoDaCasa(null, contas.slice(0, 2), categorias)).toBeNull()
   })
 })

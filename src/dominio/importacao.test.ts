@@ -285,7 +285,7 @@ describe('situacaoDaLinha', () => {
     expect(ver({ origem: 'importacao', tipo: 'transferencia' })).toBe('parecida')
   })
 
-  it('a compra anotada à mão em Te deve, inteira ou metade, parece repetida', () => {
+  it('a compra anotada à mão em A receber, inteira ou metade, parece repetida', () => {
     const aMao = (valorCentavos: number, primeiroMes = '2027-01') =>
       situacaoDaLinha(
         escolhida(),
@@ -305,6 +305,11 @@ describe('situacaoDaLinha', () => {
   })
 
   it('o recebimento e a parte do pagamento já registrados parecem repetidos', () => {
+    // Era de outra pessoa e voltou para mim: o id mudou, a fatura não.
+    const trocada = { ...l, id: 'x_2027-01', origem: 'manual', data: '2026-11-06' }
+    const noApp = { lancamentos: [{ ...trocada, faturaMes: '2027-01' }] }
+    expect(situacaoDaLinha(escolhida(), noApp, 'c', '2027-01')).toBe('existe')
+    expect(situacaoDaLinha(escolhida(), noApp, 'c', '2027-02')).toBe('nova')
     const recebida = escolhida({ linha: linha({ valorCentavos: 6000 }) })
     const recebimentos = [{ id: 'r', data: '2026-12-12', valorCentavos: 6000 }]
     expect(situacaoDaLinha(recebida, { lancamentos: [], recebimentos }, 'c', null)).toBe('parecida')

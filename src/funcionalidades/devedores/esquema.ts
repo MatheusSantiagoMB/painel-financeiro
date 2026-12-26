@@ -46,6 +46,8 @@ export const formularioDivida = z
   .object({
     descricao: z.string().trim().min(1, 'Diga o que foi').max(140, 'Use até 140 letras'),
     valor: valorDigitado,
+    /** Vazio quando não foi em nenhum cartão. */
+    contaId: z.string().transform((id) => id || null),
     primeiroMes: z.string().pipe(mes),
     vezes: z
       .string()

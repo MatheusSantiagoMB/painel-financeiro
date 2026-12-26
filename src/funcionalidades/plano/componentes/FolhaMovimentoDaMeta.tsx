@@ -19,6 +19,8 @@ interface Props {
   meta: Meta
   retirar: boolean
   guardadoCentavos: number
+  /** Na reserva, o depósito pode sair do dinheiro do mês, e a retirada, voltar para ele. */
+  reserva: boolean
   aoFechar: () => void
 }
 
@@ -28,6 +30,7 @@ export function FolhaMovimentoDaMeta({
   meta,
   retirar,
   guardadoCentavos,
+  reserva,
   aoFechar,
 }: Props) {
   const [id] = useState(novoId)
@@ -41,19 +44,24 @@ export function FolhaMovimentoDaMeta({
     formState: { errors, isSubmitting },
   } = useForm<z.input<typeof formularioMovimentoDaMeta>, unknown, DadosMovimentoDaMeta>({
     resolver: zodResolver(formularioMovimentoDaMeta),
-    defaultValues: { valor: '', data: hoje },
+    // O primeiro depósito costuma ser o que a pessoa já tinha guardado.
+    defaultValues: {
+      valor: '',
+      data: hoje,
+      doSalario: reserva && !retirar && guardadoCentavos > 0,
+    },
   })
 
   async function aoEnviar(dados: DadosMovimentoDaMeta) {
     // Depois de uma falha, a retirada pode já estar descontada.
     if (retirar && erro === null && dados.valor > guardadoCentavos) {
-      setError('valor', { message: `A meta tem ${formatarDinheiro(guardadoCentavos)}` })
+      setError('valor', { message: `Há ${formatarDinheiro(guardadoCentavos)} guardados` })
       return
     }
     setErro(null)
     try {
       await movimentar.mutateAsync({ metaId: meta.id, id, retirar, dados })
-      toast.success(retirar ? 'Retirada registrada' : 'Dinheiro guardado')
+      toast.success(retirar ? 'Retirada registrada' : 'Depósito registrado')
       aoFechar()
     } catch (falha) {
       setErro(falha)
@@ -62,7 +70,7 @@ export function FolhaMovimentoDaMeta({
 
   return (
     <Folha
-      titulo={`${retirar ? 'Retirar de' : 'Guardar em'} ${meta.nome}`}
+      titulo={`${retirar ? 'Retirar de' : 'Depositar em'} ${meta.nome}`}
       aoFechar={aoFechar}
       ocupada={isSubmitting}
       aoAbrir={() => setFocus('valor')}
@@ -83,12 +91,24 @@ export function FolhaMovimentoDaMeta({
         <Campo rotulo="Data" erro={errors.data?.message}>
           {(controle) => <Input {...controle} {...register('data')} type="date" />}
         </Campo>
+        {reserva && (
+          <label className="flex min-h-11 cursor-pointer items-center gap-3">
+            <input
+              type="checkbox"
+              {...register('doSalario')}
+              className="size-5 shrink-0 accent-ring"
+            />
+            {retirar
+              ? 'Somar ao que tenho para gastar no mês'
+              : 'Tirar do que tenho para gastar no mês'}
+          </label>
+        )}
         <p className="text-sm text-muted-foreground">
           É só uma anotação: o saldo das suas contas não muda.
         </p>
         <ErroAoSalvar erro={erro} />
         <Button type="submit" size="lg" className="text-base" disabled={isSubmitting}>
-          {isSubmitting ? 'Salvando…' : retirar ? 'Retirar' : 'Guardar'}
+          {isSubmitting ? 'Salvando…' : retirar ? 'Retirar' : 'Depositar'}
         </Button>
       </form>
     </Folha>

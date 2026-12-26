@@ -4,15 +4,14 @@ interface Props {
   rotulo: string
   percentual: number
   alerta?: boolean
-  /** Onde o mês está, de 0 a 100. O traço além do risco é gasto mais rápido que os dias. */
+  /** Onde o mês está, de 0 a 100. Barra além do risco é gasto mais rápido que os dias. */
   hoje?: number
+  /** Sobre o bloco escuro do Início. */
+  noDestaque?: boolean
 }
 
-/**
- * Um traço de marca-texto: a marca do app. Passar de 100 enche a barra, e o texto ao lado diz
- * quanto passou.
- */
-export function Barra({ rotulo, percentual, alerta = false, hoje }: Props) {
+/** Passar de 100 enche a barra, e o texto ao lado diz quanto passou. */
+export function Barra({ rotulo, percentual, alerta = false, hoje, noDestaque = false }: Props) {
   const cheio = Math.min(100, percentual)
   return (
     <div className="relative">
@@ -23,12 +22,15 @@ export function Barra({ rotulo, percentual, alerta = false, hoje }: Props) {
         aria-valuemax={100}
         aria-valuenow={cheio}
         aria-valuetext={`${percentual}%`}
-        className="h-5 overflow-hidden rounded-[0.3rem_0.7rem_0.4rem_0.6rem] bg-muted"
+        className={cn(
+          'h-2.5 overflow-hidden rounded-full',
+          noDestaque ? 'bg-destaque-trilho' : 'bg-muted',
+        )}
       >
         <div
           className={cn(
-            'h-full rounded-[0.3rem_0.7rem_0.4rem_0.6rem]',
-            alerta ? 'bg-destructive' : 'bg-primary',
+            'h-full rounded-full',
+            alerta && !noDestaque ? 'bg-destructive' : 'bg-primary',
           )}
           style={{ width: `${cheio}%` }}
         />

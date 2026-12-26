@@ -58,17 +58,24 @@ Casos de teste:
 
 - Situação: **aberta** até a véspera do fechamento, **fechada** do fechamento ao vencimento, **vencida** depois se faltar pagar, **paga** quando os pagamentos cobrem o total.
 - O pagamento guarda em `faturaMes` a fatura que ele paga e não entra no total de compras dela.
-- Limite usado = tudo que ainda não foi pago, com parcelas futuras e as compras de Te deve feitas no cartão.
-- **Fatura dividida com Te deve:** o app mostra a sua parte e o total do banco. O pagamento registrado é só a sua parte; a outra entra e sai sem passar pelo saldo. No extrato importado, o que passa do que o dono devia é a parte da outra pessoa, e o Pix dela vira recebimento em Te deve.
+- Limite usado = tudo que ainda não foi pago, com parcelas futuras e as compras de outras pessoas feitas no cartão.
+- **Fatura com compras de outra pessoa:** o app mostra o total do banco, as minhas despesas e as de cada pessoa. O pagamento registrado é só a sua parte; a outra entra e sai sem passar pelo saldo. No extrato importado, o que passa do que o dono devia é a parte da outra pessoa, e o Pix dela vira recebimento em A receber.
 - O pagamento feito por transferência comum quita a última fatura que fechou.
 - Mudar os dias recalcula só faturas abertas e futuras, como a tela avisa, e nenhuma compra volta para uma que já fechou. A troca que daria outro mês a todas as faturas é recusada se o cartão já tem compras.
 - Início e avisos olham a aberta e as três que fecharam antes dela.
 
-## A pagar
+## Resumo do mês
 
-- No Início: o que falta de cada fatura, os gastos fixos e o total, no mês da próxima fatura a pagar.
-- Gasto fixo pago no cartão não soma à parte: já vem na fatura. Fixo que já foi lançado sai da soma.
-- Fatura dividida conta só a parte do dono. Fatura atrasada entra junto.
+O Início mostra o mês pelo que **sai do bolso**:
+
+- Compra no cartão pesa no mês em que a **fatura vence**; o resto, no mês da data. Pagar a fatura e transferir não contam.
+- Compra de outra pessoa nunca entra. A fatura aparece inteira no cartão, com a parte de cada um.
+- **Fixas** = as já lançadas + as que ainda vão vencer no mês. **Da casa** = a parte da pessoa. **Variáveis** = o resto.
+- Salário = entradas fixas do mês, lançadas ou esperadas, sem contar duas vezes. Em mês que já passou, só as lançadas.
+- Cartão arquivado continua contando enquanto tiver fatura com valor.
+- **Disponível = entradas − despesas − o que foi do salário para a reserva.** Comprometido é a soma dos dois últimos.
+- Abre no mês atual. Se nenhuma fatura vence nele e a próxima já tem valor, abre no mês seguinte.
+- A lista de Despesas pessoais é por data da compra: o total dela pode ser diferente do Início.
 
 ## Parcelas
 
@@ -96,11 +103,13 @@ Casos de teste:
 - Por semana = o que resta × 7 ÷ dias que faltam, com hoje, arredondado para baixo. Na última semana é tudo que resta.
 - Avisos em 80%, em 100% e quando passa.
 
-## Te deve
+## A receber
 
 - Compras de outra pessoa no cartão do dono. **Nunca entram** em gastos, entradas, saldo nem teto.
 - Cada compra guarda o valor da parcela, a primeira fatura e quantas parcelas. O mês é o do vencimento da fatura.
 - O que a pessoa paga quita primeiro o mês mais antigo, mesmo em partes. Mês anterior ao atual com algo a pagar é atraso.
+- **De quem é a compra** pode mudar depois. A compra sai de um lado e entra no outro na mesma gravação, com todas as parcelas escolhidas, e o total da fatura não muda. O id novo começa com o antigo: trazer a fatura de novo não duplica.
+- **Marcar como recebido** registra tudo que falta até o mês. "Recebi outro valor" aceita uma parte.
 
 ## Seus dados: cópia, planilha e recomeço
 
@@ -126,6 +135,8 @@ Casos de teste:
 - Nome, valor alvo, prazo opcional (mês) e movimentos (guardar ou retirar).
 - Por mês = quanto falta ÷ meses até o prazo, arredondado para cima. No mês do prazo, é tudo que falta.
 - Meta é uma separação mental do dinheiro: não altera saldo nem conta como gasto.
+- **Reserva de emergência** é a meta de id `reserva` ou, nas antigas, a primeira com "reserva" no nome. Tem tela própria.
+- O movimento da reserva diz se sai do dinheiro do mês (`doSalario`). Marcado, reduz o disponível; sem marcar, é dinheiro que já existia. Registro antigo, sem o campo, conta como não.
 
 ## Importação (OFX e CSV)
 
@@ -134,16 +145,26 @@ Casos de teste:
 - **Sem duplicar:** o id é `imp_` + SHA-256 da conta + identificador do banco (FITID). Sem ele: data + descrição + valor + número de ordem entre linhas idênticas.
 - **Parcela** usa conta + descrição + total de parcelas + fatura da primeira, sem valor nem data. A importação já cria as que faltam; a fatura seguinte reconhece a parcela 2 e não repete.
 - A fatura é a que o usuário confirma (o nome do arquivo traz o vencimento), e não a calculada pela data.
-- **De quem é:** minha, de quem está em Te deve, ou metade. A parte da outra pessoa vira compra no Te deve, e não gasto. Na metade, o centavo que sobra é do dono do cartão. Estorno é sempre do dono.
+- **De quem é:** minha, de quem está em A receber, ou metade. A parte da outra pessoa vira compra dela, e não gasto. Na metade, o centavo que sobra é do dono do cartão. Estorno é sempre do dono.
 - Linha já importada aparece como "já está no app" e nunca sobrescreve edições.
-- Mesmo valor e data a até 3 dias de um lançamento feito de outro jeito, ou 10 dias de um fixo, lançado ou por lançar: "parece repetido", desmarcada. Vale também para a transferência que veio do extrato da outra conta e para a compra anotada à mão em Te deve, pelo valor inteiro ou pela metade.
+- Mesmo valor e data a até 3 dias de um lançamento feito de outro jeito, ou 10 dias de um fixo, lançado ou por lançar: "parece repetido", desmarcada. Vale também para a transferência que veio do extrato da outra conta e para a compra anotada à mão em A receber, pelo valor inteiro ou pela metade.
 - O mesmo arquivo em outro mês de fatura é recusado: as parcelas entrariam de novo.
 - No cartão, pagamento recebido fica de fora e o que volta pede uma categoria: é estorno, não renda.
 - A categoria sugerida é a da última vez da loja; sem isso, um palpite pelo nome.
 - No extrato, a linha pode ser transferência para outra conta. "Fatura" já vem como pagamento do cartão, se houver um só; com mais de um, a pessoa escolhe.
 - Limite: arquivo de 5 MB.
 
-## Casa (fatura dividida e caixinha)
+## Casa
+
+### Despesas
+
+- Nome, valor, data, categoria e quem paga: uma pessoa, algumas ou todas, em partes iguais. A soma das partes é sempre o total.
+- Qualquer pessoa da casa lança. Corrige ou exclui quem lançou e quem cuida das faturas.
+- A parte de cada um entra no painel individual quando a pessoa abre o app, com o selo "Casa". Correção muda o valor lá; exclusão tira de lá. Vale para o mês atual, os futuros e os dois anteriores; mais antiga que isso, fica só na casa, e o formulário avisa.
+- Entra pela conta e categoria que a pessoa escolheu. Sem escolha, usa a primeira conta que não é cartão e a mesma categoria da despesa, ou Moradia.
+- A tela abre em "Que eu pago". "Todas da casa" mostra o resto.
+
+### Fatura dividida e caixinha
 
 - Cada compra da fatura é de uma pessoa, de algumas ou de todas, sempre em partes iguais. Estorno divide do mesmo jeito, negativo.
 - A soma das partes é sempre igual ao total. A sobra de centavos começa em uma pessoa diferente a cada compra: R$ 100,00 por três dá 33,34 + 33,33 + 33,33.

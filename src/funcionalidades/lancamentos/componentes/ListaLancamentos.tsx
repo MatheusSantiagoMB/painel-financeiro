@@ -1,6 +1,7 @@
 import { ArrowRight } from 'lucide-react'
 import { Dinheiro } from '@/componentes/Dinheiro'
 import { IconeCategoria } from '@/componentes/IconeCategoria'
+import { Selo } from '@/componentes/Selo'
 import { formatarData } from '@/dominio/datas'
 import type { Lancamento } from '../esquema'
 import type { CategoriaOpcao, ContaOpcao } from '../opcoes'
@@ -75,6 +76,7 @@ export function ListaLancamentos({
                               {lancamento.parcelaNumero}/{lancamento.parcelaTotal}
                             </span>
                           )}
+                          {lancamento.origem === 'casa' && <Selo tom="casa">Casa</Selo>}
                         </span>
                         <span className="block truncate text-sm text-muted-foreground">
                           {lancamento.tipo === 'transferencia'
@@ -83,7 +85,7 @@ export function ListaLancamentos({
                           {lancamento.tipo === 'entrada' &&
                             categoria?.tipo === 'saida' &&
                             ' (estorno)'}
-                          {lancamento.ocultoNasAnalises && ' (fora dos totais)'}
+                          {lancamento.ocultoNasAnalises && ' (não conta)'}
                         </span>
                       </span>
                       <Dinheiro

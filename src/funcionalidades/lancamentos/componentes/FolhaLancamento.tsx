@@ -24,6 +24,7 @@ import {
   prepararLancamento,
 } from '@/dominio/cartao'
 import { dataValida, formatarData, formatarMes, nomeDoMes } from '@/dominio/datas'
+import type { CompraNaFatura } from '@/dominio/devedores'
 import { centavosParaCampo, formatarDinheiro, lerDinheiro } from '@/dominio/dinheiro'
 import type { TipoLancamento } from '@/dominio/lancamentos'
 import { mensagemDoErro } from '@/lib/erros'
@@ -60,6 +61,19 @@ interface Pagamento {
   valorCentavos: number
 }
 
+/** Quem mais usa os cartões, e o que fazer com a compra que é de uma dessas pessoas. */
+export interface DonoDaCompra {
+  pessoas: { id: string; nome: string }[]
+  aoPassar: (alvo: {
+    compras: CompraNaFatura[]
+    contaId: string
+    nova: boolean
+    pessoa: { id: string; nome: string; nova: boolean }
+  }) => Promise<void>
+}
+
+const OUTRA_PESSOA = 'nova'
+
 interface Props {
   uid: string
   hoje: string
@@ -69,6 +83,7 @@ interface Props {
   grupo?: Lancamento[]
   /** Abre como o pagamento desta fatura. */
   pagamento?: Pagamento
+  dono: DonoDaCompra
   aoFechar: () => void
 }
 
@@ -131,6 +146,7 @@ export function FolhaLancamento({
   categorias,
   grupo = [],
   pagamento,
+  dono,
   aoFechar,
 }: Props) {
   const editando = grupo.length > 0
@@ -139,6 +155,9 @@ export function FolhaLancamento({
   const parcela = grupo[0]?.parcelamentoId ? grupo[0] : undefined
   const [escopo, setEscopo] = useState<Escopo>('esta')
   const [buscando, setBuscando] = useState(false)
+  /** Vazio quando a compra é minha. */
+  const [deQuem, setDeQuem] = useState('')
+  const [pessoaNova, setPessoaNova] = useState(() => ({ id: novoId(), nome: '', erro: '' }))
   const salvar = useSalvarLancamento(uid)
   const excluir = useExcluirLancamentos(uid)
   const restaurar = useRestaurarLancamentos(uid)
@@ -148,6 +167,7 @@ export function FolhaLancamento({
     watch,
     setValue,
     setFocus,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<CamposFormulario, unknown, Formulario>({
     resolver: zodResolver(
@@ -181,12 +201,33 @@ export function FolhaLancamento({
   // Com parcelas é igual: só a mesma conta e o mesmo tipo repetem os mesmos ids.
   const comParcelas = tipoTravado && cartao !== undefined && vezes > 1
 
+  const podeSerDeOutro = cartao !== undefined && !daCasa && !pagamento
+  const deOutro = podeSerDeOutro && deQuem !== ''
+
+  function mudarDono(quem: string) {
+    setDeQuem(quem)
+    // A compra de outra pessoa não tem categoria: o formulário leva uma só para passar.
+    if (quem) setValue('categoriaId', watch('categoriaId') || (doTipo[0]?.id ?? ''))
+    else if (!editando) setValue('categoriaId', '')
+  }
+
+  /** Falso se falta dizer o que foi ou de quem é. */
+  function donoCompleto(): boolean {
+    const semNome = deQuem === OUTRA_PESSOA && !pessoaNova.nome.trim()
+    if (semNome) setPessoaNova((p) => ({ ...p, erro: 'Escreva o nome' }))
+    const semDescricao = !watch('descricao').trim()
+    if (semDescricao) setError('descricao', { message: 'Diga o que foi' }, { shouldFocus: true })
+    return !semNome && !semDescricao
+  }
+
   async function aoEnviar({ dados, vezes }: Formulario) {
+    if (deOutro && !donoCompleto()) return
     setErro(null)
     try {
+      const parcelas = parcela ? await buscarParcelas(uid, parcela, escopo) : grupo
       const documentos =
         parcela && dados.tipo !== 'transferencia'
-          ? (await buscarParcelas(uid, parcela, escopo)).map((p) => ({
+          ? parcelas.map((p) => ({
               id: p.id,
               // Só o que a pessoa mudou: as outras parcelas podem ter valor e nome próprios.
               campos: {
@@ -207,6 +248,31 @@ export function FolhaLancamento({
               antes: grupo,
               pagamento,
             })
+      if (deOutro) {
+        const nova = deQuem === OUTRA_PESSOA
+        const nome = nova
+          ? pessoaNova.nome.trim()
+          : (dono.pessoas.find((p) => p.id === deQuem)?.nome ?? '')
+        await dono.aoPassar({
+          // Na edição, o que não muda vem do que já está no banco.
+          compras: documentos.map(({ id: doDocumento, campos }) => ({
+            descricao: dados.descricao,
+            valorCentavos: 0,
+            faturaMes: null,
+            parcelaNumero: null,
+            ...parcelas.find((p) => p.id === doDocumento),
+            ...campos,
+            id: doDocumento,
+          })),
+          contaId: dados.contaId,
+          nova: !editando,
+          pessoa: { id: nova ? pessoaNova.id : deQuem, nome, nova },
+        })
+        ultimaConta.mudar(dados.contaId)
+        toast.success(`Compra de ${nome}. Está em A receber.`)
+        aoFechar()
+        return
+      }
       await salvar.mutateAsync({ novo: !editando, documentos })
       ultimaConta.mudar(dados.contaId)
       toast.success(NOMES[dados.tipo].salvo)
@@ -300,7 +366,7 @@ export function FolhaLancamento({
           )}
         </Campo>
 
-        {!ehTransferencia && (
+        {!ehTransferencia && !deOutro && (
           <Campo rotulo="Categoria" erro={errors.categoriaId?.message}>
             {(controle) => (
               <NativeSelect {...controle} {...register('categoriaId')}>
@@ -403,28 +469,77 @@ export function FolhaLancamento({
           </Campo>
         )}
 
-        <Campo rotulo="Descrição (opcional)" erro={errors.descricao?.message}>
+        {podeSerDeOutro && (
+          <Campo
+            rotulo="De quem é esta compra"
+            {...(deOutro && { ajuda: 'Fica na fatura, mas não conta como gasto seu.' })}
+          >
+            {(controle) => (
+              <NativeSelect
+                {...controle}
+                value={deQuem}
+                // A tentativa que falhou pode ter gravado do outro lado.
+                disabled={erro !== null}
+                onChange={(evento) => mudarDono(evento.target.value)}
+              >
+                <NativeSelectOption value="">Minha</NativeSelectOption>
+                {dono.pessoas.map((p) => (
+                  <NativeSelectOption key={p.id} value={p.id}>
+                    De {p.nome}
+                  </NativeSelectOption>
+                ))}
+                <NativeSelectOption value={OUTRA_PESSOA}>De outra pessoa…</NativeSelectOption>
+              </NativeSelect>
+            )}
+          </Campo>
+        )}
+        {podeSerDeOutro && deQuem === OUTRA_PESSOA && (
+          <Campo rotulo="Nome da pessoa" erro={pessoaNova.erro}>
+            {(controle) => (
+              <Input
+                {...controle}
+                value={pessoaNova.nome}
+                maxLength={60}
+                autoComplete="off"
+                onChange={(evento) =>
+                  setPessoaNova((p) => ({ ...p, nome: evento.target.value, erro: '' }))
+                }
+              />
+            )}
+          </Campo>
+        )}
+
+        <Campo
+          rotulo={deOutro ? 'O que foi' : 'Descrição (opcional)'}
+          erro={errors.descricao?.message}
+        >
           {(controle) => (
             <Input
               {...controle}
               {...register('descricao')}
-              placeholder={ehTransferencia ? 'Transferência' : 'Em branco, usa a categoria'}
+              placeholder={
+                ehTransferencia
+                  ? 'Transferência'
+                  : deOutro
+                    ? 'Ex.: passagem'
+                    : 'Em branco, usa a categoria'
+              }
               autoComplete="off"
             />
           )}
         </Campo>
 
-        {!ehTransferencia && (
+        {!ehTransferencia && !deOutro && (
           <label className="flex min-h-11 cursor-pointer items-center gap-3">
             <input type="checkbox" {...register('oculto')} className="size-5 accent-ring" />
-            Deixar fora dos totais e gráficos
+            Não contar nos meus totais
           </label>
         )}
 
         {daCasa && (
           <p className="text-sm text-muted-foreground">
-            É a sua parte de uma fatura da casa. O valor e a data mudam sozinhos se a fatura for
-            corrigida.
+            É a sua parte de uma despesa da casa. O valor e a data mudam sozinhos se ela for
+            corrigida em Despesas, na aba Da casa.
           </p>
         )}
         <ErroAoSalvar erro={erro} />
@@ -442,7 +557,11 @@ export function FolhaLancamento({
             </Button>
           )}
           <Button type="submit" size="lg" className="flex-1 text-base" disabled={ocupado}>
-            {isSubmitting ? 'Salvando…' : `Salvar ${NOMES[tipo].objeto}`}
+            {isSubmitting
+              ? 'Salvando…'
+              : deOutro
+                ? 'Salvar compra'
+                : `Salvar ${NOMES[tipo].objeto}`}
           </Button>
         </div>
       </form>

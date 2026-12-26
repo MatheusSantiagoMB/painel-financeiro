@@ -88,6 +88,7 @@ export type Colecao =
   | 'faturas'
   | `faturas/${string}/itens`
   | 'caixinha'
+  | 'despesas'
 
 const caminho = (espaco: Espaco, nome: Colecao) =>
   `${typeof espaco === 'string' ? `usuarios/${espaco}` : espaco.compartilhado}/${nome}`

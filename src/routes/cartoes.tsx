@@ -1,7 +1,9 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
+import { cn } from 'cn'
 import { FileUp } from 'lucide-react'
 import { useState } from 'react'
 import { z } from 'zod'
+import { Barra } from '@/componentes/Barra'
 import { BotaoOlho } from '@/componentes/BotaoOlho'
 import { Dinheiro } from '@/componentes/Dinheiro'
 import { EstadoCarregando, EstadoErro, EstadoVazio } from '@/componentes/Estados'
@@ -9,18 +11,20 @@ import { SeletorMes } from '@/componentes/SeletorMes'
 import { Button } from '@/componentes/ui/button'
 import { diasDoCartao, type ResumoDaFatura, resumirFatura } from '@/dominio/cartao'
 import { formatarData, formatarMes } from '@/dominio/datas'
-import { parcelasNoMes } from '@/dominio/devedores'
-import { somarCentavos } from '@/dominio/dinheiro'
+import { separarFatura } from '@/dominio/devedores'
 import { useUsuario } from '@/funcionalidades/acesso/contexto'
 import { useCategorias, useContas } from '@/funcionalidades/cadastros/api'
 import { useDevedores } from '@/funcionalidades/devedores/api'
+import { FolhaDivida } from '@/funcionalidades/devedores/componentes/FolhaDivida'
+import { ListaDaFatura } from '@/funcionalidades/devedores/componentes/ListaDaFatura'
+import type { Divida } from '@/funcionalidades/devedores/esquema'
 import { useFatura } from '@/funcionalidades/lancamentos/api'
 import { FolhaLancamento } from '@/funcionalidades/lancamentos/componentes/FolhaLancamento'
 import { ListaLancamentos } from '@/funcionalidades/lancamentos/componentes/ListaLancamentos'
 import type { Lancamento } from '@/funcionalidades/lancamentos/esquema'
-import { Barra } from '@/funcionalidades/plano/componentes/Barra'
 import { dataDeHoje } from '@/lib/agora'
-import { type CartaoEmUso, useCartoes } from './-cartoes'
+import { type CartaoEmUso, nomeCurto, useCartoes } from './-cartoes'
+import { useDono } from './-dono'
 
 export const Route = createFileRoute('/cartoes')({
   validateSearch: z.object({
@@ -81,7 +85,7 @@ function Cartoes() {
                     search={{ cartao: conta.id }}
                     aria-current={conta.id === atual.conta.id ? 'page' : undefined}
                   >
-                    {conta.nome}
+                    {nomeCurto(conta.nome)}
                   </Link>
                 </Button>
               ))}
@@ -99,7 +103,7 @@ const SITUACOES: Record<ResumoDaFatura['situacao'], (fatura: ResumoDaFatura) => 
   fechada: (f) => `Fechada. Vence em ${formatarData(f.vence)}.`,
   vencida: (f) => `Venceu em ${formatarData(f.vence)}.`,
   paga: () => 'Paga.',
-  vazia: () => 'Nenhuma compra nesta fatura.',
+  vazia: () => 'Nenhuma compra sua nesta fatura.',
 }
 
 function Fatura({ uid, cartao, mes }: { uid: string; cartao: CartaoEmUso; mes: string }) {
@@ -109,7 +113,12 @@ function Fatura({ uid, cartao, mes }: { uid: string; cartao: CartaoEmUso; mes: s
   const contas = useContas(uid).data ?? []
   const categorias = useCategorias(uid).data ?? []
   const consulta = useFatura(uid, conta.id, mes)
-  const devedores = useDevedores(uid).data ?? []
+  const devedores = useDevedores(uid)
+  const dono = useDono(uid)
+  const [deOutra, setDeOutra] = useState<{
+    pessoa: { id: string; nome: string }
+    compra: Divida
+  } | null>(null)
   const [grupo, setGrupo] = useState<Lancamento[] | null>(null)
   const [pagando, setPagando] = useState(false)
   const dias = diasDoCartao(conta)
@@ -117,16 +126,12 @@ function Fatura({ uid, cartao, mes }: { uid: string; cartao: CartaoEmUso; mes: s
   const fatura = dias && consulta.data ? resumirFatura(lancamentos, mes, dias, hoje) : undefined
   const compras = lancamentos.filter((l) => l.tipo !== 'transferencia')
   const pagamentos = lancamentos.filter((l) => l.tipo === 'transferencia')
-  const deOutros = devedores
-    .map(({ id, nome, dividas }) => ({
-      id,
-      nome,
-      centavos: parcelasNoMes(
-        dividas.filter((d) => d.contaId === conta.id),
-        mes,
-      ),
-    }))
-    .filter((d) => d.centavos > 0)
+  const { deOutros, minhasCentavos, totalCentavos } = separarFatura(
+    fatura?.totalCentavos ?? 0,
+    devedores.data ?? [],
+    conta.id,
+    mes,
+  )
   const usado = limiteCentavos ? Math.floor((usadoCentavos * 100) / limiteCentavos) : 0
 
   return (
@@ -141,31 +146,25 @@ function Fatura({ uid, cartao, mes }: { uid: string; cartao: CartaoEmUso; mes: s
       {consulta.isPending && <EstadoCarregando oQue="a fatura" />}
       {fatura && (
         <>
-          <section aria-label={`Fatura de ${formatarMes(mes)}`} className="flex flex-col gap-3">
+          <section
+            aria-label={`Fatura de ${formatarMes(mes)}`}
+            className="flex flex-col gap-4 rounded-3xl bg-card p-5"
+          >
             <div>
-              <p className="text-muted-foreground">
-                {deOutros.length > 0 ? 'Sua parte da fatura' : 'Total da fatura'}
-              </p>
+              <p className="text-muted-foreground">Total da fatura</p>
               <Dinheiro
-                centavos={fatura.totalCentavos}
+                centavos={totalCentavos}
                 className="text-4xl font-semibold tracking-tight"
               />
-              {deOutros.length > 0 && (
-                <p className="mt-1 max-w-prose text-muted-foreground">
-                  {deOutros.map((d) => (
-                    <span key={d.id}>
-                      {d.nome}: <Dinheiro centavos={d.centavos} />.{' '}
-                    </span>
-                  ))}
-                  No banco, a fatura é de{' '}
-                  <Dinheiro
-                    centavos={fatura.totalCentavos + somarCentavos(deOutros.map((d) => d.centavos))}
-                    className="font-semibold"
-                  />
-                  .
-                </p>
-              )}
             </div>
+            {deOutros.length > 0 && (
+              <dl className="grid gap-2 sm:grid-cols-2">
+                <Parte nome="Minhas despesas" centavos={minhasCentavos} />
+                {deOutros.map((p) => (
+                  <Parte key={p.id} nome={`Despesas de ${p.nome}`} centavos={p.centavos} terceiro />
+                ))}
+              </dl>
+            )}
             <p
               className={
                 fatura.situacao === 'vencida' ? 'font-semibold text-destructive' : undefined
@@ -175,7 +174,8 @@ function Fatura({ uid, cartao, mes }: { uid: string; cartao: CartaoEmUso; mes: s
               {fatura.pagoCentavos > 0 && fatura.faltaCentavos > 0 && (
                 <>
                   {' '}
-                  Falta pagar <Dinheiro centavos={fatura.faltaCentavos} />.
+                  Falta pagar <Dinheiro centavos={fatura.faltaCentavos} />
+                  {deOutros.length > 0 && ' da sua parte'}.
                 </>
               )}
             </p>
@@ -221,16 +221,41 @@ function Fatura({ uid, cartao, mes }: { uid: string; cartao: CartaoEmUso; mes: s
             </section>
           )}
 
-          {compras.length > 0 && (
-            <ListaLancamentos
-              lancamentos={compras}
-              todos={compras}
-              contas={contas}
-              categorias={categorias}
-              hoje={hoje}
-              aoEscolher={(lancamento) => setGrupo([lancamento])}
-            />
+          {devedores.isError && !devedores.data && (
+            <EstadoErro erro={devedores.error} aoTentar={() => devedores.refetch()} />
           )}
+          {compras.length > 0 && (
+            <section aria-labelledby="minhas" className="flex flex-col gap-3">
+              <h2 id="minhas" className="text-lg font-semibold">
+                Minhas despesas
+              </h2>
+              <ListaLancamentos
+                lancamentos={compras}
+                todos={compras}
+                contas={contas}
+                categorias={categorias}
+                hoje={hoje}
+                aoEscolher={(lancamento) => setGrupo([lancamento])}
+              />
+            </section>
+          )}
+          {deOutros.map(({ id, nome, compras: dela }) => (
+            <section key={id} aria-labelledby={`de-${id}`} className="flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-3">
+                <h2 id={`de-${id}`} className="text-lg font-semibold">
+                  Despesas de {nome}
+                </h2>
+                <Link to="/receber" className="flex min-h-11 items-center text-sm underline">
+                  Ver em A receber
+                </Link>
+              </div>
+              <ListaDaFatura
+                mes={mes}
+                compras={dela}
+                aoEscolher={(compra) => setDeOutra({ pessoa: { id, nome }, compra })}
+              />
+            </section>
+          ))}
         </>
       )}
 
@@ -241,6 +266,7 @@ function Fatura({ uid, cartao, mes }: { uid: string; cartao: CartaoEmUso; mes: s
           contas={contas}
           categorias={categorias}
           grupo={grupo}
+          dono={dono}
           aoFechar={() => setGrupo(null)}
         />
       )}
@@ -255,9 +281,39 @@ function Fatura({ uid, cartao, mes }: { uid: string; cartao: CartaoEmUso; mes: s
             faturaMes: mes,
             valorCentavos: fatura.faltaCentavos,
           }}
+          dono={dono}
           aoFechar={() => setPagando(false)}
         />
       )}
+      {deOutra && (
+        <FolhaDivida
+          uid={uid}
+          hoje={hoje}
+          devedor={deOutra.pessoa}
+          pessoas={dono.pessoas}
+          contas={contas}
+          categorias={categorias}
+          atual={deOutra.compra}
+          aoFechar={() => setDeOutra(null)}
+        />
+      )}
     </>
+  )
+}
+
+/** Quanto da fatura é de cada um. A cor separa o que não é meu. */
+function Parte(props: { nome: string; centavos: number; terceiro?: boolean }) {
+  return (
+    <div
+      className={cn(
+        'rounded-2xl px-4 py-3',
+        props.terceiro ? 'bg-terceiro-fundo text-terceiro' : 'bg-muted',
+      )}
+    >
+      <dt className="text-sm">{props.nome}</dt>
+      <dd className="text-xl font-semibold">
+        <Dinheiro centavos={props.centavos} />
+      </dd>
+    </div>
   )
 }

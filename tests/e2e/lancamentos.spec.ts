@@ -22,7 +22,7 @@ async function lancar(page: Page, l: Lancar) {
   if (l.para) await folha.getByLabel('Vai para').selectOption({ label: l.para })
   if (l.descricao) await folha.getByLabel('Descrição').fill(l.descricao)
   if (l.data) await folha.getByLabel('Data').fill(l.data)
-  if (l.oculto) await folha.getByLabel('Deixar fora dos totais').check()
+  if (l.oculto) await folha.getByLabel('Não contar nos meus totais').check()
   await folha.getByRole('button', { name: /^Salvar/ }).click()
   await expect(folha).toBeHidden()
 }
@@ -64,7 +64,7 @@ test('um mês de lançamentos: saldo e totais batem com a conta feita à mão', 
   await lancar(page, { valor: '100', categoria: 'Moradia', descricao: 'Futuro', data: amanha })
 
   // Entradas: 3.000. Gastos: 25,90 − 5,90 de estorno. Fora: transferência, oculto e futuro.
-  await temTexto(page, 'region', 'Totais', ['+R$ 3.000,00', '−R$ 20,00', '+R$ 2.980,00'])
+  await temTexto(page, 'region', 'Totais', ['R$ 3.000,00', 'R$ 20,00'])
 
   // Banco Azul: 1.000 − 25,90 + 3.000 + 5,90 − 500 − 10. Reserva: −50 + 500.
   await irPara(page, 'Contas')
@@ -122,7 +122,9 @@ test('transferência: editar e excluir mexe nas duas pontas', async ({ page }) =
   const azul = page.getByRole('button', { name: /Banco Azul/ })
   const reserva = page.getByRole('button', { name: /Reserva/ })
 
+  await irPara(page, 'Lançamentos')
   await lancar(page, { tipo: 'Transferência', valor: '40', para: 'Reserva' })
+  await irPara(page, 'Contas')
   await expect(azul).toContainText('R$ 60,00')
   await expect(reserva).toContainText('R$ 40,00')
 
@@ -218,6 +220,7 @@ test('categorias: criar, editar e arquivar', async ({ page }) => {
   await page.getByRole('button', { name: 'Arquivar categoria' }).click()
   await expect(page.getByRole('button', { name: 'Reativar Pets' })).toBeVisible()
 
+  await irPara(page, 'Início')
   await page.getByRole('button', { name: 'Lançar', exact: true }).click()
   await expect(page.getByLabel('Categoria').getByRole('option', { name: 'Pets' })).toHaveCount(0)
 })

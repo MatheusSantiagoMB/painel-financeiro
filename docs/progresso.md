@@ -1,6 +1,6 @@
 # Progresso
 
-**Fase atual:** todas publicadas. Falta o dono usar com o login e as faturas dele
+**Fase atual:** reformulação de 2026-12-26 (cinco telas). Falta o dono usar com o login e as faturas dele
 
 | Fase                                | Situação                                                          | Conferido em |
 | ----------------------------------- | ----------------------------------------------------------------- | ------------ |
@@ -12,10 +12,11 @@
 | 4B. Casa (gastos compartilhados)    | publicada; falta conferir com as três pessoas e com faturas reais |              |
 | 5. Painel                           | concluída                                                         | 2026-12-25   |
 | 6. Cartões, faturas e parcelas      | publicada; falta conferir com o login do dono                     |              |
-| 7. Teto, metas, fixos e Te deve     | publicada; falta conferir com o login do dono                     |              |
+| 7. Teto, metas, fixos e A receber   | publicada; falta conferir com o login do dono                     |              |
 | 8. Importação e backup              | publicada; falta conferir com o login do dono                     |              |
 | 9. Patrimônio e avisos              | publicada; falta conferir com o login do dono                     |              |
 | 10. Acabamento                      | concluída: acessibilidade 100 e desempenho 90 no Lighthouse       | 2026-12-25   |
+| 11. Reformulação                    | testada no emulador; falta conferir com o login do dono           |              |
 
 ## Dados do projeto
 
@@ -30,7 +31,7 @@
 - Usuário: trazer o arquivo de dados preparado para ele (fica fora do repositório) e acertar o saldo inicial das contas.
 - Instalação no celular publicada. Falta o dono instalar no aparelho dele e conferir o login do Google com o app instalado, principalmente no iPhone.
 - Usuário: criar a primeira conta e lançar um gasto no site. É o que prova os índices em produção.
-- Usuário: em Casa, começar a casa, convidar a mãe (com "Lança e divide as faturas") e a outra pessoa, e abrir uma fatura real de cada banco.
+- Usuário: em Despesas > Da casa, começar a casa, convidar a mãe (com "Lança e divide as faturas") e a outra pessoa, e abrir uma fatura real de cada banco.
 - A leitura do CSV do C6 e do PDF do Santander foi testada só com arquivos fictícios, feitos a partir de leitores públicos. Se uma fatura real falhar, peça ao dono só o texto das linhas com nomes e valores trocados. Fatura real nunca entra no repositório.
 - As regras limitam consultas a documentos por gravação. 300 itens de uma vez passam no emulador; confirmar em produção com a primeira fatura.
 - No Windows, rode os testes a partir de `D:\` maiúsculo. Com `d:`, o Vitest carrega os módulos duas vezes e falha.

@@ -20,7 +20,7 @@ export async function criarPrimeiraConta(page: Page, nome: string, saldo: string
   await page.getByLabel('Saldo inicial').fill(saldo)
   await page.getByRole('button', { name: 'Criar conta' }).click()
   // O app abre no Início; os testes começam pela lista do mês.
-  await page.getByRole('link', { name: 'Lançamentos', exact: true }).click()
+  await irPara(page, 'Lançamentos')
   await expect(page.getByText('Nada registrado em')).toBeVisible()
 }
 
@@ -33,29 +33,40 @@ export function vigiarErros(page: Page): string[] {
   return erros
 }
 
-/** No celular, Configurações fica no Início e Contas, dentro dela. */
+/** Abre qualquer tela pelo caminho que a pessoa faria. */
 export async function irPara(page: Page, nome: string) {
   const menu = page.getByRole('navigation', { name: 'Principal' })
   // Logo após recarregar, o menu ainda não existe.
   await expect(menu).toBeVisible()
-  const link = menu.getByRole('link', { name: nome, exact: true })
-  if (await link.isVisible()) return link.click()
-  await page.getByRole('link', { name: 'Início', exact: true }).click()
-  if (nome === 'Te deve') {
+  const abas: Record<string, string> = { Lançamentos: 'Pessoais', Casa: 'Da casa', Fixas: 'Fixas' }
+  const doMenu = menu.getByRole('link', { name: abas[nome] ? 'Despesas' : nome, exact: true })
+  if (abas[nome]) {
+    await doMenu.click()
     return page
-      .getByRole('navigation', { name: 'Resumo' })
-      .getByRole('link', { name: /te deve/i })
-      .first()
+      .getByRole('navigation', { name: 'Partes de Despesas' })
+      .getByRole('link', { name: abas[nome] })
       .click()
   }
-  const doInicio: Record<string, RegExp> = {
-    Cartões: /^Fatura/,
-    Gráficos: /Para onde foi/,
-    Patrimônio: /Patrimônio/,
+  if (await doMenu.isVisible()) return doMenu.click()
+  const configuracoes = menu.getByRole('link', { name: 'Configurações' })
+  if (await configuracoes.isVisible()) await configuracoes.click()
+  else {
+    // No celular, a engrenagem fica no Início.
+    await menu.getByRole('link', { name: 'Início', exact: true }).click()
+    await page.getByRole('main').getByRole('link', { name: 'Configurações' }).click()
   }
-  if (doInicio[nome]) {
-    return page.getByRole('main').getByRole('link', { name: doInicio[nome] }).first().click()
-  }
-  await page.getByRole('main').getByRole('link', { name: 'Configurações' }).click()
-  if (nome === 'Contas') await page.getByRole('link', { name: 'Abrir contas' }).click()
+  const dentro: Record<string, string> = { Contas: 'Abrir contas', Plano: 'Teto e outras metas' }
+  if (nome === 'Configurações') return
+  await page.getByRole('link', { name: dentro[nome] ?? nome, exact: true }).click()
+}
+
+/** O bloco do Início com quanto ainda dá para gastar. */
+export const resumoDoMes = (page: Page) => page.getByRole('region', { name: 'Resumo do mês' })
+export const minhasDespesas = (page: Page) =>
+  page.getByRole('region', { name: /^Minhas despesas de/ })
+
+/** O saldo aparece em Contas. */
+export async function conferirSaldo(page: Page, conta: string, saldo: string) {
+  await irPara(page, 'Contas')
+  await expect(page.getByRole('button', { name: new RegExp(conta) })).toContainText(saldo)
 }

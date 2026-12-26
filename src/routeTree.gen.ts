@@ -16,12 +16,14 @@ import { Route as CategoriasRouteImport } from './routes/categorias'
 import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
 import { Route as ContasRouteImport } from './routes/contas'
 import { Route as DadosRouteImport } from './routes/dados'
+import { Route as FixasRouteImport } from './routes/fixas'
 import { Route as GraficosRouteImport } from './routes/graficos'
 import { Route as ImportarRouteImport } from './routes/importar'
 import { Route as LancamentosRouteImport } from './routes/lancamentos'
 import { Route as PatrimonioRouteImport } from './routes/patrimonio'
 import { Route as PlanoRouteImport } from './routes/plano'
-import { Route as TeDeveRouteImport } from './routes/te-deve'
+import { Route as ReceberRouteImport } from './routes/receber'
+import { Route as ReservaRouteImport } from './routes/reserva'
 import { Route as CasaIndexRouteImport } from './routes/casa.index'
 import { Route as CasaCaixinhaRouteImport } from './routes/casa.caixinha'
 import { Route as CasaNovaRouteImport } from './routes/casa.nova'
@@ -63,6 +65,11 @@ const DadosRoute = DadosRouteImport.update({
   path: '/dados',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FixasRoute = FixasRouteImport.update({
+  id: '/fixas',
+  path: '/fixas',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GraficosRoute = GraficosRouteImport.update({
   id: '/graficos',
   path: '/graficos',
@@ -88,9 +95,14 @@ const PlanoRoute = PlanoRouteImport.update({
   path: '/plano',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TeDeveRoute = TeDeveRouteImport.update({
-  id: '/te-deve',
-  path: '/te-deve',
+const ReceberRoute = ReceberRouteImport.update({
+  id: '/receber',
+  path: '/receber',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReservaRoute = ReservaRouteImport.update({
+  id: '/reserva',
+  path: '/reserva',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CasaIndexRoute = CasaIndexRouteImport.update({
@@ -127,12 +139,14 @@ export interface FileRoutesByFullPath {
   '/configuracoes': typeof ConfiguracoesRoute
   '/contas': typeof ContasRoute
   '/dados': typeof DadosRoute
+  '/fixas': typeof FixasRoute
   '/graficos': typeof GraficosRoute
   '/importar': typeof ImportarRoute
   '/lancamentos': typeof LancamentosRoute
   '/patrimonio': typeof PatrimonioRoute
   '/plano': typeof PlanoRoute
-  '/te-deve': typeof TeDeveRoute
+  '/receber': typeof ReceberRoute
+  '/reserva': typeof ReservaRoute
   '/casa/caixinha': typeof CasaCaixinhaRoute
   '/casa/nova': typeof CasaNovaRoute
   '/casa/pessoas': typeof CasaPessoasRoute
@@ -146,12 +160,14 @@ export interface FileRoutesByTo {
   '/configuracoes': typeof ConfiguracoesRoute
   '/contas': typeof ContasRoute
   '/dados': typeof DadosRoute
+  '/fixas': typeof FixasRoute
   '/graficos': typeof GraficosRoute
   '/importar': typeof ImportarRoute
   '/lancamentos': typeof LancamentosRoute
   '/patrimonio': typeof PatrimonioRoute
   '/plano': typeof PlanoRoute
-  '/te-deve': typeof TeDeveRoute
+  '/receber': typeof ReceberRoute
+  '/reserva': typeof ReservaRoute
   '/casa/caixinha': typeof CasaCaixinhaRoute
   '/casa/nova': typeof CasaNovaRoute
   '/casa/pessoas': typeof CasaPessoasRoute
@@ -167,12 +183,14 @@ export interface FileRoutesById {
   '/configuracoes': typeof ConfiguracoesRoute
   '/contas': typeof ContasRoute
   '/dados': typeof DadosRoute
+  '/fixas': typeof FixasRoute
   '/graficos': typeof GraficosRoute
   '/importar': typeof ImportarRoute
   '/lancamentos': typeof LancamentosRoute
   '/patrimonio': typeof PatrimonioRoute
   '/plano': typeof PlanoRoute
-  '/te-deve': typeof TeDeveRoute
+  '/receber': typeof ReceberRoute
+  '/reserva': typeof ReservaRoute
   '/casa/caixinha': typeof CasaCaixinhaRoute
   '/casa/nova': typeof CasaNovaRoute
   '/casa/pessoas': typeof CasaPessoasRoute
@@ -189,12 +207,14 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/contas'
     | '/dados'
+    | '/fixas'
     | '/graficos'
     | '/importar'
     | '/lancamentos'
     | '/patrimonio'
     | '/plano'
-    | '/te-deve'
+    | '/receber'
+    | '/reserva'
     | '/casa/caixinha'
     | '/casa/nova'
     | '/casa/pessoas'
@@ -208,12 +228,14 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/contas'
     | '/dados'
+    | '/fixas'
     | '/graficos'
     | '/importar'
     | '/lancamentos'
     | '/patrimonio'
     | '/plano'
-    | '/te-deve'
+    | '/receber'
+    | '/reserva'
     | '/casa/caixinha'
     | '/casa/nova'
     | '/casa/pessoas'
@@ -228,12 +250,14 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/contas'
     | '/dados'
+    | '/fixas'
     | '/graficos'
     | '/importar'
     | '/lancamentos'
     | '/patrimonio'
     | '/plano'
-    | '/te-deve'
+    | '/receber'
+    | '/reserva'
     | '/casa/caixinha'
     | '/casa/nova'
     | '/casa/pessoas'
@@ -249,12 +273,14 @@ export interface RootRouteChildren {
   ConfiguracoesRoute: typeof ConfiguracoesRoute
   ContasRoute: typeof ContasRoute
   DadosRoute: typeof DadosRoute
+  FixasRoute: typeof FixasRoute
   GraficosRoute: typeof GraficosRoute
   ImportarRoute: typeof ImportarRoute
   LancamentosRoute: typeof LancamentosRoute
   PatrimonioRoute: typeof PatrimonioRoute
   PlanoRoute: typeof PlanoRoute
-  TeDeveRoute: typeof TeDeveRoute
+  ReceberRoute: typeof ReceberRoute
+  ReservaRoute: typeof ReservaRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -308,6 +334,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DadosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/fixas': {
+      id: '/fixas'
+      path: '/fixas'
+      fullPath: '/fixas'
+      preLoaderRoute: typeof FixasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/graficos': {
       id: '/graficos'
       path: '/graficos'
@@ -343,11 +376,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlanoRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/te-deve': {
-      id: '/te-deve'
-      path: '/te-deve'
-      fullPath: '/te-deve'
-      preLoaderRoute: typeof TeDeveRouteImport
+    '/receber': {
+      id: '/receber'
+      path: '/receber'
+      fullPath: '/receber'
+      preLoaderRoute: typeof ReceberRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reserva': {
+      id: '/reserva'
+      path: '/reserva'
+      fullPath: '/reserva'
+      preLoaderRoute: typeof ReservaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/casa/': {
@@ -414,12 +454,14 @@ const rootRouteChildren: RootRouteChildren = {
   ConfiguracoesRoute: ConfiguracoesRoute,
   ContasRoute: ContasRoute,
   DadosRoute: DadosRoute,
+  FixasRoute: FixasRoute,
   GraficosRoute: GraficosRoute,
   ImportarRoute: ImportarRoute,
   LancamentosRoute: LancamentosRoute,
   PatrimonioRoute: PatrimonioRoute,
   PlanoRoute: PlanoRoute,
-  TeDeveRoute: TeDeveRoute,
+  ReceberRoute: ReceberRoute,
+  ReservaRoute: ReservaRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

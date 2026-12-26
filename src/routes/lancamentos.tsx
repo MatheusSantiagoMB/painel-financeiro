@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
+import { AbasDespesas } from '@/componentes/AbasDespesas'
 import { BotaoOlho } from '@/componentes/BotaoOlho'
 import { EstadoCarregando, EstadoErro, EstadoVazio } from '@/componentes/Estados'
 import { SeletorMes } from '@/componentes/SeletorMes'
@@ -12,7 +13,6 @@ import {
   juntarTransferencias,
   separarPrevistos,
 } from '@/dominio/lancamentos'
-import { gastosVariaveis } from '@/dominio/plano'
 import { useUsuario } from '@/funcionalidades/acesso/contexto'
 import { useCategorias, useContas } from '@/funcionalidades/cadastros/api'
 import { useLancamentosDoMes } from '@/funcionalidades/lancamentos/api'
@@ -25,9 +25,8 @@ import {
   type FiltrosDaUrl,
   type Lancamento,
 } from '@/funcionalidades/lancamentos/esquema'
-import { useTeto } from '@/funcionalidades/plano/api'
-import { FaixaDoTeto } from '@/funcionalidades/plano/componentes/Teto'
 import { dataDeHoje } from '@/lib/agora'
+import { useDono } from './-dono'
 
 export const Route = createFileRoute('/lancamentos')({
   validateSearch: esquemaFiltros,
@@ -43,7 +42,7 @@ function Lancamentos() {
   const contas = useContas(uid).data ?? []
   const categorias = useCategorias(uid).data ?? []
   const consulta = useLancamentosDoMes(uid, mes)
-  const teto = useTeto(uid, mes)
+  const dono = useDono(uid)
   // Uma lista vazia abre a folha para um lançamento novo.
   const [grupo, setGrupo] = useState<Lancamento[] | null>(null)
   // Trocar a chave recria a barra e limpa o texto da busca.
@@ -64,19 +63,12 @@ function Lancamentos() {
 
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="sr-only">Lançamentos</h1>
+      <AbasDespesas />
       <div className="flex items-center justify-between">
         <SeletorMes mes={mes} aoMudar={(novo) => mudar({ mes: novo })} />
         <BotaoOlho />
       </div>
 
-      {mes === mesDaData(hoje) && teto.data && consulta.data && (
-        <FaixaDoTeto
-          limiteCentavos={teto.data.limiteCentavos}
-          gastoCentavos={gastosVariaveis(todos, categorias, teto.data.categoriasFora)}
-          hoje={hoje}
-        />
-      )}
       {consulta.isPending && <EstadoCarregando oQue="lançamentos" />}
       {consulta.isError && <EstadoErro erro={consulta.error} aoTentar={() => consulta.refetch()} />}
       {consulta.isSuccess && todos.length === 0 && (
@@ -132,6 +124,7 @@ function Lancamentos() {
           contas={contas}
           categorias={categorias}
           grupo={grupo}
+          dono={dono}
           aoFechar={() => setGrupo(null)}
         />
       )}

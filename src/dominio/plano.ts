@@ -156,7 +156,13 @@ export function resumoDosFixos(
   fixos: readonly FixoBasico[],
   mes: string,
   tetoCentavos: number,
-): { entradasCentavos: number; gastosCentavos: number; sobraCentavos: number } {
+): {
+  entradasCentavos: number
+  gastosCentavos: number
+  sobraCentavos: number
+  /** Quanto do que entra já sai fixo. Nulo sem nenhuma entrada. */
+  percentual: number | null
+} {
   let entradasCentavos = 0
   let gastosCentavos = 0
   for (const fixo of fixos) {
@@ -168,6 +174,7 @@ export function resumoDosFixos(
     entradasCentavos,
     gastosCentavos,
     sobraCentavos: entradasCentavos - gastosCentavos - tetoCentavos,
+    percentual: entradasCentavos > 0 ? Math.floor((gastosCentavos * 100) / entradasCentavos) : null,
   }
 }
 

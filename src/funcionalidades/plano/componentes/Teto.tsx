@@ -1,8 +1,7 @@
-import { Link } from '@tanstack/react-router'
+import { Barra } from '@/componentes/Barra'
 import { Dinheiro } from '@/componentes/Dinheiro'
 import { dataNoMes, formatarData, mesDaData } from '@/dominio/datas'
 import { mesPassado, type SituacaoDoTeto, situacaoDoTeto } from '@/dominio/plano'
-import { Barra } from './Barra'
 
 const AVISOS: Record<NonNullable<SituacaoDoTeto['aviso']>, string> = {
   perto: 'Mais de 80% do teto já foi usado.',
@@ -63,30 +62,5 @@ export function Teto({ limiteCentavos, gastoCentavos, hoje }: Props) {
         </p>
       )}
     </div>
-  )
-}
-
-/** Versão curta, no alto da lista do mês: quanto resta, sem precisar abrir o Plano. */
-export function FaixaDoTeto({ limiteCentavos, gastoCentavos, hoje }: Props) {
-  const { restaCentavos, percentual, aviso } = situacaoDoTeto(limiteCentavos, gastoCentavos, hoje)
-  return (
-    <Link
-      to="/plano"
-      className="flex min-h-11 flex-col gap-2 rounded-3xl bg-card px-4 pt-3 pb-4 hover:bg-muted"
-    >
-      <span className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <span>
-          {restaCentavos < 0 ? 'Passou do teto em ' : 'Resta do teto '}
-          <Dinheiro centavos={Math.abs(restaCentavos)} className="font-semibold" />
-        </span>
-        <span className="text-sm text-muted-foreground">{percentual}% usado</span>
-      </span>
-      <Barra
-        rotulo="Teto usado"
-        percentual={percentual}
-        alerta={aviso === 'passou' || aviso === 'acabou'}
-        hoje={mesPassado(hoje)}
-      />
-    </Link>
   )
 }

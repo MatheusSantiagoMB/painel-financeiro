@@ -142,10 +142,36 @@ export function quantoFalta(
 
 export const idDoLancamentoDaCasa = (faturaId: string) => `casa_${faturaId}`
 
+/** O id de uma fatura começa pelo cartão, então nunca se confunde com este. */
+const PREFIXO_DA_DESPESA = 'casa_d_'
+export const idDaDespesaNoPainel = (despesaId: string) => `${PREFIXO_DA_DESPESA}${despesaId}`
+export const despesaDoLancamento = (lancamentoId: string) =>
+  lancamentoId.startsWith(PREFIXO_DA_DESPESA) ? lancamentoId.slice(PREFIXO_DA_DESPESA.length) : null
+
+/** Quanto cabe a cada responsável por uma despesa. A sobra de centavos varia com o dia. */
+export const partesDaDespesa = (despesa: {
+  valorCentavos: number
+  divisao: string[]
+  data: string
+}) => dividirItem({ ...despesa, ordem: Number(despesa.data.slice(8)) })
+
+/** Onde a parte da pessoa entra: o que ela escolheu ou a primeira conta. Nulo se não há conta. */
+export function destinoDaCasa(
+  escolhido: { contaId: string; categoriaId: string } | null,
+  contas: readonly { id: string; tipo: string; arquivada: boolean }[],
+  categorias: readonly { id: string; tipo: string; arquivada: boolean }[],
+): { contaId: string; categoriaId: string } | null {
+  if (escolhido) return { contaId: escolhido.contaId, categoriaId: escolhido.categoriaId }
+  const conta = contas.find((c) => !c.arquivada && c.tipo !== 'cartao')
+  const gastos = categorias.filter((c) => !c.arquivada && c.tipo === 'saida')
+  const categoria = gastos.find((c) => c.id === 'moradia') ?? gastos[0]
+  return conta && categoria ? { contaId: conta.id, categoriaId: categoria.id } : null
+}
+
 /** A parte da pessoa como gasto no painel dela. null se não há nada a lançar. */
 export function lancamentoDaCasa(
   parteCentavos: number,
-  fatura: { nomeDoCartao: string; vencimento: string },
+  despesa: { descricao: string; data: string },
   destino: { contaId: string; categoriaId: string },
 ): DadosLancamento | null {
   if (parteCentavos === 0) return null
@@ -153,8 +179,8 @@ export function lancamentoDaCasa(
     // Fatura só com créditos: é um estorno, que reduz o gasto da categoria.
     tipo: parteCentavos > 0 ? 'saida' : 'entrada',
     valorCentavos: Math.abs(parteCentavos),
-    data: fatura.vencimento,
-    descricao: `Minha parte: fatura ${fatura.nomeDoCartao}`,
+    data: despesa.data,
+    descricao: despesa.descricao,
     contaId: destino.contaId,
     categoriaId: destino.categoriaId,
     ocultoNasAnalises: false,

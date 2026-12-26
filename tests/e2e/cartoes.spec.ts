@@ -1,6 +1,14 @@
 import { expect, type Page, test } from '@playwright/test'
 import { formatarMes, mesDaData, nomeDoMes, somarMesesAoMes } from '../../src/dominio/datas.ts'
-import { criarPrimeiraConta, entrar, irPara, limparBanco, vigiarErros } from './apoio.ts'
+import {
+  conferirSaldo,
+  criarPrimeiraConta,
+  entrar,
+  irPara,
+  limparBanco,
+  minhasDespesas,
+  vigiarErros,
+} from './apoio.ts'
 
 test.beforeEach(limparBanco)
 
@@ -33,26 +41,26 @@ test('cartão: compra parcelada, fatura, pagamento e edição das parcelas', asy
   await entrar(page)
   await criarPrimeiraConta(page, 'Banco Azul', '1.000')
   await criarCartao(page)
+  await irPara(page, 'Início')
 
   await lancar(page)
   await folha(page).getByLabel('Valor (R$)').fill('100')
   await folha(page).getByLabel('Categoria').selectOption({ label: 'Compras' })
-  await folha(page).getByLabel('Conta').selectOption({ label: 'Roxo' })
+  await folha(page).getByLabel('Conta', { exact: true }).selectOption({ label: 'Roxo' })
   await folha(page).getByLabel('Em quantas vezes').fill('3')
   await expect(folha(page)).toContainText(/3x de R\$\s33,34/)
   await folha(page).getByLabel('Descrição (opcional)').fill('Tênis')
   await folha(page).getByRole('button', { name: 'Salvar gasto' }).click()
   await expect(folha(page)).toBeHidden()
 
-  // No Início, o saldo da conta não mudou: só a fatura.
+  // Comprar no cartão não mexe na conta: pesa no mês em que a fatura vence.
+  await conferirSaldo(page, 'Banco Azul', 'R$ 1.000,00')
   await irPara(page, 'Início')
-  const resumo = page.getByRole('navigation', { name: 'Resumo' })
-  await expect(resumo.getByRole('link', { name: /Saldo das contas/ })).toContainText('R$ 1.000,00')
-  await expect(resumo.getByRole('link', { name: /^Gastos de/ })).toContainText('R$ 33,34')
-  await expect(resumo.getByRole('link', { name: /Patrimônio/ })).toContainText('R$ 966,66')
-  const aPagar = page.getByRole('region', { name: `A pagar em ${nomeDoMes(proximo)}` })
-  await expect(aPagar).toContainText(/Total\s*R\$\s33,34/)
-  await page.getByRole('link', { name: /Fatura Roxo/ }).click()
+  await expect(page.getByText(formatarMes(proximo), { exact: true })).toBeVisible()
+  await expect(minhasDespesas(page)).toContainText(/R\$\s33,34/)
+  const cartao = page.getByRole('link', { name: /Roxo.*Vence em/ })
+  await expect(cartao).toContainText('R$ 33,34')
+  await cartao.click()
 
   const fatura = page.getByRole('region', { name: /^Fatura de/ })
   await expect(page.getByText(formatarMes(proximo), { exact: true })).toBeVisible()
@@ -68,13 +76,12 @@ test('cartão: compra parcelada, fatura, pagamento e edição das parcelas', asy
   await expect(folha(page)).toBeHidden()
   await expect(page.getByRole('heading', { name: 'Pagamentos' })).toBeVisible()
   await expect(fatura.getByRole('button', { name: 'Registrar pagamento' })).toBeHidden()
+  await conferirSaldo(page, 'Banco Azul', 'R$ 966,66')
   await irPara(page, 'Início')
-  await expect(resumo.getByRole('link', { name: /^Gastos de/ })).toContainText('R$ 33,34')
-  await expect(resumo.getByRole('link', { name: /Saldo das contas/ })).toContainText('R$ 966,66')
-  await expect(resumo.getByRole('link', { name: /Patrimônio/ })).toContainText('R$ 966,66')
+  await expect(minhasDespesas(page)).toContainText(/R\$\s33,34/)
 
   // Muda a segunda parcela e a seguinte; a primeira fica.
-  await page.getByRole('link', { name: /Fatura Roxo/ }).click()
+  await page.getByRole('link', { name: /Roxo.*Vence em/ }).click()
   await page.getByRole('button', { name: 'Próximo mês' }).click()
   await page.getByRole('button', { name: /Tênis/ }).click()
   await expect(folha(page)).toContainText('Parcela 2 de 3')
@@ -108,7 +115,7 @@ test('trazer a fatura do banco: separa o que é de outra pessoa e não duplica',
   await entrar(page)
   await criarPrimeiraConta(page, 'Banco Azul', '1.000')
   await criarCartao(page)
-  await irPara(page, 'Te deve')
+  await irPara(page, 'A receber')
   await page.getByRole('button', { name: 'Adicionar pessoa' }).click()
   await folha(page).getByLabel('Nome').fill('Leo')
   await folha(page).getByRole('button', { name: 'Salvar pessoa' }).click()
@@ -138,9 +145,9 @@ test('trazer a fatura do banco: separa o que é de outra pessoa e não duplica',
   await page.getByRole('button', { name: 'Trazer 3' }).click()
 
   const fatura = page.getByRole('region', { name: /^Fatura de/ })
-  await expect(fatura).toContainText(/Sua parte da fatura\s*R\$\s40,01/)
-  await expect(fatura).toContainText(/Leo: R\$\s60,00/)
-  await expect(fatura).toContainText(/a fatura é de\s*R\$\s100,01/)
+  await expect(fatura).toContainText(/Total da fatura\s*R\$\s100,01/)
+  await expect(fatura).toContainText(/Minhas despesas\s*R\$\s40,01/)
+  await expect(fatura).toContainText(/Despesas de Leo\s*R\$\s60,00/)
 
   // O mesmo arquivo de novo.
   await fatura.getByRole('link', { name: 'Trazer do banco' }).click()
@@ -156,7 +163,7 @@ test('trazer a fatura do banco: separa o que é de outra pessoa e não duplica',
   await expect(page.getByText('1 já está no app')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Trazer 1' })).toBeEnabled()
 
-  await irPara(page, 'Te deve')
+  await irPara(page, 'A receber')
   const ficha = page.getByRole('article', { name: 'Leo' })
   await expect(ficha).toContainText(new RegExp(`Te deve em ${nomeDoMes(proximo)}\\s*R\\$\\s60,00`))
   await expect(ficha).toContainText(/R\$\s110,00 ao todo/)
@@ -170,6 +177,7 @@ test('extrato OFX: categoria sugerida, pagamento da fatura e o que parece repeti
   await entrar(page)
   await criarPrimeiraConta(page, 'Banco Azul', '1.000')
   await criarCartao(page)
+  await irPara(page, 'Início')
   await lancar(page)
   await folha(page).getByLabel('Valor (R$)').fill('12,50')
   await folha(page).getByLabel('Categoria').selectOption({ label: 'Mercado' })
@@ -199,9 +207,8 @@ test('extrato OFX: categoria sugerida, pagamento da fatura e o que parece repeti
     'De Banco Azul para Roxo',
   )
   await irPara(page, 'Início')
-  const resumo = page.getByRole('navigation', { name: 'Resumo' })
-  await expect(resumo.getByRole('link', { name: /^Gastos de/ })).toContainText('R$ 42,50')
-  await expect(resumo.getByRole('link', { name: /Saldo das contas/ })).toContainText('R$ 757,50')
+  await expect(minhasDespesas(page)).toContainText(/R\$\s42,50/)
+  await conferirSaldo(page, 'Banco Azul', 'R$ 757,50')
   expect(erros).toEqual([])
 })
 
@@ -213,7 +220,7 @@ test('fatura dividida: o extrato registra só a parte do dono e o Pix de quem de
   await criarPrimeiraConta(page, 'Banco Azul', '1.000')
   await criarCartao(page)
   await criarCartao(page, 'Verde')
-  await irPara(page, 'Te deve')
+  await irPara(page, 'A receber')
   await page.getByRole('button', { name: 'Adicionar pessoa' }).click()
   await folha(page).getByLabel('Nome').fill('Leo')
   await folha(page).getByRole('button', { name: 'Salvar pessoa' }).click()
@@ -232,7 +239,7 @@ test('fatura dividida: o extrato registra só a parte do dono e o Pix de quem de
   await page.getByLabel('De quem é Loja do Leo').selectOption({ label: 'De Leo' })
   await page.getByRole('button', { name: 'Trazer 2' }).click()
   const fatura = page.getByRole('region', { name: /^Fatura de/ })
-  await expect(fatura).toContainText(/a fatura é de\s*R\$\s100,00/)
+  await expect(fatura).toContainText(/Total da fatura\s*R\$\s100,00/)
 
   // O mesmo arquivo em outro mês não entra.
   await fatura.getByRole('link', { name: 'Trazer do banco' }).click()
@@ -268,12 +275,12 @@ test('fatura dividida: o extrato registra só a parte do dono e o Pix de quem de
   await folha(page).getByRole('button', { name: 'Salvar transferência' }).click()
   await expect(folha(page)).toBeHidden()
 
+  await conferirSaldo(page, 'Banco Azul', 'R$ 960,00')
   await irPara(page, 'Início')
-  const resumo = page.getByRole('navigation', { name: 'Resumo' })
-  await expect(resumo.getByRole('link', { name: /Saldo das contas/ })).toContainText('R$ 960,00')
-  await expect(resumo.getByRole('link', { name: /^Gastos de/ })).toContainText('Entrou R$ 0,00')
-  await expect(page.getByRole('link', { name: /Fatura Roxo/ })).toContainText('R$ 0,00')
-  await irPara(page, 'Te deve')
+  const roxo = page.getByRole('link', { name: /Roxo.*Vence em/ })
+  await expect(roxo).toContainText(/R\$\s100,00.*paga.*Minha parte R\$\s40,00.*Leo R\$\s60,00/)
+  await expect(minhasDespesas(page)).toContainText(/R\$\s40,00/)
+  await irPara(page, 'A receber')
   await expect(page.getByRole('article', { name: 'Leo' })).not.toContainText('ao todo')
 
   await irPara(page, 'Configurações')
@@ -281,5 +288,68 @@ test('fatura dividida: o extrato registra só a parte do dono e o Pix de quem de
   await page.getByLabel('Conta ou cartão').selectOption({ label: 'Banco Azul' })
   await page.getByLabel('Arquivo do banco').setInputFiles(extrato)
   await expect(page.getByRole('button', { name: 'Nada novo para trazer' })).toBeDisabled()
+  expect(erros).toEqual([])
+})
+
+test('de quem é a compra: passa para outra pessoa, volta para mim, e o total não muda', async ({
+  page,
+}) => {
+  const erros = vigiarErros(page)
+  await entrar(page)
+  await criarPrimeiraConta(page, 'Banco Azul', '1.000')
+  await criarCartao(page)
+  const comprar = async (valor: string, oQue: string, vezes = '1') => {
+    await lancar(page)
+    await folha(page).getByLabel('Valor (R$)').fill(valor)
+    await folha(page).getByLabel('Conta', { exact: true }).selectOption({ label: 'Roxo' })
+    await folha(page).getByLabel('Em quantas vezes').fill(vezes)
+    await folha(page).getByLabel('Descrição (opcional)').fill(oQue)
+  }
+  await irPara(page, 'Cartões')
+  await comprar('100', 'Tênis', '3')
+  await folha(page).getByLabel('Categoria').selectOption({ label: 'Compras' })
+  await folha(page).getByRole('button', { name: 'Salvar gasto' }).click()
+  await expect(folha(page)).toBeHidden()
+
+  // Uma compra nova já de outra pessoa, que ainda não estava cadastrada.
+  await comprar('50', 'Passagem')
+  await folha(page).getByLabel('De quem é esta compra').selectOption({ label: 'De outra pessoa…' })
+  await folha(page).getByRole('button', { name: 'Salvar compra' }).click()
+  await expect(folha(page)).toContainText('Escreva o nome')
+  await folha(page).getByLabel('Nome da pessoa').fill('Leo')
+  await folha(page).getByRole('button', { name: 'Salvar compra' }).click()
+  await expect(folha(page)).toBeHidden()
+
+  const fatura = page.getByRole('region', { name: /^Fatura de/ })
+  await expect(fatura).toContainText(/Total da fatura\s*R\$\s83,34/)
+  await expect(fatura).toContainText(/Minhas despesas\s*R\$\s33,34/)
+  await expect(fatura).toContainText(/Despesas de Leo\s*R\$\s50,00/)
+  await semRolagem(page)
+
+  // As três parcelas passam para Leo, com o centavo a mais da primeira.
+  await page.getByRole('button', { name: /Tênis/ }).click()
+  await folha(page).getByText('Todas', { exact: true }).click()
+  await folha(page).getByLabel('De quem é esta compra').selectOption({ label: 'De Leo' })
+  await folha(page).getByRole('button', { name: 'Salvar compra' }).click()
+  await expect(folha(page)).toBeHidden()
+  await expect(fatura).toContainText(/Total da fatura\s*R\$\s83,34/)
+  await expect(fatura).toContainText(/Minhas despesas\s*R\$\s0,00/)
+  await irPara(page, 'A receber')
+  const ficha = page.getByRole('article', { name: 'Leo' })
+  await expect(ficha).toContainText(/R\$\s150,00 ao todo/)
+  await irPara(page, 'Início')
+  await expect(minhasDespesas(page)).not.toContainText(/[1-9]\d*,|,[1-9]/)
+
+  // A passagem era minha.
+  await irPara(page, 'Cartões')
+  await page.getByRole('button', { name: /Passagem/ }).click()
+  await folha(page).getByLabel('De quem é esta compra').selectOption({ label: 'Minha' })
+  await folha(page).getByRole('button', { name: 'Salvar compra' }).click()
+  await expect(folha(page)).toContainText('Escolha a categoria')
+  await folha(page).getByLabel('Categoria').selectOption({ label: 'Lazer' })
+  await folha(page).getByRole('button', { name: 'Salvar compra' }).click()
+  await expect(folha(page)).toBeHidden()
+  await expect(fatura).toContainText(/Total da fatura\s*R\$\s83,34/)
+  await expect(fatura).toContainText(/Minhas despesas\s*R\$\s50,00/)
   expect(erros).toEqual([])
 })

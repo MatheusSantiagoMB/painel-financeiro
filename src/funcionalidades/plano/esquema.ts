@@ -51,6 +51,8 @@ export const esquemaMovimentoDaMeta = z.object({
     .max(LIMITE_CENTAVOS)
     .refine((v) => v !== 0),
   data: z.string().refine(dataValida),
+  /** Mexe no dinheiro do mês. Falso quando é dinheiro que já existia. */
+  doSalario: z.boolean().default(false),
   ...carimbos,
 })
 export type MovimentoDaMeta = z.infer<typeof esquemaMovimentoDaMeta>
@@ -94,5 +96,6 @@ export type DadosMeta = z.output<typeof formularioMeta>
 export const formularioMovimentoDaMeta = z.object({
   valor: valorDigitado,
   data: z.string().refine((d) => dataValida(d) && d >= '2000-01-01', 'Escolha a data'),
+  doSalario: z.boolean(),
 })
 export type DadosMovimentoDaMeta = z.output<typeof formularioMovimentoDaMeta>

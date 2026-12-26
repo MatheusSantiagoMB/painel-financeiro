@@ -219,6 +219,17 @@ Feita antes das fases 5 e 6, a pedido do dono. Um teto único para os gastos var
 
 **Pronto quando:** Lighthouse com 95 ou mais em acessibilidade no site publicado e nenhum problema grave na revisão.
 
+## Fase 11. Reformulação
+
+Pedido do dono em 2026-12-26: mais simples, com cinco telas (Início, Despesas, Cartões, A receber e Reserva).
+
+- Início com salário, disponível, faturas, despesas, a receber e reserva.
+- Despesas da casa que qualquer pessoa lança e que entram sozinhas no painel de quem paga.
+- Fatura separada entre as minhas compras e as de outras pessoas, com troca de dono.
+- Reserva de emergência em tela própria.
+
+**Pronto quando:** a despesa lançada por outra pessoa aparece no painel do dono sem duplicar, e compra de outra pessoa nunca entra nos gastos dele.
+
 ## Ideias para depois
 
 Outras moedas, lançamento pelo Telegram e conexão automática com bancos (Open Finance). As duas últimas precisam de servidor ou de outro modelo de acesso: discutir custo antes.

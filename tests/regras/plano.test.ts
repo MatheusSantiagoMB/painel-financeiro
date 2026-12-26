@@ -132,6 +132,7 @@ const recusados: [keyof typeof modelos, string, Record<string, unknown>][] = [
   ['metas/m1', 'prazo inválido', { prazo: 'logo' }],
   ['metas/m1/movimentos/v1', 'valor zero', { valorCentavos: 0 }],
   ['metas/m1/movimentos/v1', 'data inválida', { data: '2026-02-30' }],
+  ['metas/m1/movimentos/v1', 'doSalario que não é sim ou não', { doSalario: 'sim' }],
 ]
 it.each(recusados)('%s recusa %s', async (caminho, _, mudancas) => {
   await assertFails(setDoc(em(caminho), { ...modelos[caminho], ...mudancas, ...carimbos() }))

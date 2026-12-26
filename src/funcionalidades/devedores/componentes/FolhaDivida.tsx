@@ -9,22 +9,41 @@ import { Folha } from '@/componentes/Folha'
 import { Button } from '@/componentes/ui/button'
 import { Input } from '@/componentes/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/componentes/ui/native-select'
-import { formatarMes, somarMesesAoMes } from '@/dominio/datas'
+import { type ContaComDias, diasDoCartao } from '@/dominio/cartao'
+import { formatarMes, mesDaData, somarMesesAoMes } from '@/dominio/datas'
+import { comoLancamentos } from '@/dominio/devedores'
 import { centavosParaCampo } from '@/dominio/dinheiro'
 import { mensagemDoErro } from '@/lib/erros'
 import { novoId } from '@/lib/firebase'
-import { useExcluirAnotacao, useSalvarDivida } from '../api'
+import { useAssumirCompra, useExcluirAnotacao, useSalvarDivida } from '../api'
 import { type DadosDivida, type Devedor, type Divida, formularioDivida } from '../esquema'
 
-interface Props {
+/** O que esta funcionalidade precisa saber de contas e categorias. Quem busca é a rota. */
+export interface Cadastros {
+  contas: (ContaComDias & { nome: string; arquivada: boolean })[]
+  categorias: { id: string; nome: string; tipo: string; arquivada: boolean }[]
+}
+
+const MINHA = 'minha'
+
+interface Props extends Cadastros {
   uid: string
-  mesAtual: string
-  devedor: Devedor
+  hoje: string
+  devedor: Pick<Devedor, 'id' | 'nome'>
+  /** Para quem a compra pode passar. */
+  pessoas: Pick<Devedor, 'id' | 'nome'>[]
   atual?: Divida | undefined
   aoFechar: () => void
 }
 
-export function FolhaDivida({ uid, mesAtual, devedor, atual, aoFechar }: Props) {
+export function FolhaDivida(props: Props) {
+  const { uid, hoje, devedor, pessoas, contas, categorias, atual, aoFechar } = props
+  const mesAtual = mesDaData(hoje)
+  const cartoes = contas.filter((c) => diasDoCartao(c) && (!c.arquivada || c.id === atual?.contaId))
+  const [deQuem, setDeQuem] = useState(devedor.id)
+  const [categoriaId, setCategoriaId] = useState('')
+  const [semCategoria, setSemCategoria] = useState(false)
+  const assumir = useAssumirCompra(uid)
   const [id] = useState(() => atual?.id ?? novoId())
   const [erro, setErro] = useState<unknown>(null)
   const salvar = useSalvarDivida(uid)
@@ -34,6 +53,7 @@ export function FolhaDivida({ uid, mesAtual, devedor, atual, aoFechar }: Props) 
   const {
     register,
     handleSubmit,
+    watch,
     setFocus,
     formState: { errors, isSubmitting },
   } = useForm<z.input<typeof formularioDivida>, unknown, DadosDivida>({
@@ -44,15 +64,32 @@ export function FolhaDivida({ uid, mesAtual, devedor, atual, aoFechar }: Props) 
       // O que se compra hoje costuma vir na fatura do mês que vem.
       primeiroMes: atual?.primeiroMes ?? somarMesesAoMes(mesAtual, 1),
       vezes: String(atual?.vezes ?? 1),
+      contaId: atual ? (atual.contaId ?? '') : (cartoes[0]?.id ?? ''),
     },
   })
   const ocupada = isSubmitting || excluir.isPending
 
+  const ficouMinha = deQuem === MINHA
+
   async function aoEnviar(dados: DadosDivida) {
+    const cartao = diasDoCartao(contas.find((c) => c.id === dados.contaId))
+    if (ficouMinha && !categoriaId) {
+      setSemCategoria(true)
+      return
+    }
     setErro(null)
     try {
-      await salvar.mutateAsync({ id, devedorId: devedor.id, novo: !atual, dados })
-      toast.success('Compra anotada')
+      if (ficouMinha && cartao && dados.contaId) {
+        const destino = { contaId: dados.contaId, categoriaId, cartao, hoje }
+        await assumir.mutateAsync({
+          divida: id,
+          lancamentos: comoLancamentos({ ...dados, id }, destino),
+        })
+        toast.success('Agora a compra é sua')
+      } else {
+        await salvar.mutateAsync({ id, devedorId: deQuem, novo: !atual, dados })
+        toast.success('Compra anotada')
+      }
       aoFechar()
     } catch (falha) {
       setErro(falha)
@@ -77,6 +114,49 @@ export function FolhaDivida({ uid, mesAtual, devedor, atual, aoFechar }: Props) 
       aoAbrir={() => setFocus('descricao')}
     >
       <form onSubmit={handleSubmit(aoEnviar)} noValidate className="flex flex-col gap-4">
+        {atual && (
+          <Campo rotulo="De quem é esta compra">
+            {(controle) => (
+              <NativeSelect
+                {...controle}
+                value={deQuem}
+                // A tentativa que falhou pode ter gravado do outro lado.
+                disabled={erro !== null}
+                onChange={(evento) => setDeQuem(evento.target.value)}
+              >
+                {pessoas.map((p) => (
+                  <NativeSelectOption key={p.id} value={p.id}>
+                    De {p.nome}
+                  </NativeSelectOption>
+                ))}
+                {watch('contaId') && <NativeSelectOption value={MINHA}>Minha</NativeSelectOption>}
+              </NativeSelect>
+            )}
+          </Campo>
+        )}
+        {ficouMinha && (
+          <Campo rotulo="Categoria" erro={semCategoria ? 'Escolha a categoria' : undefined}>
+            {(controle) => (
+              <NativeSelect
+                {...controle}
+                value={categoriaId}
+                onChange={(evento) => {
+                  setCategoriaId(evento.target.value)
+                  setSemCategoria(false)
+                }}
+              >
+                <NativeSelectOption value="">Escolha</NativeSelectOption>
+                {categorias
+                  .filter((c) => c.tipo === 'saida' && !c.arquivada)
+                  .map((c) => (
+                    <NativeSelectOption key={c.id} value={c.id}>
+                      {c.nome}
+                    </NativeSelectOption>
+                  ))}
+              </NativeSelect>
+            )}
+          </Campo>
+        )}
         <Campo rotulo="O que foi" erro={errors.descricao?.message}>
           {(controle) => (
             <Input
@@ -106,6 +186,20 @@ export function FolhaDivida({ uid, mesAtual, devedor, atual, aoFechar }: Props) 
             )}
           </Campo>
         </div>
+        {cartoes.length > 0 && (
+          <Campo rotulo="Em qual cartão" erro={errors.contaId?.message}>
+            {(controle) => (
+              <NativeSelect {...controle} {...register('contaId')}>
+                {cartoes.map((c) => (
+                  <NativeSelectOption key={c.id} value={c.id}>
+                    {c.nome}
+                  </NativeSelectOption>
+                ))}
+                {!ficouMinha && <NativeSelectOption value="">Não foi no cartão</NativeSelectOption>}
+              </NativeSelect>
+            )}
+          </Campo>
+        )}
         <Campo
           rotulo="Primeira fatura"
           ajuda="Se a compra já está no meio, conte só as parcelas que faltam."

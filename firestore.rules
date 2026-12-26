@@ -175,10 +175,12 @@ service cloud.firestore {
         && (d.prazo == null || mesValido(d.prazo));
     }
 
-    // Positivo guarda, negativo retira.
+    // Positivo guarda, negativo retira. doSalario diz se mexe no dinheiro do mês; os registros
+    // antigos não têm.
     function movimentoDaMetaValido(d) {
       let campos = ['valorCentavos', 'data', 'criadoEm', 'atualizadoEm'];
-      return d.keys().hasOnly(campos) && d.keys().hasAll(campos)
+      return d.keys().hasOnly(campos.concat(['doSalario'])) && d.keys().hasAll(campos)
+        && d.get('doSalario', false) is bool
         && centavos(d.valorCentavos) && d.valorCentavos != 0
         && dataValida(d.data);
     }
@@ -286,6 +288,20 @@ service cloud.firestore {
         && texto(d.pessoaId, 1, 128);
     }
 
+    // Uma despesa da casa: quem lançou e quem paga. Em `divisao` ninguém aparece duas vezes.
+    function despesaDaCasaValida(d) {
+      let campos = ['nome', 'valorCentavos', 'data', 'categoria', 'divisao', 'lancadoPorId',
+        'criadoEm', 'atualizadoEm'];
+      return d.keys().hasOnly(campos) && d.keys().hasAll(campos)
+        && texto(d.nome, 1, 140)
+        && centavos(d.valorCentavos) && d.valorCentavos > 0
+        && dataValida(d.data)
+        && texto(d.categoria, 1, 40)
+        && d.divisao is list && d.divisao.size() >= 1 && d.divisao.size() <= 20
+        && d.divisao.toSet().size() == d.divisao.size()
+        && texto(d.lancadoPorId, 1, 128);
+    }
+
     // Área compartilhada. Quem é da casa lê; quem tem `lanca` cuida das faturas.
     match /casas/casa {
       match /pessoas/{email} {
@@ -324,6 +340,22 @@ service cloud.firestore {
             && carimbosEditados(request.resource.data, resource.data);
           allow delete: if lancaNaCasa() && get(fatura()).data.situacao == 'aberta';
         }
+      }
+
+      // Todos da casa lançam. Só quem lançou, ou quem cuida das faturas, corrige e apaga.
+      match /despesas/{id} {
+        function podeCorrigir() {
+          return ehDaCasa()
+            && (meuConvite().lanca == true || meuConvite().pessoaId == resource.data.lancadoPorId);
+        }
+        allow read: if ehDaCasa();
+        allow create: if ehDaCasa() && despesaDaCasaValida(request.resource.data)
+          && request.resource.data.lancadoPorId == meuConvite().pessoaId
+          && carimbosNovos(request.resource.data);
+        allow update: if podeCorrigir() && despesaDaCasaValida(request.resource.data)
+          && request.resource.data.lancadoPorId == resource.data.lancadoPorId
+          && carimbosEditados(request.resource.data, resource.data);
+        allow delete: if podeCorrigir();
       }
 
       // Na caixinha, cada um registra o que é seu; quem lança pode registrar por todos.

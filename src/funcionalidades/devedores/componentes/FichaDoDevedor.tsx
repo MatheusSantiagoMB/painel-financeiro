@@ -2,33 +2,63 @@ import { Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Dinheiro } from '@/componentes/Dinheiro'
+import { Selo } from '@/componentes/Selo'
 import { Button } from '@/componentes/ui/button'
 import { formatarData, formatarMes, mesDaData, nomeDoMes } from '@/dominio/datas'
-import { resumoDoDevedor, ultimoMes } from '@/dominio/devedores'
+import { type MesDevido, mesesDevidos, resumoDoDevedor, ultimoMes } from '@/dominio/devedores'
 import { mensagemDoErro } from '@/lib/erros'
-import { useExcluirAnotacao } from '../api'
+import { novoId } from '@/lib/firebase'
+import { useExcluirAnotacao, useSalvarRecebimento } from '../api'
 import type { Devedor, Divida } from '../esquema'
 import { FolhaDevedor } from './FolhaDevedor'
-import { FolhaDivida } from './FolhaDivida'
+import { type Cadastros, FolhaDivida } from './FolhaDivida'
 import { FolhaRecebimento } from './FolhaRecebimento'
 
-interface Props {
+interface Props extends Cadastros {
   uid: string
   hoje: string
   devedor: Devedor
+  pessoas: Devedor[]
 }
 
-export function FichaDoDevedor({ uid, hoje, devedor }: Props) {
+export function FichaDoDevedor({ uid, hoje, devedor, pessoas, contas, categorias }: Props) {
   const mesAtual = mesDaData(hoje)
-  const { proximo, atrasadoCentavos, totalCentavos, adiantadoCentavos, meses } = resumoDoDevedor(
+  const { proximo, atrasadoCentavos, totalCentavos, adiantadoCentavos } = resumoDoDevedor(
     devedor.dividas,
     devedor.recebimentos,
     mesAtual,
   )
+  const meses = mesesDevidos(devedor.dividas, devedor.recebimentos)
+  // Os recebidos há muito tempo não ajudam: fica só o último.
+  const primeiroPendente = meses.findIndex((m) => m.faltaCentavos > 0)
+  const visiveis =
+    primeiroPendente < 0 ? meses.slice(-1) : meses.slice(Math.max(0, primeiroPendente - 1))
   const [folha, setFolha] = useState<'pessoa' | 'compra' | 'recebi' | Divida | null>(null)
   const [apagando, setApagando] = useState<string | null>(null)
+  // Repetir depois de uma falha usa o mesmo id e não anota duas vezes.
+  const [idDoRecebimento, setIdDoRecebimento] = useState(novoId)
+  const receber = useSalvarRecebimento(uid)
   const excluir = useExcluirAnotacao(uid)
   const fechar = () => setFolha(null)
+
+  async function marcarRecebido({ mes, faltaCentavos }: MesDevido) {
+    const id = idDoRecebimento
+    try {
+      await receber.mutateAsync({
+        id,
+        devedorId: devedor.id,
+        novo: true,
+        dados: { valorCentavos: faltaCentavos, data: hoje },
+      })
+      setIdDoRecebimento(novoId())
+      toast.success(`${nomeDoMes(mes)[0]?.toUpperCase()}${nomeDoMes(mes).slice(1)}: recebido`, {
+        action: { label: 'Desfazer', onClick: () => apagarRecebimento(id) },
+        duration: 10_000,
+      })
+    } catch (falha) {
+      toast.error(`Não foi anotado. ${mensagemDoErro(falha)}`)
+    }
+  }
 
   async function apagarRecebimento(id: string) {
     try {
@@ -41,10 +71,17 @@ export function FichaDoDevedor({ uid, hoje, devedor }: Props) {
   }
 
   return (
-    <article aria-label={devedor.nome} className="flex flex-col gap-5">
-      <div className="flex items-start justify-between gap-4">
+    <article aria-label={devedor.nome} className="flex flex-col gap-5 rounded-3xl bg-card p-5">
+      <div className="flex items-center gap-3">
         <h2 className="min-w-0 text-xl font-semibold break-words">{devedor.nome}</h2>
-        <Button variant="ghost" className="-mr-4" onClick={() => setFolha('pessoa')}>
+        {atrasadoCentavos > 0 ? (
+          <Selo tom="atrasado">Atrasado</Selo>
+        ) : proximo ? (
+          <Selo tom="pendente">Pendente</Selo>
+        ) : (
+          devedor.dividas.length > 0 && <Selo tom="recebido">Recebido</Selo>
+        )}
+        <Button variant="ghost" className="-mr-3 ml-auto" onClick={() => setFolha('pessoa')}>
           Editar
         </Button>
       </div>
@@ -69,7 +106,7 @@ export function FichaDoDevedor({ uid, hoje, devedor }: Props) {
         </div>
       ) : (
         <p className="text-lg">
-          {devedor.dividas.length === 0 ? 'Nenhuma compra anotada.' : 'Tudo pago.'}
+          {devedor.dividas.length === 0 ? 'Nenhuma compra anotada.' : 'Tudo recebido.'}
           {adiantadoCentavos > 0 && (
             <>
               {' '}
@@ -80,23 +117,43 @@ export function FichaDoDevedor({ uid, hoje, devedor }: Props) {
       )}
 
       <div className="flex flex-wrap gap-3">
-        {proximo && <Button onClick={() => setFolha('recebi')}>Recebi</Button>}
-        <Button variant={proximo ? 'outline' : 'default'} onClick={() => setFolha('compra')}>
+        {proximo && (
+          <>
+            <Button disabled={receber.isPending} onClick={() => marcarRecebido(proximo)}>
+              Marcar como recebido
+            </Button>
+            <Button variant="outline" onClick={() => setFolha('recebi')}>
+              Recebi outro valor
+            </Button>
+          </>
+        )}
+        <Button variant={proximo ? 'ghost' : 'default'} onClick={() => setFolha('compra')}>
           Anotar compra
         </Button>
       </div>
 
-      {meses.length > 1 && (
-        <dl aria-label="Mês a mês" className="flex flex-col">
-          {meses.map((m) => (
-            <div key={m.mes} className="flex justify-between gap-4 py-1.5">
-              <dt className="text-muted-foreground">{formatarMes(m.mes)}</dt>
-              <dd>
-                <Dinheiro centavos={m.faltaCentavos} />
-              </dd>
-            </div>
-          ))}
-        </dl>
+      {visiveis.length > 1 && (
+        <details>
+          <summary className="min-h-11 cursor-pointer py-2.5 font-semibold">Mês a mês</summary>
+          <ul aria-label="Mês a mês" className="flex flex-col">
+            {visiveis.map((m) => (
+              <li key={m.mes} className="flex min-h-10 items-center gap-3">
+                <span className="flex-1 text-sm whitespace-nowrap">{formatarMes(m.mes)}</span>
+                <Selo
+                  tom={
+                    m.faltaCentavos === 0 ? 'recebido' : m.mes < mesAtual ? 'atrasado' : 'pendente'
+                  }
+                >
+                  {m.faltaCentavos === 0 ? 'Recebido' : m.mes < mesAtual ? 'Atrasado' : 'Pendente'}
+                </Selo>
+                <Dinheiro
+                  centavos={m.faltaCentavos || m.totalCentavos}
+                  className={m.faltaCentavos === 0 ? 'text-muted-foreground' : undefined}
+                />
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
 
       {devedor.dividas.length > 0 && (
@@ -110,14 +167,19 @@ export function FichaDoDevedor({ uid, hoje, devedor }: Props) {
                 <button
                   type="button"
                   onClick={() => setFolha(divida)}
-                  className="-mx-2 flex min-h-14 w-[calc(100%+1rem)] items-center justify-between gap-4 rounded-lg px-2 text-left hover:bg-muted"
+                  className="-mx-2 flex min-h-14 w-[calc(100%+1rem)] items-center justify-between gap-4 rounded-2xl px-2 text-left hover:bg-muted"
                 >
                   <span className="min-w-0">
                     <span className="block truncate font-medium">{divida.descricao}</span>
                     <span className="text-sm text-muted-foreground">
-                      {divida.vezes === 1
-                        ? formatarMes(divida.primeiroMes)
-                        : `${divida.vezes} parcelas, até ${formatarMes(ultimoMes(divida))}`}
+                      {[
+                        contas.find((c) => c.id === divida.contaId)?.nome,
+                        divida.vezes === 1
+                          ? formatarMes(divida.primeiroMes)
+                          : `${divida.vezes} parcelas, até ${formatarMes(ultimoMes(divida))}`,
+                      ]
+                        .filter(Boolean)
+                        .join(', ')}
                     </span>
                   </span>
                   <Dinheiro centavos={divida.valorCentavos} />
@@ -175,8 +237,11 @@ export function FichaDoDevedor({ uid, hoje, devedor }: Props) {
       {folha !== null && folha !== 'pessoa' && folha !== 'recebi' && (
         <FolhaDivida
           uid={uid}
-          mesAtual={mesAtual}
+          hoje={hoje}
           devedor={devedor}
+          pessoas={pessoas}
+          contas={contas}
+          categorias={categorias}
           atual={folha === 'compra' ? undefined : folha}
           aoFechar={fechar}
         />

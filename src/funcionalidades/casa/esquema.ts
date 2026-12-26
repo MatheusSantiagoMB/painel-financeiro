@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { dataValida } from '@/dominio/datas'
 import { LIMITE_CENTAVOS, lerDinheiro } from '@/dominio/dinheiro'
+import type { Cor, Icone } from '@/lib/aparencia'
 
 const id = z.string().min(1).max(128)
 const centavos = z.int().min(-LIMITE_CENTAVOS).max(LIMITE_CENTAVOS)
@@ -77,6 +78,31 @@ export const esquemaMovimento = z.object({
 })
 export type Movimento = z.infer<typeof esquemaMovimento>
 
+/** Fixas, porque cada pessoa tem as suas no painel. O id é o mesmo das que já vêm prontas lá. */
+export const CATEGORIAS_DA_CASA: readonly { id: string; nome: string; icone: Icone; cor: Cor }[] = [
+  { id: 'contas-da-casa', nome: 'Água, luz e internet', icone: 'recibo', cor: 'ocre' },
+  { id: 'mercado', nome: 'Mercado', icone: 'carrinho', cor: 'verde' },
+  { id: 'moradia', nome: 'Moradia', icone: 'casa', cor: 'azul' },
+  { id: 'saude', nome: 'Saúde', icone: 'coracao', cor: 'rosa' },
+  { id: 'transporte', nome: 'Transporte', icone: 'onibus', cor: 'petroleo' },
+  { id: 'lazer', nome: 'Lazer', icone: 'lazer', cor: 'roxo' },
+  { id: 'outros-gastos', nome: 'Outros gastos', icone: 'etiqueta', cor: 'cinza' },
+]
+
+// Os mesmos limites de despesaDaCasaValida() em firestore.rules.
+export const esquemaDespesa = z.object({
+  id: z.string(),
+  nome: z.string().min(1).max(140),
+  valorCentavos: centavos.positive(),
+  data,
+  categoria: z.string().min(1).max(40),
+  /** Quem paga. Com mais de uma pessoa, em partes iguais. */
+  divisao: z.array(id).min(1).max(20),
+  lancadoPorId: id,
+  ...carimbos,
+})
+export type Despesa = z.infer<typeof esquemaDespesa>
+
 export const esquemaDestino = z.object({
   id: z.string(),
   contaId: id,
@@ -86,7 +112,8 @@ export const esquemaDestino = z.object({
 export type Destino = z.infer<typeof esquemaDestino>
 
 /** O que a casa precisa conferir no lançamento que ela mesma criou no painel da pessoa. */
-export const esquemaLancado = z.object({ valorCentavos: centavos, data })
+export const esquemaLancado = z.object({ id: z.string(), valorCentavos: centavos, data })
+export type Lancado = z.infer<typeof esquemaLancado>
 
 export const formularioPessoa = z.object({
   nome: z.string().trim().min(1, 'Escreva o nome').max(60, 'Use até 60 letras'),
@@ -111,6 +138,16 @@ const valorPositivo = z.string().transform((texto, contexto) => {
   }
   return valor
 })
+
+export const formularioDespesa = z
+  .object({
+    nome: z.string().trim().min(1, 'Diga o que é').max(140, 'Use até 140 letras'),
+    valor: valorPositivo,
+    data: data.refine((d) => d >= '2000-01-01', 'Use uma data a partir de 2000'),
+    categoria: z.string().min(1, 'Escolha a categoria'),
+  })
+  .transform(({ valor, ...resto }) => ({ ...resto, valorCentavos: valor }))
+export type DadosDespesa = z.output<typeof formularioDespesa>
 
 export const formularioItem = z
   .object({

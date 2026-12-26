@@ -390,8 +390,8 @@ function Previa({ uid, conta, arquivo }: PropsDaPrevia) {
       {cartao && pessoas.length === 0 && (
         <p className="text-muted-foreground">
           Alguém usa este cartão e te paga depois? Adicione a pessoa em{' '}
-          <Link to="/te-deve" className="underline">
-            Te deve
+          <Link to="/receber" className="underline">
+            A receber
           </Link>{' '}
           antes, para separar as compras dela aqui.
         </p>

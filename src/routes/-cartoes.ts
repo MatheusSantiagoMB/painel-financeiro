@@ -1,4 +1,4 @@
-// O que o Início e a tela de Cartões precisam saber de cada cartão.
+// O que os avisos do Início e a tela de Cartões precisam saber de cada cartão.
 import {
   diasDoCartao,
   faturaDaCompra,
@@ -23,10 +23,6 @@ export interface CartaoEmUso {
   conta: Conta
   /** A fatura que pede atenção agora. */
   fatura: ResumoDaFatura
-  /** As últimas que fecharam e a aberta, da mais antiga à mais nova. */
-  faturas: ResumoDaFatura[]
-  /** Outra pessoa também tem compras nela. */
-  dividida: boolean
   limiteCentavos: number | null
   /** Tudo que falta pagar, com as parcelas futuras e as compras de quem usa o cartão. */
   usadoCentavos: number
@@ -74,8 +70,6 @@ export function useCartoes(uid: string, contas: Conta[], hoje: string) {
         return {
           conta,
           fatura,
-          faturas: resumos,
-          dividida: parcelasNoMes(doCartao, fatura.mes) > 0,
           limiteCentavos: conta.limiteCentavos,
           usadoCentavos: Math.max(0, somarCentavos(deOutros) - (saldos.data?.[conta.id] ?? 0)),
         }
@@ -83,3 +77,6 @@ export function useCartoes(uid: string, contas: Conta[], hoje: string) {
     : undefined
   return { dados, falhas: consultas.filter((c) => c.isError) }
 }
+
+/** "Cartão Roxo" vira "Roxo", para não repetir a palavra em toda parte. */
+export const nomeCurto = (nome: string) => nome.replace(/^cartão /i, '')

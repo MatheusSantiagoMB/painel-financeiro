@@ -20,6 +20,7 @@ import {
   setDoc,
   sum,
   updateDoc,
+  where,
   writeBatch,
 } from 'firebase/firestore'
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
@@ -306,5 +307,63 @@ describe('preferência da casa no painel individual', () => {
     await assertFails(
       setDoc(doc(mae(), 'usuarios/uid-mae/preferencias/outra'), { ...preferencia, ...carimbos() }),
     )
+  })
+})
+
+describe('despesas da casa', () => {
+  const DESPESAS = 'casas/casa/despesas'
+  const despesa = (lancadoPorId: string, mudancas: Record<string, unknown> = {}) => ({
+    nome: 'Internet fictícia',
+    valorCentavos: 15000,
+    data: '2026-12-10',
+    categoria: 'contas-da-casa',
+    divisao: ['dono'],
+    lancadoPorId,
+    ...carimbos(),
+    ...mudancas,
+  })
+
+  it('todos lançam no próprio nome, para qualquer um, e todos da casa leem', async () => {
+    await assertSucceeds(setDoc(doc(mae(), `${DESPESAS}/a`), despesa('mae')))
+    await assertSucceeds(
+      setDoc(doc(irma(), `${DESPESAS}/b`), despesa('irma', { divisao: ['dono', 'mae'] })),
+    )
+    for (const db of [dono(), mae(), irma()]) {
+      const recentes = query(collection(db, DESPESAS), where('data', '>=', '2026-10-01'))
+      await assertSucceeds(getDocs(recentes))
+    }
+    await assertFails(setDoc(doc(irma(), `${DESPESAS}/c`), despesa('mae')))
+  })
+
+  it('só quem lançou ou cuida das faturas corrige, e o autor não muda', async () => {
+    await assertSucceeds(setDoc(doc(dono(), `${DESPESAS}/a`), despesa('dono')))
+    const alvo = `${DESPESAS}/a`
+    await assertFails(updateDoc(doc(irma(), alvo), editado({ valorCentavos: 1 })))
+    await assertFails(deleteDoc(doc(irma(), alvo)))
+    await assertSucceeds(updateDoc(doc(dono(), alvo), editado({ valorCentavos: 100 })))
+    await assertSucceeds(updateDoc(doc(mae(), alvo), editado({ divisao: ['irma'] })))
+    await assertFails(updateDoc(doc(mae(), alvo), editado({ lancadoPorId: 'mae' })))
+    await assertSucceeds(deleteDoc(doc(mae(), alvo)))
+  })
+
+  it('quem é de fora não lê nem lança', async () => {
+    const anonimo = ambiente.unauthenticatedContext().firestore()
+    for (const db of [intruso(), anonimo]) {
+      await assertFails(getDocs(collection(db, DESPESAS)))
+      await assertFails(setDoc(doc(db, `${DESPESAS}/x`), despesa('intruso')))
+    }
+  })
+
+  it.each([
+    ['valor zero', { valorCentavos: 0 }],
+    ['valor negativo', { valorCentavos: -100 }],
+    ['valor quebrado', { valorCentavos: 0.5 }],
+    ['sem nome', { nome: '' }],
+    ['data inválida', { data: '2026-02-30' }],
+    ['ninguém paga', { divisao: [] }],
+    ['a mesma pessoa duas vezes', { divisao: ['mae', 'mae'] }],
+    ['campo desconhecido', { nota: 'x' }],
+  ])('recusa %s', async (_nome, mudancas) => {
+    await assertFails(setDoc(doc(mae(), `${DESPESAS}/x`), despesa('mae', mudancas)))
   })
 })

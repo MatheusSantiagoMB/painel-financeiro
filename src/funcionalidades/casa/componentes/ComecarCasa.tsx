@@ -15,11 +15,10 @@ export function ComecarCasa({ pessoas, usuario }: Props) {
   const email = usuario.email?.toLowerCase()
   return (
     <div>
-      <h1 className="text-3xl font-semibold tracking-tight">Casa</h1>
       {email ? (
         <EstadoVazio acao={<Button onClick={() => setAberta(true)}>Começar a área da casa</Button>}>
-          Divida a fatura do cartão com quem mora com você e guardem juntos para os consertos. Só
-          esta área é compartilhada: o seu painel continua só seu.
+          Quem mora com você lança as despesas da casa e diz quem paga cada uma. A sua parte entra
+          sozinha no seu painel, que continua só seu.
         </EstadoVazio>
       ) : (
         <p className="py-6 text-lg text-muted-foreground">

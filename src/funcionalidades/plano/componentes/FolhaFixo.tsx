@@ -3,7 +3,6 @@ import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { Campo } from '@/componentes/Campo'
-import { Escolha } from '@/componentes/Escolha'
 import { ErroAoSalvar } from '@/componentes/Estados'
 import { Folha } from '@/componentes/Folha'
 import { Button } from '@/componentes/ui/button'
@@ -22,6 +21,7 @@ interface Props {
   uid: string
   hoje: string
   fixo?: Fixo | undefined
+  tipoInicial?: Fixo['tipo']
   contas: { id: string; nome: string; arquivada: boolean }[]
   categorias: (CategoriaBasica & { arquivada: boolean })[]
   aoFechar: () => void
@@ -29,7 +29,15 @@ interface Props {
 
 const DIAS = Array.from({ length: 31 }, (_, i) => String(i + 1))
 
-export function FolhaFixo({ uid, hoje, fixo, contas, categorias, aoFechar }: Props) {
+export function FolhaFixo({
+  uid,
+  hoje,
+  fixo,
+  tipoInicial = 'saida',
+  contas,
+  categorias,
+  aoFechar,
+}: Props) {
   const [id] = useState(() => fixo?.id ?? novoId())
   const [erro, setErro] = useState<unknown>(null)
   const [confirmando, setConfirmando] = useState(false)
@@ -44,17 +52,18 @@ export function FolhaFixo({ uid, hoje, fixo, contas, categorias, aoFechar }: Pro
     handleSubmit,
     setError,
     setFocus,
-    setValue,
     formState: { errors, isSubmitting },
   } = useForm<FormularioFixo, unknown, DadosFixo>({
     resolver: zodResolver(formularioFixo),
     defaultValues: {
-      tipo: fixo?.tipo ?? 'saida',
-      descricao: fixo?.descricao ?? '',
+      tipo: fixo?.tipo ?? tipoInicial,
+      descricao: fixo?.descricao ?? (tipoInicial === 'entrada' ? 'Salário' : ''),
       valor: fixo ? centavosParaCampo(fixo.valorCentavos) : '',
       dia: String(fixo?.dia ?? Number(hoje.slice(8))),
       contaId: fixo?.contaId ?? contasDisponiveis[0]?.id ?? '',
-      categoriaId: fixo?.categoriaId ?? '',
+      categoriaId:
+        fixo?.categoriaId ??
+        (tipoInicial === 'entrada' && categorias.some((c) => c.id === 'salario') ? 'salario' : ''),
       comeca: 'este',
       vezes: fixo?.fim ? String(Math.max(0, mesesEntre(fixo.geradoAte, fixo.fim))) : '',
     },
@@ -70,7 +79,7 @@ export function FolhaFixo({ uid, hoje, fixo, contas, categorias, aoFechar }: Pro
     setErro(null)
     try {
       await salvar.mutateAsync({ id, dados, hoje, vistoAte: fixo?.geradoAte ?? null })
-      toast.success(dados.campos.tipo === 'saida' ? 'Gasto fixo salvo' : 'Entrada fixa salva')
+      toast.success(dados.campos.tipo === 'saida' ? 'Despesa fixa salva' : 'Entrada mensal salva')
       aoFechar()
     } catch (falha) {
       setErro(falha)
@@ -89,20 +98,20 @@ export function FolhaFixo({ uid, hoje, fixo, contas, categorias, aoFechar }: Pro
 
   return (
     <Folha
-      titulo={fixo ? 'Editar fixo' : 'Novo fixo'}
+      titulo={
+        tipo === 'entrada'
+          ? fixo
+            ? 'Editar entrada mensal'
+            : 'Salário ou outra entrada mensal'
+          : fixo
+            ? 'Editar despesa fixa'
+            : 'Nova despesa fixa'
+      }
       aoFechar={aoFechar}
       ocupada={ocupada}
-      aoAbrir={() => setFocus('descricao')}
+      aoAbrir={() => setFocus(tipoInicial === 'entrada' ? 'valor' : 'descricao')}
     >
       <form onSubmit={handleSubmit(aoEnviar)} noValidate className="flex flex-col gap-4">
-        <Escolha
-          legenda="Tipo"
-          opcoes={[
-            { valor: 'saida', nome: 'Gasto' },
-            { valor: 'entrada', nome: 'Entrada' },
-          ]}
-          registro={register('tipo', { onChange: () => setValue('categoriaId', '') })}
-        />
         <Campo rotulo="Nome" erro={errors.descricao?.message}>
           {(controle) => (
             <Input
@@ -126,7 +135,10 @@ export function FolhaFixo({ uid, hoje, fixo, contas, categorias, aoFechar }: Pro
               />
             )}
           </Campo>
-          <Campo rotulo="Todo dia" erro={errors.dia?.message}>
+          <Campo
+            rotulo={tipo === 'saida' ? 'Vence todo dia' : 'Cai todo dia'}
+            erro={errors.dia?.message}
+          >
             {(controle) => (
               <NativeSelect {...controle} {...register('dia')}>
                 {DIAS.map((dia) => (
@@ -204,7 +216,7 @@ export function FolhaFixo({ uid, hoje, fixo, contas, categorias, aoFechar }: Pro
         )}
         <ErroAoSalvar erro={erro} />
         <Button type="submit" size="lg" className="text-base" disabled={ocupada}>
-          {isSubmitting ? 'Salvando…' : 'Salvar fixo'}
+          {isSubmitting ? 'Salvando…' : 'Salvar'}
         </Button>
         {fixo && (
           <div className="flex flex-wrap gap-3">
@@ -215,18 +227,18 @@ export function FolhaFixo({ uid, hoje, fixo, contas, categorias, aoFechar }: Pro
               onClick={() =>
                 fazer(
                   pausar.mutateAsync({ id, ativa: !fixo.ativa, hoje }),
-                  fixo.ativa ? 'Fixo pausado' : 'Fixo reativado',
+                  fixo.ativa ? 'Desativada' : 'Ativada',
                 )
               }
             >
-              {fixo.ativa ? 'Pausar' : 'Reativar'}
+              {fixo.ativa ? 'Desativar' : 'Ativar'}
             </Button>
             <Button
               type="button"
               variant={confirmando ? 'destructive' : 'outline'}
               disabled={ocupada}
               onClick={() =>
-                confirmando ? fazer(excluir.mutateAsync(id), 'Fixo excluído') : setConfirmando(true)
+                confirmando ? fazer(excluir.mutateAsync(id), 'Excluída') : setConfirmando(true)
               }
             >
               {confirmando ? 'Confirmar exclusão' : 'Excluir'}

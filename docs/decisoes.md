@@ -2,6 +2,15 @@
 
 Formato: data, decisão, motivo. A mais nova em cima.
 
+## 2026-12-26 (reformulação)
+
+- **Cinco telas em vez de onze.** O dono achou o app confuso. O dia a dia ficou no menu; gráficos, patrimônio, teto e outras metas foram para Configurações, sem apagar nada.
+- **O Início conta o mês pelo vencimento da fatura,** e não pela data da compra. A pergunta é quanto do salário deste mês já tem dono.
+- **Despesa da casa sem fatura.** Coleção nova, em que qualquer pessoa da casa lança. As faturas divididas continuam para quem cuida delas.
+- **Todos da casa podem ler todas as despesas.** Cada um abre no que é seu; esconder o resto exigiria outra estrutura e tiraria a conferência entre as pessoas.
+- **A parte da casa entra sozinha, sem configurar nada.** O destino padrão pode ser trocado em Da casa > Pessoas.
+- **Depósito na reserva pergunta se sai do dinheiro do mês.** Registrar o que já estava guardado não pode reduzir o disponível.
+
 ## 2026-12-25 (fase 4B, Casa)
 
 - **Convite por e-mail, e não por UID.** Quem criou o painel convida pelo app, sem mudar as regras a cada pessoa. O e-mail fica no banco, fora do repositório, e precisa estar confirmado no login.

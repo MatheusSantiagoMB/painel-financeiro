@@ -57,8 +57,8 @@ const NOMES: [colecao: string, um: string, varios: string][] = [
   ['orcamentos', 'teto de gastos', 'tetos de gastos'],
   ['recorrencias', 'fixo de todo mês', 'fixos de todo mês'],
   ['metas', 'meta', 'metas'],
-  ['devedores', 'pessoa em Te deve', 'pessoas em Te deve'],
-  ['dividas', 'compra em Te deve', 'compras em Te deve'],
+  ['devedores', 'pessoa em A receber', 'pessoas em A receber'],
+  ['dividas', 'compra de outra pessoa', 'compras de outras pessoas'],
   ['recebimentos', 'pagamento recebido', 'pagamentos recebidos'],
   ['guardados', 'valor guardado', 'valores guardados'],
   ['fotosMensais', 'mês de patrimônio', 'meses de patrimônio'],
@@ -264,7 +264,7 @@ function Recomecar({ uid }: { uid: string }) {
         Recomeçar do zero
       </h2>
       <p className="text-muted-foreground">
-        Apaga contas, lançamentos, plano, metas e Te deve. A área Casa continua.
+        Apaga contas, lançamentos, plano, reserva, metas e valores a receber. A área Casa continua.
       </p>
       <Button variant="destructive" onClick={() => setAberta(true)}>
         Apagar meu painel

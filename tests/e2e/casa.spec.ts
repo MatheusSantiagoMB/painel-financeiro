@@ -1,5 +1,13 @@
 import { type Browser, expect, type Page, test } from '@playwright/test'
-import { criarPrimeiraConta, entrar, irPara, limparBanco, vigiarErros } from './apoio.ts'
+import { hoje } from '../../src/dominio/datas.ts'
+import {
+  criarPrimeiraConta,
+  entrar,
+  irPara,
+  limparBanco,
+  minhasDespesas,
+  vigiarErros,
+} from './apoio.ts'
 
 test.beforeEach(limparBanco)
 
@@ -19,7 +27,7 @@ async function entrarComo(browser: Browser, quem: 'mae' | 'irma'): Promise<Page>
   return page
 }
 
-const abrirCasa = (page: Page) => page.getByRole('link', { name: 'Casa', exact: true }).click()
+const abrirCasa = (page: Page) => irPara(page, 'Casa')
 
 async function comecarCasa(page: Page) {
   await abrirCasa(page)
@@ -73,13 +81,13 @@ test('a mãe divide a fatura e a parte de cada um chega ao painel certo', async 
   await entrar(page)
   await criarPrimeiraConta(page, 'Banco Azul', '1.000')
   await comecarCasa(page)
-  await page.getByRole('button', { name: 'Usar esta conta' }).click()
+  // Sem escolher nada, a parte dele já tem para onde ir.
+  await page.getByRole('link', { name: 'Convidar ou editar' }).click()
   await expect(page.getByText(/entra sozinha como gasto em Banco Azul/)).toBeVisible()
 
   // A mãe não precisa criar conta para usar a casa.
   const mae = await entrarComo(browser, 'mae')
   const errosDaMae = vigiarErros(mae)
-  await mae.getByRole('link', { name: 'Ir só para a área da casa' }).click()
   await mae.getByRole('link', { name: 'Nova fatura' }).click()
   await escolherArquivo(
     mae,
@@ -136,7 +144,6 @@ test('a mãe divide a fatura e a parte de cada um chega ao painel certo', async 
 
   // A irmã acompanha, mas não mexe.
   const irma = await entrarComo(browser, 'irma')
-  await irma.getByRole('link', { name: 'Ir só para a área da casa' }).click()
   await expect(irma.getByRole('link', { name: 'Nova fatura' })).toBeHidden()
   await irma.getByRole('link', { name: /^C6/ }).click()
   await irma.getByLabel('Mostrar compras de').selectOption({ label: 'Só de Irmã' })
@@ -146,7 +153,7 @@ test('a mãe divide a fatura e a parte de cada um chega ao painel certo', async 
 
   // Leo abre o app: a parte dele já está no painel, uma vez só.
   await page.reload()
-  await page.getByRole('link', { name: 'Lançamentos', exact: true }).click()
+  await irPara(page, 'Lançamentos')
   const minhaParte = page.getByRole('button', { name: /Minha parte: fatura C6/ })
   await expect(minhaParte).toContainText('−R$ 63,85')
   await minhaParte.click()
@@ -166,7 +173,7 @@ test('a mãe divide a fatura e a parte de cada um chega ao painel certo', async 
   await mae.getByRole('button', { name: 'Concluir fatura' }).click()
   await expect(partes(mae)).toContainText(/Tem R\$\s5,01 a receber de Mãe/)
   await page.reload()
-  await page.getByRole('link', { name: 'Lançamentos', exact: true }).click()
+  await irPara(page, 'Lançamentos')
   await expect(page.getByRole('button', { name: /Cartão da mãe/ })).toContainText('−R$ 58,84')
   await expect(page.getByRole('button', { name: /Minha parte/ })).toHaveCount(0)
 
@@ -212,7 +219,6 @@ test('Santander em PDF, sugestão da fatura anterior e arquivo repetido', async 
   await criarPrimeiraConta(page, 'Banco Azul', '')
   await comecarCasa(page)
   const mae = await entrarComo(browser, 'mae')
-  await mae.getByRole('link', { name: 'Ir só para a área da casa' }).click()
   await mae.getByRole('link', { name: 'Nova fatura' }).click()
 
   await escolherArquivo(mae, 'foto.pdf', 'application/pdf', Buffer.from('%PDF-1.4 quebrado'))
@@ -322,4 +328,104 @@ test('caixinha: guardar, retirar e excluir', async ({ page }) => {
   await page.getByRole('button', { name: 'Excluir Conserto da pia' }).click()
   await page.getByRole('button', { name: 'Excluir registro' }).click()
   await expect(page.getByRole('main').getByText('R$ 200,00', { exact: true })).toHaveCount(1)
+})
+
+test('despesa da casa: a mãe lança, entra no painel de quem paga, muda e some', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120_000)
+  const erros = vigiarErros(page)
+  await entrar(page)
+  await criarPrimeiraConta(page, 'Banco Azul', '1.000')
+  await comecarCasa(page)
+
+  // A mãe não tem conta e cai direto na casa.
+  const mae = await entrarComo(browser, 'mae')
+  const errosDaMae = vigiarErros(mae)
+  await mae.getByRole('button', { name: 'Lançar', exact: true }).click()
+  const folha = mae.getByRole('dialog')
+  await folha.getByLabel('O que é').fill('Internet')
+  await folha.getByLabel('Valor (R$)').fill('150')
+  await folha.getByRole('button', { name: 'Salvar despesa' }).click()
+  await expect(folha.getByRole('alert')).toContainText('Escolha quem paga')
+  await folha.getByRole('button', { name: 'Leo', exact: true }).click()
+  await folha.getByRole('button', { name: 'Salvar despesa' }).click()
+  await expect(folha).toBeHidden()
+  await mae.getByRole('button', { name: 'Nova despesa da casa' }).click()
+  await folha.getByLabel('O que é').fill('Mercado do mês')
+  await folha.getByLabel('Valor (R$)').fill('100')
+  await folha.getByLabel('Categoria').selectOption({ label: 'Mercado' })
+  await folha.getByRole('button', { name: 'Todos' }).click()
+  await expect(folha.getByText(/Mãe: R\$\s33,3/)).toBeVisible()
+  await folha.getByRole('button', { name: 'Salvar despesa' }).click()
+  await expect(folha).toBeHidden()
+  // Ela só vê o que é dela, e tudo com um toque.
+  await expect(mae.getByText('Mercado do mês')).toBeVisible()
+  await expect(mae.getByText('Internet', { exact: true })).toBeHidden()
+  await mae.getByText('Todas da casa').click()
+  await expect(mae.getByRole('button', { name: /^Internet/ })).toContainText('Leo')
+  expect(await mae.evaluate('document.documentElement.scrollWidth <= window.innerWidth')).toBe(true)
+
+  // Leo só abre o app.
+  await page.goto('/')
+  await page.reload()
+  const daCasa = minhasDespesas(page).getByRole('link', { name: /Da casa/ })
+  await expect(daCasa).toContainText(/R\$\s183,3[34]/)
+  await irPara(page, 'Lançamentos')
+  const internet = page.getByRole('button', { name: /^Internet/ })
+  await expect(internet).toHaveCount(1)
+  await expect(internet).toContainText('Casa')
+  await expect(internet).toContainText('−R$ 150,00')
+  await expect(page.getByRole('button', { name: /^Mercado do mês/ })).toContainText(
+    'Mercado, Banco',
+  )
+  await irPara(page, 'Casa')
+  await expect(page.getByText(/lançada por Mãe/)).toHaveCount(2)
+
+  // A irmã vê, mas não corrige o que não lançou.
+  const irma = await entrarComo(browser, 'irma')
+  await irma.getByText('Todas da casa').click()
+  await expect(irma.getByText('Internet', { exact: true })).toBeVisible()
+  await expect(irma.getByRole('button', { name: /^Internet/ })).toHaveCount(0)
+
+  // A mãe corrige uma e apaga a outra: o painel de Leo acompanha.
+  await mae.getByRole('button', { name: /^Internet/ }).click()
+  await folha.getByLabel('Valor (R$)').fill('120')
+  await folha.getByRole('button', { name: 'Salvar despesa' }).click()
+  await expect(folha).toBeHidden()
+  await mae.getByRole('button', { name: /^Mercado do mês/ }).click()
+  await folha.getByRole('button', { name: 'Excluir despesa' }).click()
+  await folha.getByRole('button', { name: 'Confirmar exclusão' }).click()
+  await expect(folha).toBeHidden()
+  await irPara(page, 'Lançamentos')
+  await page.reload()
+  await expect(internet).toContainText('−R$ 120,00')
+  await expect(page.getByRole('button', { name: /^Mercado do mês/ })).toHaveCount(0)
+
+  // Leo lança uma e desiste, sem reabrir o app: ela não pode ficar no painel dele.
+  const daqui = page.getByRole('dialog')
+  await irPara(page, 'Casa')
+  await page.getByRole('button', { name: 'Nova despesa da casa' }).click()
+  await daqui.getByLabel('O que é').fill('Gás')
+  await daqui.getByLabel('Valor (R$)').fill('90')
+  await daqui.getByRole('button', { name: 'Leo', exact: true }).click()
+  await daqui.getByLabel('Data').fill('2020-01-05')
+  await expect(daqui.getByRole('status')).toContainText('fica só aqui na casa')
+  await daqui.getByLabel('Data').fill(hoje(new Date()))
+  await expect(daqui.getByRole('status')).toHaveCount(0)
+  await daqui.getByRole('button', { name: 'Salvar despesa' }).click()
+  await expect(daqui).toBeHidden()
+  await irPara(page, 'Lançamentos')
+  await expect(page.getByRole('button', { name: /^Gás/ })).toBeVisible()
+  await irPara(page, 'Casa')
+  await page.getByRole('button', { name: /^Gás/ }).click()
+  await daqui.getByRole('button', { name: 'Excluir despesa' }).click()
+  await daqui.getByRole('button', { name: 'Confirmar exclusão' }).click()
+  await expect(daqui).toBeHidden()
+  await irPara(page, 'Lançamentos')
+  await expect(internet).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Gás/ })).toHaveCount(0)
+  expect(erros).toEqual([])
+  expect(errosDaMae).toEqual([])
 })

@@ -217,8 +217,9 @@ export function useMetas(uid: string) {
   })
 }
 
-export function useMovimentos(uid: string, metaId: string) {
+export function useMovimentos(uid: string, metaId: string | undefined) {
   return useQuery({
+    enabled: metaId !== undefined,
     queryKey: ['metas', uid, metaId, 'movimentos'],
     queryFn: async (): Promise<{ guardadoCentavos: number; movimentos: MovimentoDaMeta[] }> => {
       const resposta = await getDocs(
@@ -274,14 +275,14 @@ interface Movimentar {
 
 export function useMovimentar(uid: string) {
   return useMutation({
-    mutationFn: ({ metaId, id, retirar, dados: { valor, data } }: Movimentar) =>
+    mutationFn: ({ metaId, id, retirar, dados: { valor, data, doSalario } }: Movimentar) =>
       gravar(async (t) => {
         await exigir(t, uid, 'metas', metaId, esquemaMeta)
         await criar(t, uid, [
           {
             nome: `metas/${metaId}/movimentos`,
             id,
-            campos: { valorCentavos: retirar ? -valor : valor, data },
+            campos: { valorCentavos: retirar ? -valor : valor, data, doSalario },
           },
         ])
       }),

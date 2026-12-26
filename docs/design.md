@@ -11,7 +11,7 @@ Objetivo: abrir o app e entender o mês em cinco segundos. Sóbrio, claro e ráp
 
 ## Identidade
 
-A ideia vem do extrato conferido à mão: tinta petróleo no papel e **marca-texto amarelo** no que importa. O amarelo aparece só na ação principal e no traço do teto e das metas; o resto da tela fica quieto.
+Tinta petróleo sobre papel claro e amarelo no que importa. O amarelo aparece só na ação principal e nas barras de andamento; o resto da tela fica quieto. O único bloco escuro é o do topo do Início, com o disponível para gastar.
 
 | Token              | Claro     | Escuro    | Uso                                                          |
 | ------------------ | --------- | --------- | ------------------------------------------------------------ |
@@ -24,11 +24,16 @@ A ideia vem do extrato conferido à mão: tinta petróleo no papel e **marca-tex
 | `entrada`          | `#0a7046` | `#62d6a0` | dinheiro que entra                                           |
 | `saida`            | `#b3261e` | `#ff9d92` | dinheiro que sai                                             |
 | `destructive`      | `#9a3c00` | `#ffb184` | erro e exclusão (laranja, porque vermelho é só dinheiro)     |
+| `destaque`         | `#12323d` | `#17343e` | bloco do disponível, no Início                               |
+| `terceiro`         | `#6a3fa6` | `#cdb4f5` | o que é de outra pessoa, sempre com o nome dela              |
+| `casa`             | `#1f5c9e` | `#93c4f5` | selo "Casa"                                                  |
+| `ok-fundo`         | `#dff3e9` | `#16382c` | fundo do selo "Recebido"                                     |
 
 - Todo texto passa de 5:1 de contraste sobre `background`, `card` e `muted`. O amarelo nunca é cor de texto.
 - Fonte única: Onest, servida pelo próprio site. Os números têm largura igual com `tabular-nums`.
 - Leveza: sem contorno em botão e lista; superfície branca só onde agrupa. Botões em pílula, raio base de 14 px.
-- **Assinatura:** o andamento é um traço de marca-texto (`Barra`), com um risco no dia de hoje. Traço além do risco é gasto mais rápido que os dias.
+- **Selo** (`Selo`): marca o que é da casa, de outra pessoa, pendente, recebido ou atrasado. Sempre com texto.
+- **Barra** (`Barra`): andamento da reserva, das metas, do teto e do comprometido.
 
 Evite a cara padrão de modelo pronto: degradê roxo, cartões idênticos em grade, emoji como ícone.
 
@@ -44,16 +49,20 @@ Evite a cara padrão de modelo pronto: degradê roxo, cartões idênticos em gra
 
 ## Navegação
 
-- Computador: barra lateral. Celular: barra flutuante com Início, Lançamentos, Plano, Casa e o botão **+** no centro. O resto se abre pelo Início.
-- Telas: Início, Lançamentos, Plano (teto, fixos e metas), Te deve, Cartões, Gráficos, Patrimônio, Contas, Categorias, Seus dados, Configurações. Uma tela só aparece no menu quando existe.
+- Cinco telas: **Início, Despesas, Cartões, A receber e Reserva**. Barra lateral no computador; barra inferior no celular, com o botão "Lançar" acima dela.
+- Despesas tem três abas: Pessoais, Da casa e Fixas.
+- O resto fica em Configurações, aberta pela engrenagem do Início: contas, categorias, trazer do banco, seus dados, gráficos, patrimônio, teto e outras metas. Tela nova só entra no menu se for de uso diário.
+- Quem é da casa e não tem conta cadastrada vê só Despesas da casa.
 
 ## Início, de cima para baixo
 
-1. Mês e quanto resta do teto
+1. Mês, salário, disponível para gastar e quanto já está comprometido
 2. Avisos (até três)
-3. A pagar: cada fatura, os gastos fixos e o total
-4. Resumo, com um toque para cada tela: gastos, saldo, quem te deve, metas, patrimônio e gráficos
-5. Próximos 7 dias
+3. Faturas: total de cada cartão, a minha parte e a de outras pessoas
+4. Minhas despesas: total, fixas, variáveis e da casa
+5. A receber e reserva de emergência
+
+Cada bloco leva à sua tela. Sem gráficos.
 
 ## Gráficos
 

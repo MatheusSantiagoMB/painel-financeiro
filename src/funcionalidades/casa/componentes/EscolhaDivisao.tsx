@@ -45,7 +45,7 @@ function Opcao(props: { marcada: boolean; aoTocar: () => void; children: string 
       aria-pressed={props.marcada}
       onClick={props.aoTocar}
       className={cn(
-        'min-h-11 max-w-40 truncate rounded-lg border px-4 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring',
+        'min-h-11 max-w-40 truncate rounded-full border px-4 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring',
         props.marcada
           ? 'border-foreground bg-foreground font-semibold text-background'
           : 'border-input bg-card hover:bg-muted',

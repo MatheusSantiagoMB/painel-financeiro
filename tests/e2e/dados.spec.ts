@@ -1,5 +1,13 @@
 import { expect, type Page, test } from '@playwright/test'
-import { criarPrimeiraConta, entrar, irPara, limparBanco, vigiarErros } from './apoio.ts'
+import {
+  conferirSaldo,
+  criarPrimeiraConta,
+  entrar,
+  irPara,
+  limparBanco,
+  minhasDespesas,
+  vigiarErros,
+} from './apoio.ts'
 
 test.beforeEach(limparBanco)
 
@@ -39,7 +47,7 @@ const DOCUMENTOS = [
     campos: { nome: 'Lazer', tipo: 'saida', icone: 'lazer', cor: 'roxo', arquivada: false },
   },
   { colecao: 'lancamentos', id: 'l1', campos: lancamento },
-  { colecao: 'metas', id: 'm1', campos: { nome: 'Viagem', alvoCentavos: 100000, prazo: null } },
+  { colecao: 'metas', id: 'm1', campos: { nome: 'Reserva', alvoCentavos: 100000, prazo: null } },
   {
     colecao: 'movimentos',
     id: 'v1',
@@ -88,11 +96,12 @@ test('trazer dados na primeira vez: confere, entra tudo, e repetir não duplica'
   )
   await page.getByRole('button', { name: 'Trazer para o app' }).click()
 
-  const resumo = page.getByRole('navigation', { name: 'Resumo' })
-  await expect(resumo.getByRole('link', { name: /^Gastos de/ })).toContainText('R$ 40,00')
-  await expect(resumo.getByRole('link', { name: /Saldo das contas/ })).toContainText('R$ 60,00')
-  await expect(resumo.getByRole('link', { name: /Leo te deve/ })).toContainText('R$ 70,00')
-  await expect(resumo.getByRole('link', { name: /Viagem/ })).toContainText('R$ 250,00')
+  await expect(minhasDespesas(page)).toContainText('R$ 40,00')
+  const inicio = page.getByRole('main')
+  await expect(inicio.getByRole('link', { name: /A receber até/ })).toContainText('R$ 70,00')
+  const reserva = inicio.getByRole('link', { name: /Reserva de emergência/ })
+  await expect(reserva).toContainText(/R\$\s250,00.*25% da meta/)
+  await conferirSaldo(page, 'Banco Azul', 'R$ 60,00')
 
   await irPara(page, 'Configurações')
   await page.getByRole('link', { name: 'Seus dados' }).click()
@@ -110,6 +119,6 @@ test('quem já tem a conta com o mesmo nome continua com ela', async ({ page }) 
   await escolher(page, DOCUMENTOS)
   await expect(page.getByText('2 registros já estão no app')).toBeVisible()
   await page.getByRole('button', { name: 'Trazer para o app' }).click()
-  const resumo = page.getByRole('navigation', { name: 'Resumo' })
-  await expect(resumo.getByRole('link', { name: /Saldo das contas/ })).toContainText('R$ 460,00')
+  await expect(minhasDespesas(page)).toContainText('R$ 40,00')
+  await conferirSaldo(page, 'banco azul', 'R$ 460,00')
 })

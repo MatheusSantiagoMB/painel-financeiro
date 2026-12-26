@@ -8,7 +8,7 @@ import { ErroAoSalvar, EstadoErro } from '@/componentes/Estados'
 import { Button } from '@/componentes/ui/button'
 import { NativeSelect, NativeSelectOption } from '@/componentes/ui/native-select'
 import { useSalvarDestino } from '../api'
-import { type DadosDestino, type Destino, formularioDestino } from '../esquema'
+import { type DadosDestino, formularioDestino } from '../esquema'
 
 interface Opcao {
   id: string
@@ -17,7 +17,7 @@ interface Opcao {
 
 interface Props {
   uid: string
-  destino: Destino | null
+  destino: DadosDestino | null
   contas: Opcao[]
   categorias: Opcao[]
   /** Falha ao levar uma parte já concluída para o painel. */
@@ -40,10 +40,10 @@ export function DestinoNoPainel(props: Props) {
       {destino && !mudando ? (
         <>
           <p className="max-w-prose text-muted-foreground">
-            Quando a fatura é concluída, sua parte entra sozinha como gasto em{' '}
+            Sua parte das despesas e das faturas da casa entra sozinha como gasto em{' '}
             {nomeDaConta ?? 'uma conta arquivada'}, categoria{' '}
-            {nome(categorias, destino.categoriaId) ?? 'arquivada'}, na data do vencimento. Ao pagar
-            sua parte, não lance de novo.
+            {nome(categorias, destino.categoriaId) ?? 'arquivada'} quando a despesa não tem uma sua.
+            Ao pagar sua parte, não lance de novo.
           </p>
           <Button variant="outline" onClick={() => setMudando(true)}>
             Mudar conta ou categoria
@@ -112,8 +112,8 @@ function Formulario(props: Omit<Props, 'falha' | 'aoTentar'> & { aoSalvar: () =>
       className="flex w-full max-w-lg flex-col gap-4"
     >
       <p className="text-muted-foreground">
-        Escolha uma vez por onde sai a sua parte das faturas. Ela entra sozinha como gasto no seu
-        painel, que só você vê.
+        Escolha por onde sai a sua parte. Ela entra sozinha como gasto no seu painel, que só você
+        vê.
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
         <Campo rotulo="Conta" erro={errors.contaId?.message}>

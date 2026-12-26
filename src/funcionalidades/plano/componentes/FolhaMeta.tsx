@@ -17,12 +17,14 @@ import { type DadosMeta, formularioMeta, type Meta } from '../esquema'
 interface Props {
   uid: string
   mes: string
-  atual?: Meta
+  atual?: Meta | undefined
+  /** A reserva de emergência é uma só e já tem nome. */
+  reserva?: boolean
   aoFechar: () => void
 }
 
-export function FolhaMeta({ uid, mes, atual, aoFechar }: Props) {
-  const [id] = useState(() => atual?.id ?? novoId())
+export function FolhaMeta({ uid, mes, atual, reserva = false, aoFechar }: Props) {
+  const [id] = useState(() => atual?.id ?? (reserva ? 'reserva' : novoId()))
   const [erro, setErro] = useState<unknown>(null)
   const [confirmando, setConfirmando] = useState(false)
   const salvar = useSalvarMeta(uid)
@@ -35,7 +37,7 @@ export function FolhaMeta({ uid, mes, atual, aoFechar }: Props) {
   } = useForm<z.input<typeof formularioMeta>, unknown, DadosMeta>({
     resolver: zodResolver(formularioMeta),
     defaultValues: {
-      nome: atual?.nome ?? '',
+      nome: atual?.nome ?? (reserva ? 'Reserva de emergência' : ''),
       alvo: atual ? centavosParaCampo(atual.alvoCentavos) : '',
       prazo: atual?.prazo ?? '',
     },
@@ -66,22 +68,24 @@ export function FolhaMeta({ uid, mes, atual, aoFechar }: Props) {
 
   return (
     <Folha
-      titulo={atual ? 'Editar meta' : 'Nova meta'}
+      titulo={reserva ? 'Meta da reserva' : atual ? 'Editar meta' : 'Nova meta'}
       aoFechar={aoFechar}
       ocupada={ocupada}
-      aoAbrir={() => setFocus('nome')}
+      aoAbrir={() => setFocus(reserva ? 'alvo' : 'nome')}
     >
       <form onSubmit={handleSubmit(aoEnviar)} noValidate className="flex flex-col gap-4">
-        <Campo rotulo="Nome" erro={errors.nome?.message}>
-          {(controle) => (
-            <Input
-              {...controle}
-              {...register('nome')}
-              placeholder="Ex.: reserva de emergência"
-              autoComplete="off"
-            />
-          )}
-        </Campo>
+        {!reserva && (
+          <Campo rotulo="Nome" erro={errors.nome?.message}>
+            {(controle) => (
+              <Input
+                {...controle}
+                {...register('nome')}
+                placeholder="Ex.: viagem"
+                autoComplete="off"
+              />
+            )}
+          </Campo>
+        )}
         <Campo rotulo="Quanto quer juntar (R$)" erro={errors.alvo?.message}>
           {(controle) => (
             <Input
@@ -120,7 +124,9 @@ export function FolhaMeta({ uid, mes, atual, aoFechar }: Props) {
             disabled={ocupada}
             onClick={() => (confirmando ? aoExcluir() : setConfirmando(true))}
           >
-            {confirmando ? 'Confirmar: excluir a meta e o histórico' : 'Excluir meta'}
+            {confirmando
+              ? `Confirmar: excluir a ${reserva ? 'reserva' : 'meta'} e o histórico`
+              : `Excluir ${reserva ? 'reserva' : 'meta'}`}
           </Button>
         )}
       </form>

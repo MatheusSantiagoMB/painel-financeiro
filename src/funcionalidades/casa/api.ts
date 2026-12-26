@@ -9,11 +9,15 @@ import {
   orderBy,
   query,
   sum,
+  where,
 } from 'firebase/firestore/lite'
 import {
   calcularPartes,
+  despesaDoLancamento,
+  idDaDespesaNoPainel,
   idDoLancamentoDaCasa,
   lancamentoDaCasa,
+  partesDaDespesa,
   semDivisao,
   sugerirDivisoes,
 } from '@/dominio/casa'
@@ -23,12 +27,15 @@ import { apagar, CASA, colecao, criar, editar, gravar, novoId } from '@/lib/fire
 import { idsDosItens } from './arquivo'
 import {
   type CamposDoItem,
+  type DadosDespesa,
   type DadosDestino,
   type DadosFatura,
   type DadosItem,
   type DadosMovimento,
   type DadosPessoa,
+  type Despesa,
   type Destino,
+  esquemaDespesa,
   esquemaDestino,
   esquemaFatura,
   esquemaItem,
@@ -38,6 +45,7 @@ import {
   esquemaPessoa,
   type Fatura,
   type Item,
+  type Lancado,
   type Movimento,
   nomeDoCartao,
   type Pessoa,
@@ -411,6 +419,65 @@ export function useExcluirFatura(faturaId: string) {
   })
 }
 
+// ---------- Despesas ----------
+
+/** As de um mês, para a tela, ou todas desde um mês, para levar ao painel. */
+function useDespesas(chave: string, de: string, ate: string, ligada: boolean) {
+  return useQuery({
+    queryKey: ['casa', 'despesas', chave],
+    enabled: ligada,
+    queryFn: async (): Promise<Despesa[]> => {
+      const resposta = await getDocs(
+        query(
+          colecao(CASA, 'despesas', esquemaDespesa),
+          where('data', '>=', `${de}-01`),
+          where('data', '<=', `${ate}-31`),
+          orderBy('data', 'desc'),
+        ),
+      )
+      return resposta.docs
+        .map((d) => d.data())
+        .sort((a, b) => b.data.localeCompare(a.data) || b.criadoEm - a.criadoEm)
+    },
+  })
+}
+
+export const useDespesasDoMes = (mes: string) => useDespesas(mes, mes, mes, true)
+
+export function useDespesasRecentes(hoje: string, ligada: boolean) {
+  const desde = inicioDaJanela(hoje)
+  return useDespesas(`desde-${desde}`, desde, '2099-12', ligada)
+}
+
+export function useSalvarDespesa() {
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: (alvo: {
+      id: string
+      /** Quem lança. Nulo na correção, que não muda o autor. */
+      lancadoPorId: string | null
+      dados: DadosDespesa
+      divisao: string[]
+    }) =>
+      gravar(async (t) => {
+        const { id, lancadoPorId, dados, divisao } = alvo
+        const campos = { ...dados, divisao }
+        if (lancadoPorId) {
+          await criar(t, CASA, [{ nome: 'despesas', id, campos: { ...campos, lancadoPorId } }])
+        } else editar(t, CASA, { nome: 'despesas', id, campos })
+      }),
+    onSettled: () => cliente.invalidateQueries({ queryKey: ['casa', 'despesas'] }),
+  })
+}
+
+export function useExcluirDespesa() {
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => gravar(async (t) => apagar(t, CASA, 'despesas', id)),
+    onSettled: () => cliente.invalidateQueries({ queryKey: ['casa', 'despesas'] }),
+  })
+}
+
 // ---------- Caixinha ----------
 
 export function useCaixinha(ligada = true) {
@@ -487,14 +554,31 @@ export function useSalvarDestino(uid: string) {
 }
 
 const MESES_PARA_TRAS = 2
+const inicioDaJanela = (hoje: string) => somarMesesAoMes(mesDaData(hoje), -MESES_PARA_TRAS)
 
-/** Faturas mais antigas não mexem mais no painel de ninguém. */
-export const aindaVaiAoPainel = (mes: string, hoje: string) =>
-  mes >= somarMesesAoMes(mesDaData(hoje), -MESES_PARA_TRAS)
+/** Contas mais antigas não mexem mais no painel de ninguém. */
+export const aindaVaiAoPainel = (mes: string, hoje: string) => mes >= inicioDaJanela(hoje)
+
+interface ParteNoPainel {
+  id: string
+  parte: number
+  descricao: string
+  data: string
+  /** A categoria da casa, usada se a pessoa também a tem. */
+  categoria: string | null
+}
+
+const daDespesa = (despesa: Despesa, pessoaId: string): ParteNoPainel => ({
+  id: idDaDespesaNoPainel(despesa.id),
+  parte: partesDaDespesa(despesa)[pessoaId] ?? 0,
+  descricao: despesa.nome,
+  data: despesa.data,
+  categoria: despesa.categoria,
+})
 
 /**
- * Sem servidor, é o app de cada pessoa que lança a parte dela, ao abrir. O id vem da fatura:
- * abrir de novo ou em outro aparelho não duplica, e uma correção da fatura muda só o valor e a
+ * Sem servidor, é o app de cada pessoa que lança a parte dela, ao abrir. O id vem da fatura ou da
+ * despesa: abrir de novo ou em outro aparelho não duplica, e uma correção muda só o valor e a
  * data, sem mexer na conta, na categoria e na descrição que a pessoa escolheu.
  */
 export function useLevarAoPainel(alvo: {
@@ -502,62 +586,51 @@ export function useLevarAoPainel(alvo: {
   hoje: string
   pessoaId: string | undefined
   faturas: Fatura[] | undefined
-  destino: Destino | null | undefined
+  despesas: Despesa[] | undefined
+  destino: DadosDestino | null | undefined
+  /** As categorias de gasto que a pessoa usa. */
+  categorias: string[]
 }) {
   const cliente = useQueryClient()
-  const { uid, pessoaId = '', destino } = alvo
-  const concluidas = (alvo.faturas ?? []).flatMap((f) =>
-    f.situacao === 'fechada' && f.partes && aindaVaiAoPainel(f.mes, alvo.hoje)
-      ? [
-          {
-            id: f.id,
-            cartao: f.cartao,
-            vencimento: f.vencimento,
-            parte: f.partes[pessoaId] ?? 0,
-            // Voltar a um valor antigo também é uma mudança a levar.
-            atualizadoEm: f.atualizadoEm,
-          },
-        ]
-      : [],
-  )
+  const { uid, hoje, pessoaId = '', faturas, despesas, destino, categorias } = alvo
+  const partes: ParteNoPainel[] = [
+    ...(faturas ?? []).flatMap((f) =>
+      f.situacao === 'fechada' && f.partes && aindaVaiAoPainel(f.mes, hoje)
+        ? [
+            {
+              id: idDoLancamentoDaCasa(f.id),
+              parte: f.partes[pessoaId] ?? 0,
+              descricao: `Minha parte: fatura ${nomeDoCartao(f.cartao)}`,
+              data: f.vencimento,
+              categoria: null,
+            },
+          ]
+        : [],
+    ),
+    ...(despesas ?? []).map((d) => daDespesa(d, pessoaId)),
+  ]
+  // Voltar a um valor antigo também é uma mudança a levar.
+  const versoes = [...(faturas ?? []), ...(despesas ?? [])].map((d) => d.atualizadoEm)
   return useQuery({
-    queryKey: ['casa', 'no-painel', uid, concluidas, destino?.contaId, destino?.categoriaId],
-    enabled: Boolean(pessoaId && destino && concluidas.length > 0),
+    queryKey: ['casa', 'no-painel', uid, partes, versoes, destino?.contaId, destino?.categoriaId],
+    enabled: Boolean(pessoaId && destino && faturas && despesas),
     staleTime: Number.POSITIVE_INFINITY,
+    // Lançar e apagar volta à mesma chave: guardar a resposta antiga deixaria a despesa no painel.
+    gcTime: 0,
     queryFn: async () => {
       if (!destino) return 0
-      const lancamentos = colecao(uid, 'lancamentos', esquemaLancado)
+      const noPainel = await getDocs(
+        query(colecao(uid, 'lancamentos', esquemaLancado), where('origem', '==', 'casa')),
+      )
+      const lancados = new Map(noPainel.docs.map((d) => [d.id, d.data()]))
       let mudou = 0
-      for (const fatura of concluidas) {
-        const id = idDoLancamentoDaCasa(fatura.id)
-        const dados = lancamentoDaCasa(
-          fatura.parte,
-          { nomeDoCartao: nomeDoCartao(fatura.cartao), vencimento: fatura.vencimento },
-          destino,
-        )
-        const campos = dados && montarLancamentos(id, dados)[0]?.campos
-        const atual = (await getDoc(doc(lancamentos, id))).data()
-        if (campos && !atual) {
-          await gravar((t) =>
-            criar(t, uid, [
-              {
-                nome: 'lancamentos',
-                id,
-                campos: { ...CAMPOS_DE_OUTRAS_FASES, origem: 'casa', ...campos },
-                seExistir: 'manter',
-              },
-            ]),
-          )
-        } else if (campos && atual) {
-          const { valorCentavos, data, mes, tipo } = campos
-          if (atual.valorCentavos === valorCentavos && atual.data === data) continue
-          await gravar(async (t) =>
-            editar(t, uid, { nome: 'lancamentos', id, campos: { valorCentavos, data, mes, tipo } }),
-          )
-        } else if (atual) {
-          await gravar(async (t) => apagar(t, uid, 'lancamentos', id))
-        } else continue
-        mudou++
+      for (const parte of [...partes, ...(await semDespesa(lancados, partes, pessoaId, hoje))]) {
+        const categoriaId =
+          parte.categoria && categorias.includes(parte.categoria)
+            ? parte.categoria
+            : destino.categoriaId
+        if (await levarParte(uid, parte, { ...destino, categoriaId }, lancados.get(parte.id)))
+          mudou++
       }
       if (mudou > 0) {
         cliente.invalidateQueries({ queryKey: ['lancamentos', uid] })
@@ -566,4 +639,64 @@ export function useLevarAoPainel(alvo: {
       return mudou
     },
   })
+}
+
+/**
+ * O que está no painel e não veio na lista: a despesa foi apagada, ou mudou para um mês antigo.
+ * Só sai do painel depois de confirmar que ela não existe mais.
+ */
+async function semDespesa(
+  lancados: ReadonlyMap<string, Lancado>,
+  partes: readonly ParteNoPainel[],
+  pessoaId: string,
+  hoje: string,
+): Promise<ParteNoPainel[]> {
+  const naLista = new Set(partes.map((p) => p.id))
+  const sobras: ParteNoPainel[] = []
+  for (const [id, { data }] of lancados) {
+    const despesaId = despesaDoLancamento(id)
+    if (!despesaId || naLista.has(id) || !aindaVaiAoPainel(mesDaData(data), hoje)) continue
+    const despesa = (await getDoc(doc(colecao(CASA, 'despesas', esquemaDespesa), despesaId))).data()
+    sobras.push(
+      despesa
+        ? daDespesa(despesa, pessoaId)
+        : { id, parte: 0, descricao: '', data, categoria: null },
+    )
+  }
+  return sobras
+}
+
+/** Cria, corrige ou tira o lançamento. Diz se mudou alguma coisa. */
+async function levarParte(
+  uid: string,
+  { id, parte, descricao, data }: ParteNoPainel,
+  destino: DadosDestino,
+  atual: Lancado | undefined,
+): Promise<boolean> {
+  const dados = lancamentoDaCasa(parte, { descricao, data }, destino)
+  const campos = dados && montarLancamentos(id, dados)[0]?.campos
+  if (!campos) {
+    if (!atual) return false
+    await gravar(async (t) => apagar(t, uid, 'lancamentos', id))
+    return true
+  }
+  if (!atual) {
+    await gravar((t) =>
+      criar(t, uid, [
+        {
+          nome: 'lancamentos',
+          id,
+          campos: { ...CAMPOS_DE_OUTRAS_FASES, origem: 'casa', ...campos },
+          seExistir: 'manter',
+        },
+      ]),
+    )
+    return true
+  }
+  const { valorCentavos, mes, tipo } = campos
+  if (atual.valorCentavos === valorCentavos && atual.data === data) return false
+  await gravar(async (t) =>
+    editar(t, uid, { nome: 'lancamentos', id, campos: { valorCentavos, data, mes, tipo } }),
+  )
+  return true
 }

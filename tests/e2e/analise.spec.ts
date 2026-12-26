@@ -1,6 +1,13 @@
 import { readFileSync } from 'node:fs'
 import { expect, type Page, test } from '@playwright/test'
-import { criarPrimeiraConta, entrar, irPara, limparBanco, vigiarErros } from './apoio.ts'
+import {
+  criarPrimeiraConta,
+  entrar,
+  irPara,
+  limparBanco,
+  minhasDespesas,
+  vigiarErros,
+} from './apoio.ts'
 
 test.beforeEach(limparBanco)
 
@@ -88,8 +95,8 @@ test('patrimônio, cópia completa, planilha, recomeçar e restaurar', async ({ 
     buffer: readFileSync(copia),
   })
   await page.getByRole('button', { name: 'Trazer para o app' }).click()
-  const resumo = page.getByRole('navigation', { name: 'Resumo' })
-  await expect(resumo.getByRole('link', { name: /Patrimônio/ })).toContainText('R$ 1.400,00')
-  await expect(resumo.getByRole('link', { name: /^Gastos de/ })).toContainText('R$ 100,00')
+  await expect(minhasDespesas(page)).toContainText('R$ 100,00')
+  await irPara(page, 'Patrimônio')
+  await expect(total).toContainText(/R\$\s1\.400,00/)
   expect(erros).toEqual([])
 })

@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getDocs, query, where } from 'firebase/firestore/lite'
+import type { comoLancamentos } from '@/dominio/devedores'
+import { CAMPOS_DE_OUTRAS_FASES } from '@/dominio/lancamentos'
 import { apagar, colecao, criar, editar, exigir, gravar } from '@/lib/firebase'
 import {
   type DadosDevedor,
@@ -102,6 +104,63 @@ function useAnotar<T extends DadosDivida | DadosRecebimento>(
 export const useSalvarDivida = (uid: string) => useAnotar<DadosDivida>(uid, 'dividas')
 export const useSalvarRecebimento = (uid: string) =>
   useAnotar<DadosRecebimento>(uid, 'recebimentos')
+
+/** A compra e a lista mudam juntas: ela sai de um lado e entra no outro na mesma gravação. */
+function useAtualizarOsDois(uid: string) {
+  const cliente = useQueryClient()
+  return () => {
+    for (const chave of ['devedores', 'lancamentos', 'saldos']) {
+      cliente.invalidateQueries({ queryKey: [chave, uid] })
+    }
+  }
+}
+
+export interface Passar {
+  /** Os gastos que deixam de ser meus. Vazio quando a compra é nova. */
+  lancamentos: string[]
+  dividas: { id: string; campos: Omit<DadosDivida, 'contaId'> & { contaId: string } }[]
+  pessoa: { id: string; nome: string; nova: boolean }
+}
+
+/** A compra é de outra pessoa: deixa de ser gasto e vira valor a receber. */
+export function usePassarCompra(uid: string) {
+  return useMutation({
+    mutationFn: ({ lancamentos, dividas, pessoa: { id: devedorId, nome, nova } }: Passar) =>
+      gravar(async (t) => {
+        if (!nova) await exigir(t, uid, 'devedores', devedorId, esquemaDevedor)
+        await criar(t, uid, [
+          ...(nova ? [{ nome: 'devedores' as const, id: devedorId, campos: { nome } }] : []),
+          ...dividas.map(({ id, campos }) => ({
+            nome: 'dividas' as const,
+            id,
+            campos: { ...campos, devedorId },
+          })),
+        ])
+        for (const id of lancamentos) apagar(t, uid, 'lancamentos', id)
+      }),
+    onSettled: useAtualizarOsDois(uid),
+  })
+}
+
+/** A compra era minha: deixa de ser valor a receber e vira gasto. */
+export function useAssumirCompra(uid: string) {
+  return useMutation({
+    mutationFn: (alvo: { divida: string; lancamentos: ReturnType<typeof comoLancamentos> }) =>
+      gravar(async (t) => {
+        await criar(
+          t,
+          uid,
+          alvo.lancamentos.map(({ id, campos }) => ({
+            nome: 'lancamentos' as const,
+            id,
+            campos: { ...CAMPOS_DE_OUTRAS_FASES, origem: 'manual', ...campos },
+          })),
+        )
+        apagar(t, uid, 'dividas', alvo.divida)
+      }),
+    onSettled: useAtualizarOsDois(uid),
+  })
+}
 
 export function useExcluirAnotacao(uid: string) {
   return useMutation({

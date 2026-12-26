@@ -1,5 +1,6 @@
-// Regras de docs/dominio.md, seção "Te deve".
-import { somarMesesAoMes } from './datas'
+// Regras de docs/dominio.md, seção "A receber".
+import { type DiasDoCartao, faturaDaCompra, fechamentoDaFatura } from './cartao'
+import { mesDaData, somarMesesAoMes } from './datas'
 import { somarCentavos } from './dinheiro'
 
 export interface DividaBasica {
@@ -79,3 +80,120 @@ export const parcelasNoMes = (dividas: readonly DividaBasica[], mes: string) =>
   somarCentavos(
     dividas.filter((d) => d.primeiroMes <= mes && mes <= ultimoMes(d)).map((d) => d.valorCentavos),
   )
+
+/** O que falta receber até um mês, com os atrasados e sem as parcelas que ainda vêm depois. */
+export const faltaAteOMes = (
+  dividas: readonly DividaBasica[],
+  recebidos: readonly { valorCentavos: number }[],
+  mes: string,
+) =>
+  somarCentavos(
+    mesesDevidos(dividas, recebidos)
+      .filter((m) => m.mes <= mes)
+      .map((m) => m.faltaCentavos),
+  )
+
+/** O que é meu e o que é de cada pessoa em uma fatura. A soma é o valor que o banco cobra. */
+export function separarFatura<T extends DividaBasica & { contaId: string | null }>(
+  minhasCentavos: number,
+  pessoas: readonly { id: string; nome: string; dividas: readonly T[] }[],
+  contaId: string,
+  mes: string,
+) {
+  const deOutros = pessoas
+    .map(({ id, nome, dividas }) => {
+      const compras = dividas.filter(
+        (d) => d.contaId === contaId && d.primeiroMes <= mes && mes <= ultimoMes(d),
+      )
+      return { id, nome, compras, centavos: parcelasNoMes(compras, mes) }
+    })
+    .filter((p) => p.centavos > 0)
+  return {
+    minhasCentavos,
+    deOutros,
+    totalCentavos: minhasCentavos + somarCentavos(deOutros.map((p) => p.centavos)),
+  }
+}
+
+export interface CompraNaFatura {
+  id: string
+  descricao: string
+  valorCentavos: number
+  faturaMes: string | null
+  parcelaNumero: number | null
+}
+
+/**
+ * Uma compra que era minha e é de outra pessoa. As parcelas de valor igual e seguidas viram uma
+ * anotação só; o centavo a mais da primeira fica em outra. O id começa com o da compra, para o
+ * arquivo do banco reconhecer que ela já entrou.
+ */
+export function comoDividas(compras: readonly CompraNaFatura[], contaId: string) {
+  const dividas: {
+    id: string
+    campos: DividaBasica & { contaId: string; descricao: string }
+  }[] = []
+  const ordenadas = [...compras].sort((a, b) =>
+    (a.faturaMes ?? '').localeCompare(b.faturaMes ?? ''),
+  )
+  for (const { id, descricao, valorCentavos, faturaMes } of ordenadas) {
+    if (!faturaMes || valorCentavos >= 0) {
+      throw new RangeError('Só um gasto que está em uma fatura pode ser de outra pessoa')
+    }
+    const anterior = dividas.at(-1)?.campos
+    if (
+      anterior &&
+      anterior.valorCentavos === -valorCentavos &&
+      anterior.descricao === descricao &&
+      somarMesesAoMes(ultimoMes(anterior), 1) === faturaMes
+    ) {
+      anterior.vezes++
+      continue
+    }
+    dividas.push({
+      id: `${id}_outra`,
+      campos: {
+        contaId,
+        descricao,
+        valorCentavos: -valorCentavos,
+        primeiroMes: faturaMes,
+        vezes: 1,
+      },
+    })
+  }
+  return dividas
+}
+
+/** O caminho de volta: a compra era minha. Sem a data certa, vale o primeiro dia da fatura. */
+export function comoLancamentos(
+  divida: DividaBasica & { id: string; descricao: string },
+  destino: { contaId: string; categoriaId: string; cartao: DiasDoCartao; hoje: string },
+) {
+  const { id, descricao, valorCentavos, primeiroMes, vezes } = divida
+  const { contaId, categoriaId, cartao, hoje } = destino
+  return Array.from({ length: vezes }, (_, i) => {
+    const faturaMes = somarMesesAoMes(primeiroMes, i)
+    const data =
+      faturaDaCompra(hoje, cartao) === faturaMes
+        ? hoje
+        : fechamentoDaFatura(somarMesesAoMes(faturaMes, -1), cartao)
+    return {
+      id: `${id}_${faturaMes}`,
+      campos: {
+        tipo: 'saida' as const,
+        valorCentavos: -valorCentavos,
+        data,
+        mes: mesDaData(data),
+        descricao,
+        contaId,
+        categoriaId,
+        transferenciaId: null,
+        ocultoNasAnalises: false,
+        faturaMes,
+        parcelamentoId: vezes > 1 ? id : null,
+        parcelaNumero: vezes > 1 ? i + 1 : null,
+        parcelaTotal: vezes > 1 ? vezes : null,
+      },
+    }
+  })
+}

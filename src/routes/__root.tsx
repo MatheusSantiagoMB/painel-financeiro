@@ -2,6 +2,7 @@ import {
   createRootRoute,
   type ErrorComponentProps,
   Link,
+  Navigate,
   Outlet,
   useLocation,
   useNavigate,
@@ -19,16 +20,11 @@ import { useUsuario } from '@/funcionalidades/acesso/contexto'
 import { useCategorias, useContas } from '@/funcionalidades/cadastros/api'
 import { PrimeiroAcesso } from '@/funcionalidades/cadastros/componentes/PrimeiroAcesso'
 import type { Conta } from '@/funcionalidades/cadastros/esquema'
-import {
-  acharEu,
-  useDestino,
-  useFaturas,
-  useLevarAoPainel,
-  usePessoas,
-} from '@/funcionalidades/casa/api'
 import { FolhaLancamento } from '@/funcionalidades/lancamentos/componentes/FolhaLancamento'
 import { useFixos, useLancarFixos } from '@/funcionalidades/plano/api'
 import { dataDeHoje } from '@/lib/agora'
+import { useDono } from './-dono'
+import { useParteDaCasa } from './-parteDaCasa'
 
 export const Route = createRootRoute({
   component: Raiz,
@@ -47,14 +43,18 @@ function Raiz() {
 
 /** Contas e categorias são poucas e todas as telas usam: carregam uma vez, antes de abrir. */
 function App() {
-  const { uid, email } = useUsuario()
+  const { uid } = useUsuario()
   const contas = useContas(uid)
   const categorias = useCategorias(uid)
   const [lancando, setLancando] = useState(false)
   const { pathname } = useLocation()
   const navegar = useNavigate()
-  const eu = acharEu(usePessoas().data, email)
-  useParteDaCasa(uid, eu?.pessoaId)
+  const dono = useDono(uid)
+  const { eu, falha } = useParteDaCasa()
+  useEffect(() => {
+    if (falha)
+      toast.error('Sua parte das despesas da casa não entrou no painel. Abra o app de novo.')
+  }, [falha])
   useFixosVencidos(uid, contas.data)
 
   if (!contas.data || !categorias.data) {
@@ -73,7 +73,9 @@ function App() {
     )
   }
   const semConta = contas.data.length === 0
-  // Quem só divide a fatura usa a casa sem precisar criar uma conta.
+  // Quem foi convidado usa a casa sem precisar criar uma conta, e cai direto nela.
+  const soCasa = semConta && eu !== undefined
+  if (soCasa && !eu.administra && pathname === '/') return <Navigate to="/casa" replace />
   if (
     semConta &&
     !['/casa', '/configuracoes', '/dados'].some((inicio) => pathname.startsWith(inicio))
@@ -88,7 +90,7 @@ function App() {
             </Button>
             {eu && (
               <Button asChild variant="outline" size="lg" className="text-base">
-                <Link to="/casa">Ir só para a área da casa</Link>
+                <Link to="/casa">Ir para as despesas da casa</Link>
               </Button>
             )}
           </>
@@ -98,7 +100,14 @@ function App() {
   }
 
   return (
-    <Casca aoLancar={() => (semConta ? navegar({ to: '/lancamentos' }) : setLancando(true))}>
+    <Casca
+      soCasa={soCasa}
+      aoLancar={() => {
+        if (soCasa || (eu && pathname === '/casa')) navegar({ to: '/casa', search: { nova: true } })
+        else if (semConta) navegar({ to: '/lancamentos' })
+        else setLancando(true)
+      }}
+    >
       <Outlet />
       {lancando && (
         <FolhaLancamento
@@ -106,28 +115,12 @@ function App() {
           hoje={dataDeHoje()}
           contas={contas.data}
           categorias={categorias.data}
+          dono={dono}
           aoFechar={() => setLancando(false)}
         />
       )}
     </Casca>
   )
-}
-
-/** Ao abrir o app, em qualquer tela, a parte da pessoa nas faturas concluídas entra no painel. */
-function useParteDaCasa(uid: string, pessoaId: string | undefined) {
-  const faturas = useFaturas(pessoaId !== undefined)
-  const destino = useDestino(uid)
-  const { isError } = useLevarAoPainel({
-    uid,
-    hoje: dataDeHoje(),
-    pessoaId,
-    faturas: faturas.data,
-    destino: destino.data,
-  })
-  useEffect(() => {
-    if (isError)
-      toast.error('Sua parte da fatura não entrou no painel. Abra Casa para tentar de novo.')
-  }, [isError])
 }
 
 /** Também ao abrir: salário e contas do mês que venceram desde a última visita. */

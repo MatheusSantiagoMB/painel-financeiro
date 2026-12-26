@@ -44,7 +44,7 @@ function Configuracoes() {
 
       <section aria-labelledby="titulo-contas" className="flex flex-col items-start gap-3">
         <h2 id="titulo-contas" className="text-lg font-semibold">
-          Contas
+          Contas e cartões
         </h2>
         <p className="text-muted-foreground">Onde está o seu dinheiro e quanto há em cada uma.</p>
         <Button asChild variant="outline">
@@ -75,6 +75,24 @@ function Configuracoes() {
           </Button>
           <Button asChild variant="outline">
             <Link to="/dados">Seus dados</Link>
+          </Button>
+        </div>
+      </section>
+
+      <section aria-labelledby="titulo-mais" className="flex flex-col items-start gap-3">
+        <h2 id="titulo-mais" className="text-lg font-semibold">
+          Análises
+        </h2>
+        <p className="text-muted-foreground">Para olhar com calma, fora do dia a dia.</p>
+        <div className="flex flex-wrap gap-3">
+          <Button asChild variant="outline">
+            <Link to="/graficos">Gráficos</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/patrimonio">Patrimônio</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/plano">Teto e outras metas</Link>
           </Button>
         </div>
       </section>

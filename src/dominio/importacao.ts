@@ -261,6 +261,7 @@ interface Conhecido {
   contaId: string
   origem: string
   tipo: string
+  faturaMes?: string | null
 }
 
 export interface DividaConhecida extends DividaBasica {
@@ -291,7 +292,7 @@ interface NoApp {
 /**
  * Diz se a linha já entrou por este arquivo ou parece um lançamento feito de outro jeito: mesmo
  * valor com até 3 dias de diferença, ou até 10 para um fixo, que o app lança no dia combinado. A
- * compra anotada à mão em Te deve não tem data: vale o valor, inteiro ou metade, nesta fatura.
+ * compra anotada à mão em A receber não tem data: vale o valor, inteiro ou metade, nesta fatura.
  */
 export function situacaoDaLinha(
   { id, linha, parteCentavos }: Pick<LinhaEscolhida, 'id' | 'linha'> & { parteCentavos?: number },
@@ -305,6 +306,9 @@ export function situacaoDaLinha(
   if (daMesmaCompra(dividas, id).some(cobre)) return 'existe'
   const ids = [daLinha, `${id}_origem`, `${id}_destino`]
   if ([...lancamentos, ...recebimentos].some((l) => ids.includes(l.id))) return 'existe'
+  // A compra que trocou de dono tem outro id, que começa igual, e continua na mesma fatura.
+  const trocou = lancamentos.some((l) => l.id.startsWith(`${id}_`) && l.faturaMes === faturaMes)
+  if (faturaMes && trocou) return 'existe'
 
   const perto = (data: string, dias: number) =>
     data <= somarDias(linha.data, dias) && linha.data <= somarDias(data, dias)

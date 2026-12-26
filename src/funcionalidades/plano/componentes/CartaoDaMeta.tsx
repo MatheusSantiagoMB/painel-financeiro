@@ -1,6 +1,7 @@
 import { Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { Barra } from '@/componentes/Barra'
 import { Dinheiro } from '@/componentes/Dinheiro'
 import { Desatualizado, EstadoCarregando, EstadoErro } from '@/componentes/Estados'
 import { Button } from '@/componentes/ui/button'
@@ -9,7 +10,6 @@ import { andamentoDaMeta } from '@/dominio/plano'
 import { mensagemDoErro } from '@/lib/erros'
 import { useExcluirMovimentoDaMeta, useMovimentos } from '../api'
 import type { Meta } from '../esquema'
-import { Barra } from './Barra'
 import { FolhaMeta } from './FolhaMeta'
 import { FolhaMovimentoDaMeta } from './FolhaMovimentoDaMeta'
 
@@ -17,9 +17,11 @@ interface Props {
   uid: string
   hoje: string
   meta: Meta
+  /** Na tela dela, a reserva ganha destaque. */
+  reserva?: boolean
 }
 
-export function CartaoDaMeta({ uid, hoje, meta }: Props) {
+export function CartaoDaMeta({ uid, hoje, meta, reserva = false }: Props) {
   const consulta = useMovimentos(uid, meta.id)
   const excluir = useExcluirMovimentoDaMeta(uid)
   const [folha, setFolha] = useState<'guardar' | 'retirar' | 'editar' | null>(null)
@@ -44,16 +46,25 @@ export function CartaoDaMeta({ uid, hoje, meta }: Props) {
   const andamento = andamentoDaMeta(meta, guardadoCentavos, mes)
 
   return (
-    <article aria-label={meta.nome} className="flex flex-col gap-3">
+    <article aria-label={meta.nome} className="flex flex-col gap-4 rounded-3xl bg-card p-5">
       <div className="flex items-start justify-between gap-4">
-        <h3 className="text-lg font-semibold break-words">{meta.nome}</h3>
-        <Button variant="outline" onClick={() => setFolha('editar')}>
-          Editar
+        <h2 className="text-lg font-semibold break-words">
+          {reserva ? 'Quanto você já tem' : meta.nome}
+        </h2>
+        <Button variant="ghost" className="-mr-3" onClick={() => setFolha('editar')}>
+          {reserva ? 'Mudar meta' : 'Editar'}
         </Button>
       </div>
       {consulta.isError && <Desatualizado aoTentar={() => consulta.refetch()} />}
       <p>
-        <Dinheiro centavos={guardadoCentavos} className="text-2xl font-semibold tracking-tight" />{' '}
+        <Dinheiro
+          centavos={guardadoCentavos}
+          className={
+            reserva
+              ? 'block text-4xl font-semibold tracking-tight'
+              : 'text-2xl font-semibold tracking-tight'
+          }
+        />{' '}
         <span className="text-muted-foreground">
           de <Dinheiro centavos={meta.alvoCentavos} /> ({andamento.percentual}%)
         </span>
@@ -76,7 +87,7 @@ export function CartaoDaMeta({ uid, hoje, meta }: Props) {
         )}
       </p>
       <div className="flex gap-3">
-        <Button onClick={() => setFolha('guardar')}>Guardar</Button>
+        <Button onClick={() => setFolha('guardar')}>Depositar</Button>
         <Button
           variant="outline"
           disabled={guardadoCentavos <= 0}
@@ -86,9 +97,9 @@ export function CartaoDaMeta({ uid, hoje, meta }: Props) {
         </Button>
       </div>
       {movimentos.length > 0 && (
-        <details>
-          <summary className="min-h-11 cursor-pointer py-2.5 underline">Ver histórico</summary>
-          <ul className="divide-y border-y">
+        <details open={reserva}>
+          <summary className="min-h-11 cursor-pointer py-2.5 font-semibold">Histórico</summary>
+          <ul>
             {movimentos.map((m) => (
               <li key={m.id} className="flex min-h-12 items-center gap-3">
                 <span className="flex-1">{formatarData(m.data)}</span>
@@ -117,7 +128,13 @@ export function CartaoDaMeta({ uid, hoje, meta }: Props) {
         </details>
       )}
       {folha === 'editar' && (
-        <FolhaMeta uid={uid} mes={mes} atual={meta} aoFechar={() => setFolha(null)} />
+        <FolhaMeta
+          uid={uid}
+          mes={mes}
+          atual={meta}
+          reserva={reserva}
+          aoFechar={() => setFolha(null)}
+        />
       )}
       {(folha === 'guardar' || folha === 'retirar') && (
         <FolhaMovimentoDaMeta
@@ -126,6 +143,7 @@ export function CartaoDaMeta({ uid, hoje, meta }: Props) {
           meta={meta}
           retirar={folha === 'retirar'}
           guardadoCentavos={guardadoCentavos}
+          reserva={reserva}
           aoFechar={() => setFolha(null)}
         />
       )}

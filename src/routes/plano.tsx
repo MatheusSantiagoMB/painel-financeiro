@@ -1,22 +1,19 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { type ReactNode, useState } from 'react'
 import { BotaoOlho } from '@/componentes/BotaoOlho'
-import { Dinheiro } from '@/componentes/Dinheiro'
 import { Desatualizado, EstadoCarregando, EstadoErro, EstadoVazio } from '@/componentes/Estados'
 import { Button } from '@/componentes/ui/button'
 import { mesDaData } from '@/dominio/datas'
-import { gastosVariaveis, resumoDosFixos } from '@/dominio/plano'
+import { gastosVariaveis } from '@/dominio/plano'
+import { acharReserva } from '@/dominio/resumoDoMes'
 import { useUsuario } from '@/funcionalidades/acesso/contexto'
-import { useCategorias, useContas } from '@/funcionalidades/cadastros/api'
+import { useCategorias } from '@/funcionalidades/cadastros/api'
 import { useLancamentosDoMes } from '@/funcionalidades/lancamentos/api'
-import { useFixos, useMetas, useTeto } from '@/funcionalidades/plano/api'
+import { useMetas, useTeto } from '@/funcionalidades/plano/api'
 import { CartaoDaMeta } from '@/funcionalidades/plano/componentes/CartaoDaMeta'
-import { FolhaFixo } from '@/funcionalidades/plano/componentes/FolhaFixo'
 import { FolhaMeta } from '@/funcionalidades/plano/componentes/FolhaMeta'
 import { FolhaTeto } from '@/funcionalidades/plano/componentes/FolhaTeto'
-import { ListaFixos } from '@/funcionalidades/plano/componentes/ListaFixos'
 import { Teto } from '@/funcionalidades/plano/componentes/Teto'
-import type { Fixo } from '@/funcionalidades/plano/esquema'
 import { dataDeHoje } from '@/lib/agora'
 
 export const Route = createFileRoute('/plano')({ component: Plano })
@@ -25,21 +22,20 @@ function Plano() {
   const { uid } = useUsuario()
   const hoje = dataDeHoje()
   const mes = mesDaData(hoje)
-  const contas = useContas(uid).data ?? []
   const categorias = useCategorias(uid).data ?? []
   const teto = useTeto(uid, mes)
   const lancamentos = useLancamentosDoMes(uid, mes)
-  const fixos = useFixos(uid)
   const metas = useMetas(uid)
-  const [folha, setFolha] = useState<'teto' | 'meta' | 'fixo' | Fixo | null>(null)
+  const [folha, setFolha] = useState<'teto' | 'meta' | null>(null)
   const fechar = () => setFolha(null)
+  // A reserva tem tela própria.
+  const outras = (metas.data ?? []).filter((m) => m !== acharReserva(metas.data ?? []))
   const erroDoTeto = teto.error ?? lancamentos.error
-  const resumo = resumoDosFixos(fixos.data ?? [], mes, teto.data?.limiteCentavos ?? 0)
 
   return (
     <div className="flex max-w-2xl flex-col gap-10">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-semibold tracking-tight">Plano</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Teto e outras metas</h1>
         <BotaoOlho />
       </div>
 
@@ -79,51 +75,10 @@ function Plano() {
       </Secao>
 
       <Secao
-        id="fixos"
-        titulo="Todo mês"
-        acao={
-          !!fixos.data?.length && (
-            <Button variant="outline" onClick={() => setFolha('fixo')}>
-              Adicionar
-            </Button>
-          )
-        }
-      >
-        {fixos.isError ? (
-          <EstadoErro erro={fixos.error} aoTentar={() => fixos.refetch()} />
-        ) : !fixos.data ? (
-          <EstadoCarregando oQue="os fixos" />
-        ) : fixos.data.length === 0 ? (
-          <EstadoVazio acao={<Button onClick={() => setFolha('fixo')}>Adicionar fixo</Button>}>
-            Cadastre o salário e as contas que se repetem. O app lança cada um no dia certo, quando
-            você abre.
-          </EstadoVazio>
-        ) : (
-          <>
-            <dl className="flex flex-wrap gap-x-8 gap-y-3">
-              <Total nome="Entra">{resumo.entradasCentavos}</Total>
-              <Total nome="Sai fixo">{resumo.gastosCentavos}</Total>
-              {resumo.entradasCentavos > 0 && teto.data && (
-                <Total nome="Sobra depois do teto">{resumo.sobraCentavos}</Total>
-              )}
-            </dl>
-            <ListaFixos
-              arquivadas={
-                new Set([...contas, ...categorias].filter((c) => c.arquivada).map((c) => c.id))
-              }
-              fixos={fixos.data}
-              hoje={hoje}
-              aoEscolher={setFolha}
-            />
-          </>
-        )}
-      </Secao>
-
-      <Secao
         id="metas"
         titulo="Metas"
         acao={
-          !!metas.data?.length && (
+          outras.length > 0 && (
             <Button variant="outline" onClick={() => setFolha('meta')}>
               Nova meta
             </Button>
@@ -139,13 +94,13 @@ function Plano() {
           ) : (
             <EstadoCarregando oQue="as metas" />
           )
-        ) : metas.data.length === 0 ? (
+        ) : outras.length === 0 ? (
           <EstadoVazio acao={<Button onClick={() => setFolha('meta')}>Criar meta</Button>}>
-            Junte para uma reserva, uma viagem ou uma compra e veja quanto guardar por mês.
+            Junte para uma viagem ou uma compra e veja quanto guardar por mês.
           </EstadoVazio>
         ) : (
           <div className="flex flex-col gap-8">
-            {metas.data.map((meta) => (
+            {outras.map((meta) => (
               <CartaoDaMeta key={meta.id} uid={uid} hoje={hoje} meta={meta} />
             ))}
           </div>
@@ -162,16 +117,6 @@ function Plano() {
         />
       )}
       {folha === 'meta' && <FolhaMeta uid={uid} mes={mes} aoFechar={fechar} />}
-      {folha !== null && folha !== 'teto' && folha !== 'meta' && (
-        <FolhaFixo
-          uid={uid}
-          hoje={hoje}
-          fixo={folha === 'fixo' ? undefined : folha}
-          contas={contas}
-          categorias={categorias}
-          aoFechar={fechar}
-        />
-      )}
     </div>
   )
 }
@@ -187,16 +132,5 @@ function Secao(props: { id: string; titulo: string; acao: ReactNode; children: R
       </div>
       {props.children}
     </section>
-  )
-}
-
-function Total({ nome, children }: { nome: string; children: number }) {
-  return (
-    <div>
-      <dt className="text-sm text-muted-foreground">{nome}</dt>
-      <dd className="text-lg font-semibold">
-        <Dinheiro centavos={children} />
-      </dd>
-    </div>
   )
 }

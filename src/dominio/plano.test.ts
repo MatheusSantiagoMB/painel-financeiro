@@ -205,6 +205,7 @@ describe('resumoDosFixos', () => {
     expect(resumoDosFixos(lista, '2026-12', 100000)).toEqual({
       entradasCentavos: 300000,
       gastosCentavos: 84050,
+      percentual: 28,
       sobraCentavos: 115950,
     })
     expect(resumoDosFixos(lista, '2027-01', 100000).gastosCentavos).toBe(80000)
