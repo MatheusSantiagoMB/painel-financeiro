@@ -7,6 +7,7 @@ import { Dinheiro } from '@/componentes/Dinheiro'
 import { EstadoCarregando, EstadoErro } from '@/componentes/Estados'
 import { ListaDeAvisos } from '@/componentes/ListaDeAvisos'
 import { Button } from '@/componentes/ui/button'
+import { type APagar, contasAPagar } from '@/dominio/aPagar'
 import { montarAvisos } from '@/dominio/avisos'
 import { formatarDia, formatarMes, mesDaData, nomeDoMes } from '@/dominio/datas'
 import { resumoDoDevedor } from '@/dominio/devedores'
@@ -20,7 +21,7 @@ import { useFixos, useMetas, useMovimentos, useTeto } from '@/funcionalidades/pl
 import { Teto } from '@/funcionalidades/plano/componentes/Teto'
 import type { Meta } from '@/funcionalidades/plano/esquema'
 import { dataDeHoje } from '@/lib/agora'
-import { useCartoes } from './-cartoes'
+import { type CartaoEmUso, useCartoes } from './-cartoes'
 import { usePatrimonio } from './-patrimonio'
 
 export const Route = createFileRoute('/')({ component: Inicio })
@@ -56,6 +57,15 @@ function Inicio() {
     devedores: pessoas,
     vencendo: proximosFixos(fixos.data ?? [], hoje, 3).map((p) => p.fixo),
   })
+  const aPagar =
+    cartoes.dados &&
+    fixos.data &&
+    contasAPagar(
+      cartoes.dados,
+      fixos.data,
+      contas.filter((c) => c.tipo === 'cartao').map((c) => c.id),
+      hoje,
+    )
   const totais = calcularTotais(
     separarPrevistos(lancamentos.data ?? [], hoje).realizados,
     categorias,
@@ -109,6 +119,10 @@ function Inicio() {
 
       <ListaDeAvisos avisos={avisos} />
 
+      {aPagar && (aPagar.cartoes.length > 0 || aPagar.totalCentavos > 0) && (
+        <ContasAPagar aPagar={aPagar} />
+      )}
+
       <nav aria-label="Resumo" className="flex flex-col rounded-3xl bg-card px-4 py-2">
         {lancamentos.data && (
           <Linha
@@ -129,20 +143,6 @@ function Inicio() {
             valor={<Dinheiro centavos={patrimonio?.contasCentavos ?? 0} />}
           />
         )}
-        {cartoes.dados?.map(({ conta, fatura }) => (
-          <Linha
-            key={conta.id}
-            para="/cartoes"
-            busca={{ cartao: conta.id }}
-            nome={`Fatura ${conta.nome}`}
-            detalhe={
-              fatura.situacao === 'vencida'
-                ? `venceu em ${formatarDia(fatura.vence)}`
-                : `${fatura.situacao === 'aberta' ? 'aberta, ' : ''}vence em ${formatarDia(fatura.vence)}`
-            }
-            valor={<Dinheiro centavos={fatura.faltaCentavos} />}
-          />
-        ))}
         {devedores.data && pessoas.length === 0 && (
           <Linha para="/te-deve" nome="Te deve" detalhe="Alguém usa seu cartão? Anote aqui" />
         )}
@@ -185,6 +185,45 @@ function Inicio() {
         </section>
       )}
     </div>
+  )
+}
+
+function ContasAPagar({ aPagar }: { aPagar: APagar<CartaoEmUso> }) {
+  const { mes, cartoes, fixosCentavos, totalCentavos } = aPagar
+  return (
+    <section aria-labelledby="a-pagar" className="flex flex-col gap-2">
+      <h2 id="a-pagar" className="text-lg font-semibold">
+        A pagar em {nomeDoMes(mes)}
+      </h2>
+      <div className="flex flex-col rounded-3xl bg-card px-4 py-2">
+        {cartoes.map(({ cartao: { conta, dividida }, fatura, faltaCentavos }) => (
+          <Linha
+            key={conta.id}
+            para="/cartoes"
+            busca={{ cartao: conta.id }}
+            nome={`Fatura ${conta.nome.replace(/^cartão /i, '')}`}
+            detalhe={
+              <>
+                {dividida && 'sua parte, '}
+                {fatura.situacao === 'aberta' && 'aberta, '}
+                {fatura.situacao === 'vencida' ? 'venceu' : 'vence'} em {formatarDia(fatura.vence)}
+              </>
+            }
+            valor={<Dinheiro centavos={faltaCentavos} />}
+          />
+        ))}
+        <Linha
+          para="/plano"
+          nome="Gastos fixos"
+          detalhe={cartoes.length > 0 && 'os que não vêm na fatura'}
+          valor={<Dinheiro centavos={fixosCentavos} />}
+        />
+        <p className="flex min-h-14 items-center justify-between gap-3 border-t pr-7 text-lg font-semibold">
+          Total
+          <Dinheiro centavos={totalCentavos} />
+        </p>
+      </div>
+    </section>
   )
 }
 

@@ -23,6 +23,10 @@ export interface CartaoEmUso {
   conta: Conta
   /** A fatura que pede atenção agora. */
   fatura: ResumoDaFatura
+  /** As últimas que fecharam e a aberta, da mais antiga à mais nova. */
+  faturas: ResumoDaFatura[]
+  /** Outra pessoa também tem compras nela. */
+  dividida: boolean
   limiteCentavos: number | null
   /** Tudo que falta pagar, com as parcelas futuras e as compras de quem usa o cartão. */
   usadoCentavos: number
@@ -70,6 +74,8 @@ export function useCartoes(uid: string, contas: Conta[], hoje: string) {
         return {
           conta,
           fatura,
+          faturas: resumos,
+          dividida: parcelasNoMes(doCartao, fatura.mes) > 0,
           limiteCentavos: conta.limiteCentavos,
           usadoCentavos: Math.max(0, somarCentavos(deOutros) - (saldos.data?.[conta.id] ?? 0)),
         }

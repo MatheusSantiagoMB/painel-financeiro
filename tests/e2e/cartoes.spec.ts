@@ -50,7 +50,9 @@ test('cartão: compra parcelada, fatura, pagamento e edição das parcelas', asy
   await expect(resumo.getByRole('link', { name: /Saldo das contas/ })).toContainText('R$ 1.000,00')
   await expect(resumo.getByRole('link', { name: /^Gastos de/ })).toContainText('R$ 33,34')
   await expect(resumo.getByRole('link', { name: /Patrimônio/ })).toContainText('R$ 966,66')
-  await resumo.getByRole('link', { name: /Fatura Roxo/ }).click()
+  const aPagar = page.getByRole('region', { name: `A pagar em ${nomeDoMes(proximo)}` })
+  await expect(aPagar).toContainText(/Total\s*R\$\s33,34/)
+  await page.getByRole('link', { name: /Fatura Roxo/ }).click()
 
   const fatura = page.getByRole('region', { name: /^Fatura de/ })
   await expect(page.getByText(formatarMes(proximo), { exact: true })).toBeVisible()
@@ -72,7 +74,7 @@ test('cartão: compra parcelada, fatura, pagamento e edição das parcelas', asy
   await expect(resumo.getByRole('link', { name: /Patrimônio/ })).toContainText('R$ 966,66')
 
   // Muda a segunda parcela e a seguinte; a primeira fica.
-  await resumo.getByRole('link', { name: /Fatura Roxo/ }).click()
+  await page.getByRole('link', { name: /Fatura Roxo/ }).click()
   await page.getByRole('button', { name: 'Próximo mês' }).click()
   await page.getByRole('button', { name: /Tênis/ }).click()
   await expect(folha(page)).toContainText('Parcela 2 de 3')
@@ -270,7 +272,7 @@ test('fatura dividida: o extrato registra só a parte do dono e o Pix de quem de
   const resumo = page.getByRole('navigation', { name: 'Resumo' })
   await expect(resumo.getByRole('link', { name: /Saldo das contas/ })).toContainText('R$ 960,00')
   await expect(resumo.getByRole('link', { name: /^Gastos de/ })).toContainText('Entrou R$ 0,00')
-  await expect(resumo.getByRole('link', { name: /Fatura Roxo/ })).toContainText('R$ 0,00')
+  await expect(page.getByRole('link', { name: /Fatura Roxo/ })).toContainText('R$ 0,00')
   await irPara(page, 'Te deve')
   await expect(page.getByRole('article', { name: 'Leo' })).not.toContainText('ao todo')
 

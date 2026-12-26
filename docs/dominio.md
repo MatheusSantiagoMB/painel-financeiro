@@ -64,6 +64,12 @@ Casos de teste:
 - Mudar os dias recalcula só faturas abertas e futuras, como a tela avisa, e nenhuma compra volta para uma que já fechou. A troca que daria outro mês a todas as faturas é recusada se o cartão já tem compras.
 - Início e avisos olham a aberta e as três que fecharam antes dela.
 
+## A pagar
+
+- No Início: o que falta de cada fatura, os gastos fixos e o total, no mês da próxima fatura a pagar.
+- Gasto fixo pago no cartão não soma à parte: já vem na fatura. Fixo que já foi lançado sai da soma.
+- Fatura dividida conta só a parte do dono. Fatura atrasada entra junto.
+
 ## Parcelas
 
 - De 2 a 48. Todas são criadas de uma vez, uma por mês, com a data da compra somada mês a mês.

@@ -51,8 +51,9 @@ Evite a cara padrão de modelo pronto: degradê roxo, cartões idênticos em gra
 
 1. Mês e quanto resta do teto
 2. Avisos (até três)
-3. Resumo, com um toque para cada tela: gastos, saldo, faturas, quem te deve, metas, patrimônio e gráficos
-4. Próximos 7 dias
+3. A pagar: cada fatura, os gastos fixos e o total
+4. Resumo, com um toque para cada tela: gastos, saldo, quem te deve, metas, patrimônio e gráficos
+5. Próximos 7 dias
 
 ## Gráficos
 
