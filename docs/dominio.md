@@ -88,8 +88,8 @@ O Início mostra o mês pelo que **sai do bolso**:
 
 - Ficam em Despesas > Fixas, abaixo das fixas: compras do dono em mais de uma vez no cartão e gastos fixos com último mês.
 - A parcela falta até o dia em que a fatura dela vence. Cada uma mostra quantas faltam e o mês da última.
-- **Parcelas por mês:** quanto vence em cada mês, até a última acabar, com as minhas e as de outras pessoas em colunas separadas. As duas nunca são somadas.
-- As parceladas de outra pessoa têm lista própria, com o nome dela. O que ela já pagou aparece em A receber, e não aqui. Fixo desativado ou terminado aparece no fim, fora da soma.
+- **Parcelas por mês:** quanto falta pagar em cada mês, até a última acabar.
+- Só o que é do dono. As parcelas de outra pessoa ficam em A receber, mês a mês. Fixo desativado ou terminado aparece no fim, fora da soma.
 
 ## Gastos e entradas fixos (recorrências)
 

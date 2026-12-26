@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   listarParceladas,
-  listarParceladasDeOutro,
   type ParcelaLancada,
   preverParcelas,
   restanteDasParceladas,
@@ -99,46 +98,17 @@ describe('listarParceladas', () => {
   })
 })
 
-const divida = {
-  id: 'sofa',
-  descricao: 'Sofá',
-  contaId: 'roxo',
-  valorCentavos: 20000,
-  primeiroMes: '2026-12',
-  vezes: 3,
-}
-
-describe('listarParceladasDeOutro', () => {
-  it('só as parceladas que ainda vão vencer', () => {
-    const aVista = { ...divida, id: 'vista', vezes: 1 }
-    const paga = { ...divida, id: 'paga', primeiroMes: '2026-10', vezes: 2 }
-    const lista = listarParceladasDeOutro([divida, aVista, paga], contas, hoje)
-    expect(lista.map((p) => p.id)).toEqual(['sofa'])
-    expect(meses(lista[0])).toEqual(['2027-01', '2027-02'])
-  })
-
-  it('a compra que mudou de dono volta a ser uma só, com o centavo a mais', () => {
-    const partes = [
-      { ...divida, id: 'b', valorCentavos: 3333, primeiroMes: '2027-02', vezes: 2 },
-      { ...divida, id: 'a', valorCentavos: 3334, primeiroMes: '2027-01', vezes: 1 },
-    ]
-    const lista = listarParceladasDeOutro(partes, contas, hoje)
-    expect(lista).toHaveLength(1)
-    expect(restanteDasParceladas(lista)).toBe(10000)
-  })
-})
-
 describe('preverParcelas', () => {
-  it('mês a mês até a última, com o meu separado do de outros', () => {
-    const minhas = listarParceladas(tenis, [{ ...fixo, ativa: false }], contas, hoje)
-    const dele = listarParceladasDeOutro([{ ...divida, vezes: 6 }], contas, hoje)
-    expect(preverParcelas(minhas, dele)).toEqual([
-      { mes: '2027-01', minhasCentavos: 3334, deOutrosCentavos: 20000 },
-      { mes: '2027-02', minhasCentavos: 3333, deOutrosCentavos: 20000 },
-      { mes: '2027-03', minhasCentavos: 3333, deOutrosCentavos: 20000 },
-      { mes: '2027-04', minhasCentavos: 0, deOutrosCentavos: 20000 },
-      { mes: '2027-05', minhasCentavos: 0, deOutrosCentavos: 20000 },
+  it('mês a mês até a última, também o mês sem nada no meio', () => {
+    const longa = parcela('2027-05', { parcelamentoId: 'mesa', valorCentavos: -20000 })
+    const parado = { ...fixo, ativa: false }
+    expect(preverParcelas(listarParceladas([...tenis, longa], [parado], contas, hoje))).toEqual([
+      { mes: '2027-01', centavos: 3334 },
+      { mes: '2027-02', centavos: 3333 },
+      { mes: '2027-03', centavos: 3333 },
+      { mes: '2027-04', centavos: 0 },
+      { mes: '2027-05', centavos: 20000 },
     ])
-    expect(preverParcelas([], [])).toEqual([])
+    expect(preverParcelas([])).toEqual([])
   })
 })

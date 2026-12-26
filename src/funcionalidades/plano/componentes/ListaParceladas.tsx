@@ -8,29 +8,25 @@ import type { Fixo } from '../esquema'
 
 interface Props {
   parceladas: Parcelada<Fixo>[]
-  /** De outra pessoa: a cor muda, para nunca parecer minha. */
-  deOutro?: boolean
   /** Nome do cartão ou conta de cada uma. */
   nomes: ReadonlyMap<string, string>
-  aoEscolher?: (fixo: Fixo) => void
+  aoEscolher: (fixo: Fixo) => void
 }
 
 const CLASSE =
   '-mx-2 flex min-h-14 w-[calc(100%+1rem)] items-center justify-between gap-4 rounded-2xl px-2 py-2 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring'
 
 /** A compra abre a fatura da próxima parcela; o gasto fixo com fim abre o próprio cadastro. */
-export function ListaParceladas({ parceladas, deOutro = false, nomes, aoEscolher }: Props) {
+export function ListaParceladas({ parceladas, nomes, aoEscolher }: Props) {
   return (
     <ul className="flex flex-col">
       {parceladas.map((parcelada) => {
         const { id, fixo, contaId, parcelas } = parcelada
-        const linha = (
-          <Linha parcelada={parcelada} deOutro={deOutro} onde={nomes.get(contaId ?? '')} />
-        )
+        const linha = <Linha parcelada={parcelada} onde={nomes.get(contaId ?? '')} />
         return (
           <li key={id}>
             {fixo ? (
-              <button type="button" onClick={() => aoEscolher?.(fixo)} className={CLASSE}>
+              <button type="button" onClick={() => aoEscolher(fixo)} className={CLASSE}>
                 {linha}
               </button>
             ) : (
@@ -51,11 +47,10 @@ export function ListaParceladas({ parceladas, deOutro = false, nomes, aoEscolher
 
 interface PropsDaLinha {
   parcelada: Parcelada<Fixo>
-  deOutro: boolean
   onde: string | undefined
 }
 
-function Linha({ parcelada, deOutro, onde }: PropsDaLinha) {
+function Linha({ parcelada, onde }: PropsDaLinha) {
   const { descricao, parcelas, total } = parcelada
   const faltam = parcelas.length
   const proxima = parcelas[0] ?? { centavos: parcelada.fixo?.valorCentavos ?? 0 }
@@ -78,10 +73,7 @@ function Linha({ parcelada, deOutro, onde }: PropsDaLinha) {
       </span>
       <Dinheiro
         centavos={proxima.centavos}
-        className={cn(
-          correndo ? 'font-semibold' : 'text-muted-foreground',
-          deOutro && 'text-terceiro',
-        )}
+        className={cn(correndo ? 'font-semibold' : 'text-muted-foreground')}
       />
     </>
   )

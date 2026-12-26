@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { cn } from 'cn'
 import { ChevronDown } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { z } from 'zod'
@@ -7,23 +6,16 @@ import { AbasDespesas } from '@/componentes/AbasDespesas'
 import { Dinheiro } from '@/componentes/Dinheiro'
 import { EstadoCarregando, EstadoErro, EstadoVazio } from '@/componentes/Estados'
 import { Button } from '@/componentes/ui/button'
-import { mesCurto, mesDaData } from '@/dominio/datas'
-import {
-  listarParceladas,
-  listarParceladasDeOutro,
-  preverParcelas,
-  restanteDasParceladas,
-} from '@/dominio/parceladas'
+import { formatarMes, mesDaData } from '@/dominio/datas'
+import { listarParceladas, preverParcelas, restanteDasParceladas } from '@/dominio/parceladas'
 import { resumoDosFixos } from '@/dominio/plano'
 import { useUsuario } from '@/funcionalidades/acesso/contexto'
 import { useCategorias, useContas } from '@/funcionalidades/cadastros/api'
-import { useDevedores } from '@/funcionalidades/devedores/api'
 import { useFaturasAPartirDe } from '@/funcionalidades/lancamentos/api'
 import { useFixos } from '@/funcionalidades/plano/api'
 import { FolhaFixo } from '@/funcionalidades/plano/componentes/FolhaFixo'
 import { ListaFixos } from '@/funcionalidades/plano/componentes/ListaFixos'
 import { ListaParceladas } from '@/funcionalidades/plano/componentes/ListaParceladas'
-import { PrevisaoDasParcelas } from '@/funcionalidades/plano/componentes/PrevisaoDasParcelas'
 import type { Fixo } from '@/funcionalidades/plano/esquema'
 import { dataDeHoje } from '@/lib/agora'
 
@@ -52,16 +44,7 @@ function Fixas() {
   const nomes = new Map([...contas, ...categorias].map((c) => [c.id, c.nome]))
   const faturas = useFaturasAPartirDe(uid, mesDaData(hoje))
   const parceladas = listarParceladas(faturas.data ?? [], todos, contas, hoje)
-  const devedores = useDevedores(uid)
-  const deOutros = (devedores.data ?? [])
-    .map((d) => ({ ...d, parceladas: listarParceladasDeOutro(d.dividas, contas, hoje) }))
-    .filter((d) => d.parceladas.length > 0)
-  const previsao = preverParcelas(
-    parceladas,
-    deOutros.flatMap((d) => d.parceladas),
-  )
-  const leituras = [faturas, devedores]
-  const falha = leituras.find((l) => l.isError && !l.data)
+  const previsao = preverParcelas(parceladas)
   const lista = (quais: Fixo[]) => (
     <ListaFixos
       arquivadas={new Set([...contas, ...categorias].filter((c) => c.arquivada).map((c) => c.id))}
@@ -100,26 +83,24 @@ function Fixas() {
               </EstadoVazio>
             </Secao>
           )}
-          {falha ? (
-            <EstadoErro
-              erro={falha.error}
-              aoTentar={() => {
-                for (const leitura of leituras) leitura.refetch()
-              }}
-            />
-          ) : !faturas.data || !devedores.data ? (
+          {faturas.isError && !faturas.data ? (
+            <EstadoErro erro={faturas.error} aoTentar={() => faturas.refetch()} />
+          ) : !faturas.data ? (
             <EstadoCarregando oQue="as parceladas" />
           ) : (
             <>
-              {previsao[0] && (
-                <Expansivel
-                  id="previsao"
-                  titulo="Parcelas por mês"
-                  centavos={previsao[0].minhasCentavos}
-                  apoio={`suas em ${mesCurto(previsao[0].mes)}`}
-                >
-                  <PrevisaoDasParcelas previsao={previsao} outros={nomeDosOutros(deOutros)} />
-                </Expansivel>
+              {previsao.length > 0 && (
+                <Secao id="previsao" titulo="Parcelas por mês" acao={null}>
+                  <ul>
+                    {previsao.map(({ mes, centavos }) => (
+                      <li key={mes} className="flex items-baseline gap-2 border-t py-2.5">
+                        <span className="flex-1 first-letter:uppercase">{formatarMes(mes)}</span>
+                        <span className="text-sm text-muted-foreground">falta</span>
+                        <Dinheiro centavos={centavos} className="font-semibold" />
+                      </li>
+                    ))}
+                  </ul>
+                </Secao>
               )}
               {parceladas.length > 0 ? (
                 <Expansivel
@@ -138,18 +119,6 @@ function Fixas() {
                   </p>
                 </Secao>
               )}
-              {deOutros.map((d) => (
-                <Expansivel
-                  key={d.id}
-                  id={`parceladas-${d.id}`}
-                  titulo={`Parceladas de ${d.nome}`}
-                  centavos={restanteDasParceladas(d.parceladas)}
-                  apoio="falta vir no cartão. Não conta nos seus gastos"
-                  deOutro
-                >
-                  <ListaParceladas parceladas={d.parceladas} nomes={nomes} deOutro />
-                </Expansivel>
-              ))}
             </>
           )}
           <Secao
@@ -188,21 +157,16 @@ function Fixas() {
   )
 }
 
-/** Com mais de uma pessoa, uma coluna só: no celular não cabem todas. */
-const nomeDosOutros = (deOutros: { nome: string }[]) =>
-  deOutros.length > 1 ? 'Outras pessoas' : (deOutros[0]?.nome ?? null)
-
 interface PropsExpansivel {
   id: string
   titulo: string
   centavos: number
   apoio: ReactNode
-  deOutro?: boolean
   children: ReactNode
 }
 
 /** Fechado, só o total. A lista abre com um toque. */
-function Expansivel({ id, titulo, centavos, apoio, deOutro, children }: PropsExpansivel) {
+function Expansivel({ id, titulo, centavos, apoio, children }: PropsExpansivel) {
   return (
     <section aria-labelledby={id} className="rounded-3xl bg-card">
       <details className="group">
@@ -211,13 +175,7 @@ function Expansivel({ id, titulo, centavos, apoio, deOutro, children }: PropsExp
             <h2 id={id} className="text-lg font-semibold">
               {titulo}
             </h2>
-            <Dinheiro
-              centavos={centavos}
-              className={cn(
-                'block text-3xl font-semibold tracking-tight',
-                deOutro && 'text-terceiro',
-              )}
-            />
+            <Dinheiro centavos={centavos} className="block text-3xl font-semibold tracking-tight" />
             {apoio && <span className="block text-muted-foreground">{apoio}</span>}
           </span>
           <ChevronDown

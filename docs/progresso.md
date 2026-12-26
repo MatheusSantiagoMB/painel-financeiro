@@ -27,7 +27,7 @@
 
 ## Mudanças depois da reformulação
 
-- 2026-12-26: Parceladas, em Despesas > Fixas e no Início, com quantas faltam e até quando. Previsão das parcelas por mês, com as de outra pessoa separadas. Blocos fechados, só com o total.
+- 2026-12-26: Parceladas, em Despesas > Fixas e no Início, com quantas faltam e até quando. Previsão por mês, só com as do dono; as de outra pessoa ficam em A receber. Listas fechadas, só com o total.
 
 ## Pendências e próximos passos
 

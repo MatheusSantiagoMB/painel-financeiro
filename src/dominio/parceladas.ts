@@ -1,7 +1,6 @@
 // Regras de docs/dominio.md, seção "Parceladas".
 import { type ContaComDias, diasDoCartao, faturaDaCompra, vencimentoDaFatura } from './cartao'
 import { dataNoMes, mesDaData, somarMesesAoMes } from './datas'
-import { type DividaBasica, ultimoMes } from './devedores'
 import { somarCentavos } from './dinheiro'
 import { mesesEntre } from './plano'
 import type { FixoDoResumo } from './resumoDoMes'
@@ -100,54 +99,6 @@ export function listarParceladas<F extends FixoDoResumo & { descricao: string }>
   return emOrdem(todas)
 }
 
-interface DividaParcelada extends DividaBasica {
-  id: string
-  descricao: string
-  contaId: string | null
-}
-
-/**
- * As parceladas de outra pessoa. Quando a compra foi minha antes, o centavo a mais da primeira
- * parcela ficou em outra anotação: as duas são a mesma compra.
- */
-export function listarParceladasDeOutro(
-  dividas: readonly DividaParcelada[],
-  contas: readonly ContaComDias[],
-  hoje: string,
-): Parcelada<never>[] {
-  const compras: DividaParcelada[][] = []
-  for (const d of [...dividas].sort((a, b) => a.primeiroMes.localeCompare(b.primeiroMes))) {
-    const mesma = compras.find((partes) => {
-      const antes = partes.at(-1)
-      return (
-        antes !== undefined &&
-        antes.descricao === d.descricao &&
-        antes.contaId === d.contaId &&
-        antes.valorCentavos - d.valorCentavos === 1 &&
-        somarMesesAoMes(ultimoMes(antes), 1) === d.primeiroMes
-      )
-    })
-    if (mesma) mesma.push(d)
-    else compras.push([d])
-  }
-  return emOrdem(
-    compras.flatMap((partes): Parcelada<never>[] => {
-      const [primeira] = partes
-      const todas = partes.flatMap((d) =>
-        Array.from({ length: d.vezes }, (_, i) => ({
-          mes: somarMesesAoMes(d.primeiroMes, i),
-          centavos: d.valorCentavos,
-        })),
-      )
-      if (!primeira || todas.length < 2) return []
-      const { id, descricao, contaId } = primeira
-      const parcelas = todas.filter((p) => aindaFalta(p.mes, contaId, contas, hoje))
-      if (parcelas.length === 0) return []
-      return [{ id, descricao, contaId, parcelas, total: null, fixo: null }]
-    }),
-  )
-}
-
 /** Ainda vai ser cobrada: não terminou, nem está desativada. */
 export const estaCorrendo = (p: Parcelada<{ ativa: boolean }>) =>
   p.parcelas.length > 0 && (p.fixo?.ativa ?? true)
@@ -158,25 +109,16 @@ const aCobrar = (parceladas: readonly Parcelada<{ ativa: boolean }>[]) =>
 export const restanteDasParceladas = (parceladas: readonly Parcelada<{ ativa: boolean }>[]) =>
   somarCentavos(aCobrar(parceladas).map((p) => p.centavos))
 
-export interface MesDaPrevisao {
-  mes: string
-  minhasCentavos: number
-  deOutrosCentavos: number
-}
-
-/** Quanto vem de parcela em cada mês, até a última acabar. O meu e o de outros nunca se somam. */
-export function preverParcelas(
-  minhas: readonly Parcelada<{ ativa: boolean }>[],
-  deOutros: readonly Parcelada<{ ativa: boolean }>[],
-): MesDaPrevisao[] {
-  const [meus, deles] = [aCobrar(minhas), aCobrar(deOutros)]
-  const meses = [...meus, ...deles].map((p) => p.mes).sort()
-  const [primeiro, ultimo] = [meses[0], meses.at(-1)]
-  if (!primeiro || !ultimo) return []
-  const soma = (parcelas: typeof meus, mes: string) =>
-    somarCentavos(parcelas.filter((p) => p.mes === mes).map((p) => p.centavos))
-  return Array.from({ length: mesesEntre(primeiro, ultimo) + 1 }, (_, i) => {
-    const mes = somarMesesAoMes(primeiro, i)
-    return { mes, minhasCentavos: soma(meus, mes), deOutrosCentavos: soma(deles, mes) }
+/** Quanto falta pagar de parcela em cada mês, até a última acabar. */
+export function preverParcelas(parceladas: readonly Parcelada<{ ativa: boolean }>[]) {
+  const parcelas = aCobrar(parceladas).sort(porMes)
+  const [primeira, ultima] = [parcelas[0], parcelas.at(-1)]
+  if (!primeira || !ultima) return []
+  return Array.from({ length: mesesEntre(primeira.mes, ultima.mes) + 1 }, (_, i) => {
+    const mes = somarMesesAoMes(primeira.mes, i)
+    return {
+      mes,
+      centavos: somarCentavos(parcelas.filter((p) => p.mes === mes).map((p) => p.centavos)),
+    }
   })
 }
