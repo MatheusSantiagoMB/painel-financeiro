@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test'
 import { formatarMes, mesDaData, nomeDoMes, somarMesesAoMes } from '../../src/dominio/datas.ts'
 import {
+  abrirBloco,
   conferirSaldo,
   criarPrimeiraConta,
   entrar,
@@ -332,6 +333,9 @@ test('de quem é a compra: passa para outra pessoa, volta para mim, e o total n�
   await expect(parceladas).toContainText(/R\$\s100,00\s*falta pagar ao todo/)
   await expect(parceladas).not.toContainText('Passagem')
   const tenis = parceladas.getByRole('link', { name: /Tênis/ })
+  await expect(tenis).toBeHidden()
+  await abrirBloco(page, 'Minhas parceladas')
+  await abrirBloco(page, 'Parcelas por mês')
   await expect(tenis).toContainText(/Faltam 3 de 3, até /)
   await semRolagem(page)
   const previsao = page.getByRole('region', { name: 'Parcelas por mês' }).getByRole('row')
@@ -348,6 +352,8 @@ test('de quem é a compra: passa para outra pessoa, volta para mim, e o total n�
   await expect(fatura).toContainText(/Total da fatura\s*R\$\s83,34/)
   await expect(fatura).toContainText(/Minhas despesas\s*R\$\s0,00/)
   await irPara(page, 'Fixas')
+  await abrirBloco(page, 'Parcelas por mês')
+  await abrirBloco(page, 'Parceladas de Leo')
   await expect(previsao.first()).toContainText(/Minhas\s*Leo/)
   await expect(previsao.nth(1)).toContainText(/R\$\s0,00\s*R\$\s33,34/)
   await expect(previsao).toHaveCount(4)

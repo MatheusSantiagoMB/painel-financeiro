@@ -2,6 +2,7 @@ import { expect, type Page, test } from '@playwright/test'
 import { z } from 'zod'
 import { somarMesesAoMes } from '../../src/dominio/datas.ts'
 import {
+  abrirBloco,
   criarPrimeiraConta,
   entrar,
   irPara,
@@ -80,6 +81,9 @@ test('teto e fixos: só o variável gasta o teto, e o fixo entra uma vez só', a
   await criarFixo(page, { entrada: true, nome: 'Pagamento', valor: '3.000', categoria: 'Salário' })
   const fixos = secao(page, 'Todo mês')
   const academiaFixa = fixos.getByRole('button', { name: /Academia/ })
+  await expect(academiaFixa).toBeHidden()
+  await abrirBloco(page, 'Todo mês')
+  await abrirBloco(page, 'Minhas parceladas')
   await expect(academiaFixa).toContainText('Dia 1, Lazer, Banco Azul')
   const parceladas = secao(page, 'Minhas parceladas')
   await expect(parceladas.getByRole('button', { name: /Curso/ })).toContainText('Terminou')
@@ -130,6 +134,7 @@ test('teto e fixos: só o variável gasta o teto, e o fixo entra uma vez só', a
 
   await irPara(page, 'Fixas')
   // Pausar, reativar e excluir o fixo não lançam de novo.
+  await abrirBloco(page, 'Todo mês')
   await fixos.getByRole('button', { name: /Academia/ }).click()
   await folha(page).getByRole('button', { name: 'Desativar' }).click()
   await expect(fixos.getByRole('button', { name: /Academia/ })).toContainText('Inativa')
@@ -175,7 +180,7 @@ test('dois aparelhos abertos ao mesmo tempo não duplicam o fixo', async ({ page
   await criarPrimeiraConta(page, 'Banco Azul', '100')
   await irPara(page, 'Fixas')
   await criarFixo(page, { nome: 'Internet fictícia', valor: '70', categoria: 'Moradia' })
-  await expect(page.getByRole('button', { name: /Internet fictícia/ })).toBeVisible()
+  await expect(secao(page, 'Todo mês')).toContainText('Internet fictícia')
   const outro = await (await browser.newContext({ locale: 'pt-BR' })).newPage()
   await outro.goto('http://localhost:5175')
   await outro.getByRole('button', { name: 'Entrar como usuário local' }).click()

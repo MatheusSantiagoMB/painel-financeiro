@@ -50,7 +50,7 @@ Evite a cara padrão de modelo pronto: degradê roxo, cartões idênticos em gra
 ## Navegação
 
 - Cinco telas: **Início, Despesas, Cartões, A receber e Reserva**. Barra lateral no computador; barra inferior no celular, com o botão "Lançar" acima dela.
-- Despesas tem três abas: Pessoais, Da casa e Fixas.
+- Despesas tem três abas: Pessoais, Da casa e Fixas. Em Fixas, cada bloco abre fechado, só com o total; um toque mostra a lista.
 - O resto fica em Configurações, aberta pela engrenagem do Início: contas, categorias, trazer do banco, seus dados, gráficos, patrimônio, teto e outras metas. Tela nova só entra no menu se for de uso diário.
 - Quem é da casa e não tem conta cadastrada vê só Despesas da casa.
 

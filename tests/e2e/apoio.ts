@@ -70,3 +70,7 @@ export async function conferirSaldo(page: Page, conta: string, saldo: string) {
   await irPara(page, 'Contas')
   await expect(page.getByRole('button', { name: new RegExp(conta) })).toContainText(saldo)
 }
+
+/** Em Fixas, cada bloco vem fechado, só com o total. */
+export const abrirBloco = (page: Page, nome: string) =>
+  page.getByRole('region', { name: nome }).locator('summary').click()

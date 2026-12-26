@@ -1,16 +1,16 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { cn } from 'cn'
+import { ChevronDown } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { z } from 'zod'
 import { AbasDespesas } from '@/componentes/AbasDespesas'
 import { Dinheiro } from '@/componentes/Dinheiro'
 import { EstadoCarregando, EstadoErro, EstadoVazio } from '@/componentes/Estados'
 import { Button } from '@/componentes/ui/button'
-import { mesDaData } from '@/dominio/datas'
+import { mesCurto, mesDaData } from '@/dominio/datas'
 import {
   listarParceladas,
   listarParceladasDeOutro,
-  type Parcelada,
   preverParcelas,
   restanteDasParceladas,
 } from '@/dominio/parceladas'
@@ -80,33 +80,26 @@ function Fixas() {
         <EstadoCarregando oQue="as despesas fixas" />
       ) : (
         <>
-          <Secao
-            id="fixas"
-            titulo="Todo mês"
-            acao={<Button onClick={() => setFolha('saida')}>Nova despesa fixa</Button>}
-          >
-            {semFim.length > 0 ? (
-              <>
-                <p>
-                  <Dinheiro
-                    centavos={gastosCentavos}
-                    className="text-3xl font-semibold tracking-tight"
-                  />
-                  {percentual !== null && (
-                    <span className="block text-muted-foreground">
-                      {percentual}% do que entra todo mês
-                    </span>
-                  )}
-                </p>
-                {lista(semFim)}
-              </>
-            ) : (
+          <Button className="self-start" onClick={() => setFolha('saida')}>
+            Nova despesa fixa
+          </Button>
+          {semFim.length > 0 ? (
+            <Expansivel
+              id="fixas"
+              titulo="Todo mês"
+              centavos={gastosCentavos}
+              apoio={percentual !== null && `${percentual}% do que entra todo mês`}
+            >
+              {lista(semFim)}
+            </Expansivel>
+          ) : (
+            <Secao id="fixas" titulo="Todo mês" acao={null}>
               <EstadoVazio acao={null}>
                 Internet, academia, assinaturas: cadastre uma vez, e o app lança cada uma no dia do
                 vencimento.
               </EstadoVazio>
-            )}
-          </Secao>
+            </Secao>
+          )}
           {falha ? (
             <EstadoErro
               erro={falha.error}
@@ -118,34 +111,44 @@ function Fixas() {
             <EstadoCarregando oQue="as parceladas" />
           ) : (
             <>
-              {previsao.length > 0 && (
-                <Secao id="previsao" titulo="Parcelas por mês" acao={null}>
+              {previsao[0] && (
+                <Expansivel
+                  id="previsao"
+                  titulo="Parcelas por mês"
+                  centavos={previsao[0].minhasCentavos}
+                  apoio={`suas em ${mesCurto(previsao[0].mes)}`}
+                >
                   <PrevisaoDasParcelas previsao={previsao} outros={nomeDosOutros(deOutros)} />
-                </Secao>
+                </Expansivel>
               )}
-              <Secao id="parceladas" titulo="Minhas parceladas" acao={null}>
-                {parceladas.length === 0 ? (
+              {parceladas.length > 0 ? (
+                <Expansivel
+                  id="parceladas"
+                  titulo="Minhas parceladas"
+                  centavos={restanteDasParceladas(parceladas)}
+                  apoio="falta pagar ao todo"
+                >
+                  <ListaParceladas parceladas={parceladas} nomes={nomes} aoEscolher={setFolha} />
+                </Expansivel>
+              ) : (
+                <Secao id="parceladas" titulo="Minhas parceladas" acao={null}>
                   <p className="max-w-prose text-muted-foreground">
                     Nenhuma parcela em aberto. A compra em mais de uma vez no cartão aparece aqui
                     sozinha.
                   </p>
-                ) : (
-                  <>
-                    <Restante parceladas={parceladas} />
-                    <ListaParceladas parceladas={parceladas} nomes={nomes} aoEscolher={setFolha} />
-                  </>
-                )}
-              </Secao>
+                </Secao>
+              )}
               {deOutros.map((d) => (
-                <Secao
+                <Expansivel
                   key={d.id}
                   id={`parceladas-${d.id}`}
                   titulo={`Parceladas de ${d.nome}`}
-                  acao={null}
+                  centavos={restanteDasParceladas(d.parceladas)}
+                  apoio="falta vir no cartão. Não conta nos seus gastos"
+                  deOutro
                 >
-                  <Restante parceladas={d.parceladas} deOutro />
                   <ListaParceladas parceladas={d.parceladas} nomes={nomes} deOutro />
-                </Secao>
+                </Expansivel>
               ))}
             </>
           )}
@@ -189,18 +192,42 @@ function Fixas() {
 const nomeDosOutros = (deOutros: { nome: string }[]) =>
   deOutros.length > 1 ? 'Outras pessoas' : (deOutros[0]?.nome ?? null)
 
-function Restante(props: { parceladas: Parcelada<Fixo>[]; deOutro?: boolean }) {
+interface PropsExpansivel {
+  id: string
+  titulo: string
+  centavos: number
+  apoio: ReactNode
+  deOutro?: boolean
+  children: ReactNode
+}
+
+/** Fechado, só o total. A lista abre com um toque. */
+function Expansivel({ id, titulo, centavos, apoio, deOutro, children }: PropsExpansivel) {
   return (
-    <p className="text-muted-foreground">
-      <Dinheiro
-        centavos={restanteDasParceladas(props.parceladas)}
-        className={cn(
-          'block text-3xl font-semibold tracking-tight',
-          props.deOutro ? 'text-terceiro' : 'text-foreground',
-        )}
-      />
-      {props.deOutro ? 'falta vir no cartão. Não conta nos seus gastos' : 'falta pagar ao todo'}
-    </p>
+    <section aria-labelledby={id} className="rounded-3xl bg-card">
+      <details className="group">
+        <summary className="flex cursor-pointer list-none items-center gap-3 rounded-3xl p-5 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+          <span className="min-w-0 flex-1">
+            <h2 id={id} className="text-lg font-semibold">
+              {titulo}
+            </h2>
+            <Dinheiro
+              centavos={centavos}
+              className={cn(
+                'block text-3xl font-semibold tracking-tight',
+                deOutro && 'text-terceiro',
+              )}
+            />
+            {apoio && <span className="block text-muted-foreground">{apoio}</span>}
+          </span>
+          <ChevronDown
+            aria-hidden="true"
+            className="size-5 shrink-0 text-muted-foreground group-open:rotate-180"
+          />
+        </summary>
+        <div className="px-5 pt-1 pb-5">{children}</div>
+      </details>
+    </section>
   )
 }
 
