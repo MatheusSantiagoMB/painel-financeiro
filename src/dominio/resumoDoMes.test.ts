@@ -6,6 +6,7 @@ import {
   type LancamentoDoResumo,
   mesDoInicio,
   resumirMes,
+  separarPorTipo,
 } from './resumoDoMes'
 
 const contas = [
@@ -207,5 +208,26 @@ describe('reserva', () => {
     expect(acharReserva([viagem, antiga])).toBe(antiga)
     expect(acharReserva([antiga, { id: 'reserva', nome: 'Caixinha' }])?.id).toBe('reserva')
     expect(acharReserva([viagem])).toBeUndefined()
+  })
+})
+
+describe('separarPorTipo', () => {
+  it('cada compra da fatura cai em um tipo só, e a soma é a da fatura', () => {
+    const compras = [
+      l({ id: 'a', origem: 'recorrencia', recorrenciaId: 'netflix', valorCentavos: -5000 }),
+      l({ id: 'b', origem: 'recorrencia', recorrenciaId: 'curso', valorCentavos: -4000 }),
+      l({ id: 'c', parcelamentoId: 'p', valorCentavos: -3000 }),
+      l({ id: 'd', valorCentavos: -2000 }),
+      l({ id: 'e', tipo: 'entrada', valorCentavos: 500 }),
+    ]
+    const fixos = [
+      { id: 'netflix', fim: null },
+      { id: 'curso', fim: '2027-05' },
+    ]
+    expect(separarPorTipo(compras, fixos).map((g) => [g.tipo, g.centavos])).toEqual([
+      ['fixas', 5000],
+      ['parceladas', 7000],
+      ['variaveis', 1500],
+    ])
   })
 })

@@ -4,6 +4,8 @@ import {
   comoLancamentos,
   faltaAteOMes,
   mesesDevidos,
+  parcelaNoMes,
+  parcelasAnotadas,
   resumoDoDevedor,
   separarFatura,
   ultimoMes,
@@ -96,6 +98,7 @@ describe('trocar o dono da compra', () => {
     valorCentavos,
     faturaMes,
     parcelaNumero: n,
+    parcelaTotal: 3,
   })
   it('junta as parcelas iguais e separa a que tem um centavo a mais', () => {
     const compras = [
@@ -109,6 +112,10 @@ describe('trocar o dono da compra', () => {
     ).toEqual([
       ['x_1_outra', 3334, '2027-01', 1],
       ['x_2_outra', 3333, '2027-02', 2],
+    ])
+    expect(novas.map((d) => [d.campos.parcelaNumero, d.campos.parcelaTotal])).toEqual([
+      [1, 3],
+      [2, 3],
     ])
     // Um mês pulado não pode virar parcela seguida.
     expect(
@@ -137,5 +144,40 @@ describe('trocar o dono da compra', () => {
     })
     expect(segundo?.campos).toMatchObject({ data: '2027-01-06', mes: '2027-01', parcelaNumero: 2 })
     expect(comoLancamentos({ ...divida, vezes: 1 }, destino)[0]?.campos.parcelamentoId).toBeNull()
+    // A última de quatro continua sendo a 4 de 4.
+    const ultima = { ...divida, vezes: 1, parcelaNumero: 4, parcelaTotal: 4 }
+    expect(comoLancamentos(ultima, destino)[0]?.campos).toMatchObject({
+      parcelamentoId: 'd',
+      parcelaNumero: 4,
+      parcelaTotal: 4,
+    })
+  })
+})
+
+describe('número da parcela', () => {
+  const noMeio = {
+    valorCentavos: 100,
+    primeiroMes: '2027-01',
+    vezes: 8,
+    parcelaNumero: 5,
+    parcelaTotal: 12,
+  }
+  it('segue a fatura do banco e para na última', () => {
+    expect(parcelaNoMes(noMeio, '2027-01')).toEqual({ numero: 5, total: 12 })
+    expect(parcelaNoMes(noMeio, '2027-03')).toEqual({ numero: 7, total: 12 })
+    expect(parcelaNoMes(noMeio, '2026-12')).toEqual({ numero: 5, total: 12 })
+    expect(parcelaNoMes(noMeio, '2028-12')).toEqual({ numero: 12, total: 12 })
+  })
+  it('sem o número anotado, conta da primeira; de uma vez só, não tem', () => {
+    const antiga = { valorCentavos: 100, primeiroMes: '2027-01', vezes: 3 }
+    expect(parcelaNoMes(antiga, '2027-02')).toEqual({ numero: 2, total: 3 })
+    expect(parcelaNoMes({ ...antiga, vezes: 1 }, '2027-01')).toBeNull()
+  })
+  it('anota as que faltam, sem repetir as que estão em outra anotação', () => {
+    expect(parcelasAnotadas(5, 12)).toBe(8)
+    expect(parcelasAnotadas(5, 12, noMeio)).toBe(8)
+    // Só a primeira de três: as outras duas têm um centavo a menos e ficam na outra anotação.
+    const primeira = { ...noMeio, vezes: 1, parcelaNumero: 1, parcelaTotal: 3 }
+    expect(parcelasAnotadas(1, 3, primeira)).toBe(1)
   })
 })

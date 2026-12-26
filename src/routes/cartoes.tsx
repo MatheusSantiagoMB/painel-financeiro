@@ -7,11 +7,13 @@ import { Barra } from '@/componentes/Barra'
 import { BotaoOlho } from '@/componentes/BotaoOlho'
 import { Dinheiro } from '@/componentes/Dinheiro'
 import { EstadoCarregando, EstadoErro, EstadoVazio } from '@/componentes/Estados'
+import { Expansivel } from '@/componentes/Expansivel'
 import { SeletorMes } from '@/componentes/SeletorMes'
 import { Button } from '@/componentes/ui/button'
 import { diasDoCartao, type ResumoDaFatura, resumirFatura } from '@/dominio/cartao'
 import { formatarData, formatarMes } from '@/dominio/datas'
 import { separarFatura } from '@/dominio/devedores'
+import { separarPorTipo } from '@/dominio/resumoDoMes'
 import { useUsuario } from '@/funcionalidades/acesso/contexto'
 import { useCategorias, useContas } from '@/funcionalidades/cadastros/api'
 import { useDevedores } from '@/funcionalidades/devedores/api'
@@ -22,6 +24,7 @@ import { useFatura } from '@/funcionalidades/lancamentos/api'
 import { FolhaLancamento } from '@/funcionalidades/lancamentos/componentes/FolhaLancamento'
 import { ListaLancamentos } from '@/funcionalidades/lancamentos/componentes/ListaLancamentos'
 import type { Lancamento } from '@/funcionalidades/lancamentos/esquema'
+import { useFixos } from '@/funcionalidades/plano/api'
 import { dataDeHoje } from '@/lib/agora'
 import { type CartaoEmUso, nomeCurto, useCartoes } from './-cartoes'
 import { useDono } from './-dono'
@@ -98,6 +101,13 @@ function Cartoes() {
   )
 }
 
+const TIPOS = {
+  fixas: 'Fixas',
+  parceladas: 'Parceladas',
+  variaveis: 'Variáveis',
+  casa: 'Da casa',
+}
+
 const SITUACOES: Record<ResumoDaFatura['situacao'], (fatura: ResumoDaFatura) => string> = {
   aberta: (f) => `Aberta. Fecha em ${formatarData(f.fecha)} e vence em ${formatarData(f.vence)}.`,
   fechada: (f) => `Fechada. Vence em ${formatarData(f.vence)}.`,
@@ -114,6 +124,7 @@ function Fatura({ uid, cartao, mes }: { uid: string; cartao: CartaoEmUso; mes: s
   const categorias = useCategorias(uid).data ?? []
   const consulta = useFatura(uid, conta.id, mes)
   const devedores = useDevedores(uid)
+  const fixos = useFixos(uid)
   const dono = useDono(uid)
   const [deOutra, setDeOutra] = useState<{
     pessoa: { id: string; nome: string }
@@ -224,37 +235,39 @@ function Fatura({ uid, cartao, mes }: { uid: string; cartao: CartaoEmUso; mes: s
           {devedores.isError && !devedores.data && (
             <EstadoErro erro={devedores.error} aoTentar={() => devedores.refetch()} />
           )}
-          {compras.length > 0 && (
-            <section aria-labelledby="minhas" className="flex flex-col gap-3">
-              <h2 id="minhas" className="text-lg font-semibold">
-                Minhas despesas
-              </h2>
-              <ListaLancamentos
-                lancamentos={compras}
-                todos={compras}
-                contas={contas}
-                categorias={categorias}
-                hoje={hoje}
-                aoEscolher={(lancamento) => setGrupo([lancamento])}
-              />
-            </section>
+          {fixos.isError && !fixos.data && (
+            <EstadoErro erro={fixos.error} aoTentar={() => fixos.refetch()} />
           )}
-          {deOutros.map(({ id, nome, compras: dela }) => (
-            <section key={id} aria-labelledby={`de-${id}`} className="flex flex-col gap-2">
-              <div className="flex items-center justify-between gap-3">
-                <h2 id={`de-${id}`} className="text-lg font-semibold">
-                  Despesas de {nome}
-                </h2>
-                <Link to="/receber" className="flex min-h-11 items-center text-sm underline">
-                  Ver em A receber
-                </Link>
-              </div>
+          {fixos.data &&
+            separarPorTipo(compras, fixos.data).map(({ tipo, compras: doTipo, centavos }) => (
+              <Expansivel key={tipo} id={tipo} titulo={TIPOS[tipo]} centavos={centavos}>
+                <ListaLancamentos
+                  lancamentos={doTipo}
+                  todos={doTipo}
+                  contas={contas}
+                  categorias={categorias}
+                  hoje={hoje}
+                  aoEscolher={(lancamento) => setGrupo([lancamento])}
+                />
+              </Expansivel>
+            ))}
+          {deOutros.map(({ id, nome, compras: dela, centavos }) => (
+            <Expansivel
+              key={id}
+              id={`de-${id}`}
+              titulo={`De ${nome}`}
+              centavos={centavos}
+              apoio="não conta nos seus gastos"
+            >
               <ListaDaFatura
                 mes={mes}
                 compras={dela}
                 aoEscolher={(compra) => setDeOutra({ pessoa: { id, nome }, compra })}
               />
-            </section>
+              <Link to="/receber" className="flex min-h-11 items-center text-sm underline">
+                Ver em A receber
+              </Link>
+            </Expansivel>
           ))}
         </>
       )}

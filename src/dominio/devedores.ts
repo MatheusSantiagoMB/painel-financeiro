@@ -2,13 +2,18 @@
 import { type DiasDoCartao, faturaDaCompra, fechamentoDaFatura } from './cartao'
 import { mesDaData, somarMesesAoMes } from './datas'
 import { somarCentavos } from './dinheiro'
+import { mesesEntre } from './plano'
 
 export interface DividaBasica {
   /** O valor de cada parcela, e não o total da compra. */
   valorCentavos: number
   /** O mês da fatura em que vem a primeira parcela anotada. */
   primeiroMes: string
+  /** Quantas parcelas foram anotadas, a partir da primeira. */
   vezes: number
+  /** Na compra que já estava no meio: o número da primeira anotada e em quantas vezes ela foi. */
+  parcelaNumero?: number | null
+  parcelaTotal?: number | null
 }
 
 export interface MesDevido {
@@ -20,6 +25,24 @@ export interface MesDevido {
 
 export const ultimoMes = (divida: DividaBasica) =>
   somarMesesAoMes(divida.primeiroMes, divida.vezes - 1)
+
+/** "5 de 12", como na fatura do banco. Nulo na compra de uma vez só. Fora do prazo, vale a ponta. */
+export function parcelaNoMes(divida: DividaBasica, mes: string) {
+  const total = divida.parcelaTotal ?? divida.vezes
+  if (total === 1) return null
+  const passaram = Math.min(Math.max(0, mesesEntre(divida.primeiroMes, mes)), divida.vezes - 1)
+  return { numero: (divida.parcelaNumero ?? 1) + passaram, total }
+}
+
+/**
+ * Quantas parcelas anotar ao salvar a compra que começa nesta parcela. As do fim que estão em outra
+ * anotação, como as que diferem em um centavo, continuam lá.
+ */
+export function parcelasAnotadas(numero: number, total: number, antes?: DividaBasica): number {
+  const ultima = antes && (antes.parcelaNumero ?? 1) + antes.vezes - 1
+  const emOutra = antes && ultima ? (antes.parcelaTotal ?? antes.vezes) - ultima : 0
+  return Math.max(1, total - numero + 1 - emOutra)
+}
 
 /** Mês a mês, do mais antigo ao mais novo. O que foi recebido quita primeiro o mais antigo. */
 export function mesesDevidos(
@@ -121,6 +144,7 @@ export interface CompraNaFatura {
   valorCentavos: number
   faturaMes: string | null
   parcelaNumero: number | null
+  parcelaTotal: number | null
 }
 
 /**
@@ -131,12 +155,13 @@ export interface CompraNaFatura {
 export function comoDividas(compras: readonly CompraNaFatura[], contaId: string) {
   const dividas: {
     id: string
-    campos: DividaBasica & { contaId: string; descricao: string }
+    campos: Required<DividaBasica> & { contaId: string; descricao: string }
   }[] = []
   const ordenadas = [...compras].sort((a, b) =>
     (a.faturaMes ?? '').localeCompare(b.faturaMes ?? ''),
   )
-  for (const { id, descricao, valorCentavos, faturaMes } of ordenadas) {
+  for (const compra of ordenadas) {
+    const { id, descricao, valorCentavos, faturaMes, parcelaNumero, parcelaTotal } = compra
     if (!faturaMes || valorCentavos >= 0) {
       throw new RangeError('Só um gasto que está em uma fatura pode ser de outra pessoa')
     }
@@ -158,6 +183,8 @@ export function comoDividas(compras: readonly CompraNaFatura[], contaId: string)
         valorCentavos: -valorCentavos,
         primeiroMes: faturaMes,
         vezes: 1,
+        parcelaNumero,
+        parcelaTotal,
       },
     })
   }
@@ -171,6 +198,7 @@ export function comoLancamentos(
 ) {
   const { id, descricao, valorCentavos, primeiroMes, vezes } = divida
   const { contaId, categoriaId, cartao, hoje } = destino
+  const total = divida.parcelaTotal ?? vezes
   return Array.from({ length: vezes }, (_, i) => {
     const faturaMes = somarMesesAoMes(primeiroMes, i)
     const data =
@@ -190,9 +218,9 @@ export function comoLancamentos(
         transferenciaId: null,
         ocultoNasAnalises: false,
         faturaMes,
-        parcelamentoId: vezes > 1 ? id : null,
-        parcelaNumero: vezes > 1 ? i + 1 : null,
-        parcelaTotal: vezes > 1 ? vezes : null,
+        parcelamentoId: total > 1 ? id : null,
+        parcelaNumero: total > 1 ? (divida.parcelaNumero ?? 1) + i : null,
+        parcelaTotal: total > 1 ? total : null,
       },
     }
   })

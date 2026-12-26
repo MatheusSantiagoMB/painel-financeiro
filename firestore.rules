@@ -196,8 +196,15 @@ service cloud.firestore {
       let campos = ['devedorId', 'descricao', 'valorCentavos', 'primeiroMes', 'vezes', 'criadoEm',
         'atualizadoEm'];
       // contaId é o cartão em que a compra foi feita. As compras anotadas antes dele não têm.
-      return d.keys().hasOnly(campos.concat(['contaId'])) && d.keys().hasAll(campos)
+      // parcelaNumero e parcelaTotal dizem "5 de 12" na compra que já estava no meio.
+      let numero = d.get('parcelaNumero', null);
+      let total = d.get('parcelaTotal', null);
+      return d.keys().hasOnly(campos.concat(['contaId', 'parcelaNumero', 'parcelaTotal']))
+        && d.keys().hasAll(campos)
         && textoOuNulo(d.get('contaId', null), 128)
+        && ((numero == null && total == null)
+          || (numero is int && total is int && numero >= 1 && total <= 48
+            && numero + d.vezes - 1 <= total))
         && texto(d.devedorId, 1, 128)
         && texto(d.descricao, 1, 140)
         && centavos(d.valorCentavos) && d.valorCentavos > 0

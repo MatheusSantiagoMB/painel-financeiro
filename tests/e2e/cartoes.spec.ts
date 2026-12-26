@@ -84,6 +84,8 @@ test('cartão: compra parcelada, fatura, pagamento e edição das parcelas', asy
   // Muda a segunda parcela e a seguinte; a primeira fica.
   await page.getByRole('link', { name: /Roxo.*Vence em/ }).click()
   await page.getByRole('button', { name: 'Próximo mês' }).click()
+  await expect(page.getByRole('region', { name: 'Parceladas' })).toContainText(/R\$\s33,33/)
+  await abrirBloco(page, 'Parceladas')
   await page.getByRole('button', { name: /Tênis/ }).click()
   await expect(folha(page)).toContainText('Parcela 2 de 3')
   await folha(page).getByLabel('Valor da parcela').fill('40')
@@ -95,6 +97,7 @@ test('cartão: compra parcelada, fatura, pagamento e edição das parcelas', asy
   await expect(fatura).toContainText(/R\$\s40,00/)
 
   // Excluir todas, e desfazer.
+  await abrirBloco(page, 'Parceladas')
   await page.getByRole('button', { name: /Tênis/ }).click()
   await folha(page).getByText('Todas', { exact: true }).click()
   await folha(page).getByRole('button', { name: 'Excluir' }).click()
@@ -102,6 +105,7 @@ test('cartão: compra parcelada, fatura, pagamento e edição das parcelas', asy
   await expect(fatura).toContainText('Aberta')
   await expect(page.getByRole('button', { name: /Tênis/ })).toHaveCount(0)
   await page.getByRole('button', { name: 'Desfazer' }).click()
+  await abrirBloco(page, 'Parceladas')
   await expect(page.getByRole('button', { name: /Tênis/ })).toHaveCount(1)
   expect(erros).toEqual([])
 })
@@ -149,6 +153,8 @@ test('trazer a fatura do banco: separa o que é de outra pessoa e não duplica',
   await expect(fatura).toContainText(/Total da fatura\s*R\$\s100,01/)
   await expect(fatura).toContainText(/Minhas despesas\s*R\$\s40,01/)
   await expect(fatura).toContainText(/Despesas de Leo\s*R\$\s60,00/)
+  await abrirBloco(page, 'De Leo')
+  await expect(page.getByRole('button', { name: /Loja do Leo/ })).toContainText('Parcela 1 de 2')
 
   // O mesmo arquivo de novo.
   await fatura.getByRole('link', { name: 'Trazer do banco' }).click()
@@ -341,6 +347,7 @@ test('de quem é a compra: passa para outra pessoa, volta para mim, e o total n�
   await expect(previsao).toHaveCount(3)
   await expect(previsao.first()).toContainText(/falta\s*R\$\s33,34$/)
   await tenis.click()
+  await abrirBloco(page, 'Parceladas')
 
   // As três parcelas passam para Leo, com o centavo a mais da primeira.
   await page.getByRole('button', { name: /Tênis/ }).click()
@@ -363,6 +370,7 @@ test('de quem é a compra: passa para outra pessoa, volta para mim, e o total n�
 
   // A passagem era minha.
   await irPara(page, 'Cartões')
+  await abrirBloco(page, 'De Leo')
   await page.getByRole('button', { name: /Passagem/ }).click()
   await folha(page).getByLabel('De quem é esta compra').selectOption({ label: 'Minha' })
   await folha(page).getByRole('button', { name: 'Salvar compra' }).click()

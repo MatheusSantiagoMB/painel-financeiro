@@ -260,6 +260,7 @@ export function FolhaLancamento({
             valorCentavos: 0,
             faturaMes: null,
             parcelaNumero: null,
+            parcelaTotal: null,
             ...parcelas.find((p) => p.id === doDocumento),
             ...campos,
             id: doDocumento,

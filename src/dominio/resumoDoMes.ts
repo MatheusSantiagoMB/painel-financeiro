@@ -51,6 +51,37 @@ export interface ResumoDoMes {
   percentual: number | null
 }
 
+export type TipoDeDespesa = 'fixas' | 'parceladas' | 'variaveis' | 'casa'
+
+/** Fixo com fim é parcelada. O que não é fixo, nem parcela, nem da casa é variável. */
+export function tipoDaDespesa(
+  l: Pick<LancamentoDoResumo, 'origem' | 'parcelamentoId' | 'recorrenciaId'>,
+  fixos: readonly Pick<FixoDoResumo, 'id' | 'fim'>[],
+): TipoDeDespesa {
+  if (l.origem === 'casa') return 'casa'
+  const comFim = fixos.some((f) => f.fim !== null && f.id === l.recorrenciaId)
+  if (l.parcelamentoId !== null || comFim) return 'parceladas'
+  return l.origem === 'recorrencia' ? 'fixas' : 'variaveis'
+}
+
+/** As minhas compras de uma fatura, por tipo, com o total de cada um. Tipo sem compra não vem. */
+export function separarPorTipo<T extends LancamentoDoResumo>(
+  compras: readonly T[],
+  fixos: readonly Pick<FixoDoResumo, 'id' | 'fim'>[],
+) {
+  const tipos: TipoDeDespesa[] = ['fixas', 'parceladas', 'variaveis', 'casa']
+  return tipos
+    .map((tipo) => {
+      const doTipo = compras.filter((l) => tipoDaDespesa(l, fixos) === tipo)
+      return {
+        tipo,
+        compras: doTipo,
+        centavos: 0 - somarCentavos(doTipo.map((l) => l.valorCentavos)),
+      }
+    })
+    .filter((g) => g.compras.length > 0)
+}
+
 /** O fixo que ainda não virou lançamento e vai pesar neste mês. */
 function aindaVem(fixo: FixoDoResumo, mes: string, contas: readonly ContaComDias[]): boolean {
   if (!fixo.ativa) return false
@@ -74,24 +105,22 @@ export function resumirMes(dados: Dados): ResumoDoMes {
   const compras = dados.dasFaturas.filter((l) => l.tipo !== 'transferencia')
 
   // Na fatura tudo é devido, mesmo o que a pessoa deixou fora dos gráficos.
-  const gastos = (serve: (l: LancamentoDoResumo) => boolean) =>
-    calcularTotais(daConta.filter(serve), categorias).gastosCentavos -
-    somarCentavos(compras.filter(serve).map((l) => l.valorCentavos))
+  const gastos = (tipo: TipoDeDespesa) => {
+    const serve = (l: LancamentoDoResumo) => tipoDaDespesa(l, fixos) === tipo
+    return (
+      calcularTotais(daConta.filter(serve), categorias).gastosCentavos -
+      somarCentavos(compras.filter(serve).map((l) => l.valorCentavos))
+    )
+  }
   const pendentes = fixos.filter((f) => f.tipo === 'saida' && aindaVem(f, mes, contas))
-  const comFim = new Set(fixos.filter((f) => f.fim !== null).map((f) => f.id))
-  const ehParcelada = (l: LancamentoDoResumo) =>
-    l.origem !== 'casa' && (l.parcelamentoId !== null || comFim.has(l.recorrenciaId ?? ''))
   const previsto = (parcelado: boolean) =>
     somarCentavos(
       pendentes.filter((f) => (f.fim !== null) === parcelado).map((f) => f.valorCentavos),
     )
-  const fixasCentavos =
-    gastos((l) => l.origem === 'recorrencia' && !ehParcelada(l)) + previsto(false)
-  const parceladasCentavos = gastos(ehParcelada) + previsto(true)
-  const daCasaCentavos = gastos((l) => l.origem === 'casa')
-  const variaveisCentavos = gastos(
-    (l) => l.origem !== 'recorrencia' && l.origem !== 'casa' && !ehParcelada(l),
-  )
+  const fixasCentavos = gastos('fixas') + previsto(false)
+  const parceladasCentavos = gastos('parceladas') + previsto(true)
+  const daCasaCentavos = gastos('casa')
+  const variaveisCentavos = gastos('variaveis')
   const despesasCentavos = fixasCentavos + parceladasCentavos + variaveisCentavos + daCasaCentavos
 
   const entradas = (serve: (l: LancamentoDoResumo) => boolean) =>

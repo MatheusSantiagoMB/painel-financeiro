@@ -5,7 +5,13 @@ import { Dinheiro } from '@/componentes/Dinheiro'
 import { Selo } from '@/componentes/Selo'
 import { Button } from '@/componentes/ui/button'
 import { formatarData, formatarMes, mesDaData, nomeDoMes } from '@/dominio/datas'
-import { type MesDevido, mesesDevidos, resumoDoDevedor, ultimoMes } from '@/dominio/devedores'
+import {
+  type MesDevido,
+  mesesDevidos,
+  parcelaNoMes,
+  resumoDoDevedor,
+  ultimoMes,
+} from '@/dominio/devedores'
 import { mensagemDoErro } from '@/lib/erros'
 import { novoId } from '@/lib/firebase'
 import { useExcluirAnotacao, useSalvarRecebimento } from '../api'
@@ -162,30 +168,33 @@ export function FichaDoDevedor({ uid, hoje, devedor, pessoas, contas, categorias
             Compras ({devedor.dividas.length})
           </summary>
           <ul>
-            {devedor.dividas.map((divida) => (
-              <li key={divida.id}>
-                <button
-                  type="button"
-                  onClick={() => setFolha(divida)}
-                  className="-mx-2 flex min-h-14 w-[calc(100%+1rem)] items-center justify-between gap-4 rounded-2xl px-2 text-left hover:bg-muted"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate font-medium">{divida.descricao}</span>
-                    <span className="text-sm text-muted-foreground">
-                      {[
-                        contas.find((c) => c.id === divida.contaId)?.nome,
-                        divida.vezes === 1
-                          ? formatarMes(divida.primeiroMes)
-                          : `${divida.vezes} parcelas, até ${formatarMes(ultimoMes(divida))}`,
-                      ]
-                        .filter(Boolean)
-                        .join(', ')}
+            {devedor.dividas.map((divida) => {
+              const parcela = parcelaNoMes(divida, mesAtual)
+              return (
+                <li key={divida.id}>
+                  <button
+                    type="button"
+                    onClick={() => setFolha(divida)}
+                    className="-mx-2 flex min-h-14 w-[calc(100%+1rem)] items-center justify-between gap-4 rounded-2xl px-2 text-left hover:bg-muted"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium">{divida.descricao}</span>
+                      <span className="text-sm text-muted-foreground">
+                        {[
+                          contas.find((c) => c.id === divida.contaId)?.nome,
+                          parcela
+                            ? `parcela ${parcela.numero} de ${parcela.total}, até ${formatarMes(ultimoMes(divida))}`
+                            : formatarMes(divida.primeiroMes),
+                        ]
+                          .filter(Boolean)
+                          .join(', ')}
+                      </span>
                     </span>
-                  </span>
-                  <Dinheiro centavos={divida.valorCentavos} />
-                </button>
-              </li>
-            ))}
+                    <Dinheiro centavos={divida.valorCentavos} />
+                  </button>
+                </li>
+              )
+            })}
           </ul>
         </details>
       )}

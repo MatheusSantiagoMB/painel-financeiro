@@ -134,6 +134,8 @@ describe('montarImportacao', () => {
           valorCentavos: 10001,
           primeiroMes: '2027-01',
           vezes: 2,
+          parcelaNumero: 2,
+          parcelaTotal: 3,
         },
       },
     ])

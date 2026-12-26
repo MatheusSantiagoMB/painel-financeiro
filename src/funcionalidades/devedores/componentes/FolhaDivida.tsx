@@ -11,7 +11,7 @@ import { Input } from '@/componentes/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/componentes/ui/native-select'
 import { type ContaComDias, diasDoCartao } from '@/dominio/cartao'
 import { formatarMes, mesDaData, somarMesesAoMes } from '@/dominio/datas'
-import { comoLancamentos } from '@/dominio/devedores'
+import { comoLancamentos, parcelasAnotadas } from '@/dominio/devedores'
 import { centavosParaCampo } from '@/dominio/dinheiro'
 import { mensagemDoErro } from '@/lib/erros'
 import { novoId } from '@/lib/firebase'
@@ -63,7 +63,8 @@ export function FolhaDivida(props: Props) {
       valor: atual ? centavosParaCampo(atual.valorCentavos) : '',
       // O que se compra hoje costuma vir na fatura do mês que vem.
       primeiroMes: atual?.primeiroMes ?? somarMesesAoMes(mesAtual, 1),
-      vezes: String(atual?.vezes ?? 1),
+      parcela: String(atual?.parcelaNumero ?? 1),
+      total: String(atual?.parcelaTotal ?? atual?.vezes ?? 1),
       contaId: atual ? (atual.contaId ?? '') : (cartoes[0]?.id ?? ''),
     },
   })
@@ -71,7 +72,10 @@ export function FolhaDivida(props: Props) {
 
   const ficouMinha = deQuem === MINHA
 
-  async function aoEnviar(dados: DadosDivida) {
+  async function aoEnviar(formulario: DadosDivida) {
+    const { parcelaNumero, parcelaTotal } = formulario
+    const vezes = parcelasAnotadas(parcelaNumero ?? 1, parcelaTotal ?? 1, atual)
+    const dados = { ...formulario, vezes }
     const cartao = diasDoCartao(contas.find((c) => c.id === dados.contaId))
     if (ficouMinha && !categoriaId) {
       setSemCategoria(true)
@@ -167,22 +171,32 @@ export function FolhaDivida(props: Props) {
             />
           )}
         </Campo>
+        <Campo rotulo="Valor da parcela (R$)" erro={errors.valor?.message}>
+          {(controle) => (
+            <Input
+              {...controle}
+              {...register('valor')}
+              inputMode="decimal"
+              placeholder="0,00"
+              autoComplete="off"
+              className="tabular-nums"
+            />
+          )}
+        </Campo>
         <div className="grid grid-cols-2 gap-4">
-          <Campo rotulo="Valor da parcela (R$)" erro={errors.valor?.message}>
+          <Campo rotulo="Está na parcela" erro={errors.parcela?.message}>
             {(controle) => (
               <Input
                 {...controle}
-                {...register('valor')}
-                inputMode="decimal"
-                placeholder="0,00"
+                {...register('parcela')}
+                inputMode="numeric"
                 autoComplete="off"
-                className="tabular-nums"
               />
             )}
           </Campo>
-          <Campo rotulo="Quantas parcelas" erro={errors.vezes?.message}>
+          <Campo rotulo="Quantas parcelas" erro={errors.total?.message}>
             {(controle) => (
-              <Input {...controle} {...register('vezes')} inputMode="numeric" autoComplete="off" />
+              <Input {...controle} {...register('total')} inputMode="numeric" autoComplete="off" />
             )}
           </Campo>
         </div>
@@ -202,7 +216,7 @@ export function FolhaDivida(props: Props) {
         )}
         <Campo
           rotulo="Primeira fatura"
-          ajuda="Se a compra já está no meio, conte só as parcelas que faltam."
+          ajuda="A fatura em que vem a parcela acima."
           erro={errors.primeiroMes?.message}
         >
           {(controle) => (

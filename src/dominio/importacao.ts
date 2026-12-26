@@ -225,6 +225,8 @@ export function montarImportacao(
         valorCentavos: -daOutra,
         primeiroMes: faturaMes,
         vezes: faltam,
+        parcelaNumero: linha.parcelaNumero,
+        parcelaTotal: linha.parcelaTotal,
       },
     })
   }

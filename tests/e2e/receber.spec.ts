@@ -77,6 +77,24 @@ test('a receber: parcelas por mês, pagamento, atraso, e nada disso vira gasto',
     true,
   )
 
+  // Uma compra que já estava no meio conta só as parcelas que faltam.
+  await page.getByRole('button', { name: 'Anotar compra' }).click()
+  await folha(page).getByLabel('O que foi').fill('Mala')
+  await folha(page).getByLabel('Valor da parcela').fill('10')
+  await folha(page).getByLabel('Está na parcela').fill('13')
+  await folha(page).getByLabel('Quantas parcelas').fill('12')
+  await folha(page)
+    .getByLabel('Primeira fatura')
+    .selectOption({ label: formatarMes(mes) })
+  await folha(page).getByRole('button', { name: 'Salvar compra' }).click()
+  await expect(folha(page)).toContainText('Passa do total de parcelas')
+  await folha(page).getByLabel('Está na parcela').fill('5')
+  await folha(page).getByRole('button', { name: 'Salvar compra' }).click()
+  await expect(folha(page)).toBeHidden()
+  await expect(ficha.getByRole('button', { name: /Mala/ })).toContainText(
+    `parcela 5 de 12, até ${formatarMes(somarMesesAoMes(mes, 7))}`,
+  )
+
   // Nada disso muda a conta nem a lista.
   await irPara(page, 'Lançamentos')
   await expect(page.getByText('Nada registrado em')).toBeVisible()

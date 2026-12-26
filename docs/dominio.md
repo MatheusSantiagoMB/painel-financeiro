@@ -60,6 +60,7 @@ Casos de teste:
 - O pagamento guarda em `faturaMes` a fatura que ele paga e não entra no total de compras dela.
 - Limite usado = tudo que ainda não foi pago, com parcelas futuras e as compras de outras pessoas feitas no cartão.
 - **Fatura com compras de outra pessoa:** o app mostra o total do banco, as minhas despesas e as de cada pessoa. O pagamento registrado é só a sua parte; a outra entra e sai sem passar pelo saldo. No extrato importado, o que passa do que o dono devia é a parte da outra pessoa, e o Pix dela vira recebimento em A receber.
+- As minhas compras da fatura vêm separadas em fixas, parceladas, variáveis e da casa, com o total de cada tipo, pela mesma regra do Resumo do mês.
 - O pagamento feito por transferência comum quita a última fatura que fechou.
 - Mudar os dias recalcula só faturas abertas e futuras, como a tela avisa, e nenhuma compra volta para uma que já fechou. A troca que daria outro mês a todas as faturas é recusada se o cartão já tem compras.
 - Início e avisos olham a aberta e as três que fecharam antes dela.
@@ -113,7 +114,7 @@ O Início mostra o mês pelo que **sai do bolso**:
 ## A receber
 
 - Compras de outra pessoa no cartão do dono. **Nunca entram** em gastos, entradas, saldo nem teto.
-- Cada compra guarda o valor da parcela, a primeira fatura e quantas parcelas. O mês é o do vencimento da fatura.
+- Cada compra guarda o valor da parcela, a primeira fatura e quantas parcelas faltam. Na que já estava no meio, guarda também o número da parcela e o total ("5 de 12"). O mês é o do vencimento da fatura.
 - O que a pessoa paga quita primeiro o mês mais antigo, mesmo em partes. Mês anterior ao atual com algo a pagar é atraso.
 - **De quem é a compra** pode mudar depois. A compra sai de um lado e entra no outro na mesma gravação, com todas as parcelas escolhidas, e o total da fatura não muda. O id novo começa com o antigo: trazer a fatura de novo não duplica.
 - **Marcar como recebido** registra tudo que falta até o mês. "Recebi outro valor" aceita uma parte.
