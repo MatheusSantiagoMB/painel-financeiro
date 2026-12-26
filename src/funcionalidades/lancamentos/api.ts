@@ -1,15 +1,22 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { getDocs, orderBy, query, where } from 'firebase/firestore/lite'
 import {
-  CAMPOS_DE_OUTRAS_FASES,
-  type DadosLancamento,
-  montarLancamentos,
-} from '@/dominio/lancamentos'
+  queryOptions,
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
+import { getDocs, orderBy, query, where } from 'firebase/firestore/lite'
+import { type Escopo, parcelasDoEscopo } from '@/dominio/cartao'
+import { CAMPOS_DE_OUTRAS_FASES, type CamposLancamento } from '@/dominio/lancamentos'
 import { apagar, colecao, criar, editar, gravar } from '@/lib/firebase'
 import { esquemaLancamento, type Lancamento } from './esquema'
 
-export function useLancamentosDoMes(uid: string, mes: string) {
-  return useQuery({
+// No mesmo dia, o que foi lançado por último vem primeiro.
+const doMaisNovo = (lancamentos: Lancamento[]) =>
+  lancamentos.sort((a, b) => b.data.localeCompare(a.data) || b.criadoEm - a.criadoEm)
+
+const opcoesDoMes = (uid: string, mes: string) =>
+  queryOptions({
     queryKey: ['lancamentos', uid, { mes }],
     queryFn: async (): Promise<Lancamento[]> => {
       const resposta = await getDocs(
@@ -19,12 +26,60 @@ export function useLancamentosDoMes(uid: string, mes: string) {
           orderBy('data', 'desc'),
         ),
       )
-      // No mesmo dia, o que foi lançado por último vem primeiro.
-      return resposta.docs
-        .map((d) => d.data())
-        .sort((a, b) => b.data.localeCompare(a.data) || b.criadoEm - a.criadoEm)
+      return doMaisNovo(resposta.docs.map((d) => d.data()))
     },
   })
+
+export const useLancamentosDoMes = (uid: string, mes: string) => useQuery(opcoesDoMes(uid, mes))
+
+/** Uma consulta por mês: as outras telas já trouxeram parte deles. */
+export const useLancamentosDosMeses = (uid: string, meses: string[]) =>
+  useQueries({ queries: meses.map((mes) => opcoesDoMes(uid, mes)) })
+
+const opcoesDaFatura = (uid: string, contaId: string, faturaMes: string) =>
+  queryOptions({
+    queryKey: ['lancamentos', uid, { contaId, faturaMes }],
+    queryFn: async (): Promise<Lancamento[]> => {
+      const resposta = await getDocs(
+        query(
+          colecao(uid, 'lancamentos', esquemaLancamento),
+          where('contaId', '==', contaId),
+          where('faturaMes', '==', faturaMes),
+          orderBy('data', 'desc'),
+        ),
+      )
+      return doMaisNovo(resposta.docs.map((d) => d.data()))
+    },
+  })
+
+export const useFatura = (uid: string, contaId: string, faturaMes: string) =>
+  useQuery(opcoesDaFatura(uid, contaId, faturaMes))
+
+export const useFaturas = (uid: string, faturas: { contaId: string; faturaMes: string }[]) =>
+  useQueries({ queries: faturas.map((f) => opcoesDaFatura(uid, f.contaId, f.faturaMes)) })
+
+/** As parcelas da mesma compra que a mudança alcança, lidas agora. */
+export async function buscarParcelas(
+  uid: string,
+  { parcelamentoId, parcelaNumero }: Lancamento,
+  escopo: Escopo,
+): Promise<Lancamento[]> {
+  const resposta = await getDocs(
+    query(
+      colecao(uid, 'lancamentos', esquemaLancamento),
+      where('parcelamentoId', '==', parcelamentoId),
+    ),
+  )
+  return parcelasDoEscopo(
+    resposta.docs.map((d) => d.data()),
+    parcelaNumero ?? 1,
+    escopo,
+  )
+}
+
+export interface DocumentoDoLancamento {
+  id: string
+  campos: Partial<CamposLancamento> & { faturaMes?: string | null }
 }
 
 // Também depois de erro: a gravação pode ter chegado ao servidor sem a resposta voltar.
@@ -38,10 +93,9 @@ function useAtualizarDepois(uid: string) {
 
 export function useSalvarLancamento(uid: string) {
   return useMutation({
-    // Na edição de transferência, `id` é o transferenciaId: as pontas têm id derivado dele.
-    mutationFn: ({ id, novo, dados }: { id: string; novo: boolean; dados: DadosLancamento }) =>
+    /** Os documentos vêm prontos do domínio. Na edição, só os campos que mudam. */
+    mutationFn: ({ novo, documentos }: { novo: boolean; documentos: DocumentoDoLancamento[] }) =>
       gravar(async (t) => {
-        const documentos = montarLancamentos(id, dados)
         if (novo) {
           await criar(
             t,

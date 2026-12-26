@@ -58,15 +58,18 @@ Casos de teste:
 
 - Situação: **aberta** até a véspera do fechamento, **fechada** do fechamento ao vencimento, **vencida** depois se faltar pagar, **paga** quando os pagamentos cobrem o total.
 - O pagamento guarda em `faturaMes` a fatura que ele paga e não entra no total de compras dela.
-- Limite disponível = limite menos tudo que ainda não foi pago, incluindo parcelas futuras.
-- Mudar o dia de fechamento recalcula só faturas abertas e futuras, depois de confirmar com o usuário.
+- Limite usado = tudo que ainda não foi pago, com parcelas futuras e as compras de Te deve feitas no cartão.
+- **Fatura dividida com Te deve:** o app mostra a sua parte e o total do banco. O pagamento registrado é só a sua parte; a outra entra e sai sem passar pelo saldo. No extrato importado, o que passa do que o dono devia é a parte da outra pessoa, e o Pix dela vira recebimento em Te deve.
+- O pagamento feito por transferência comum quita a última fatura que fechou.
+- Mudar os dias recalcula só faturas abertas e futuras, como a tela avisa, e nenhuma compra volta para uma que já fechou. A troca que daria outro mês a todas as faturas é recusada se o cartão já tem compras.
+- Início e avisos olham a aberta e as três que fecharam antes dela.
 
 ## Parcelas
 
 - De 2 a 48. Todas são criadas de uma vez, uma por mês, com a data da compra somada mês a mês.
 - A sobra de centavos vai para as primeiras: R$ 100,00 em 3x = 33,34 + 33,33 + 33,33. A soma é sempre igual ao total.
 - Compra em 31/01, segunda parcela em 28/02 e terceira em 31/03 (sempre a partir da data original).
-- Ao apagar ou editar: "só esta", "esta e as próximas" ou "todas".
+- Ao apagar ou editar: "só esta", "esta e as próximas" ou "todas". Editar leva só o campo que mudou.
 
 ## Gastos e entradas fixos (recorrências)
 
@@ -93,16 +96,22 @@ Casos de teste:
 - Cada compra guarda o valor da parcela, a primeira fatura e quantas parcelas. O mês é o do vencimento da fatura.
 - O que a pessoa paga quita primeiro o mês mais antigo, mesmo em partes. Mês anterior ao atual com algo a pagar é atraso.
 
+## Seus dados: cópia, planilha e recomeço
+
+- A cópia completa (JSON) leva tudo do painel individual; a área Casa não entra. A planilha (CSV com `;`) leva os lançamentos, e texto que viraria fórmula ganha um apóstrofo.
+- A cópia não leva a conta e a categoria escolhidas para receber a parte da Casa: é só escolher de novo.
+- Recomeçar apaga o painel individual depois de escrever APAGAR.
+
 ## Trazer dados de um arquivo
 
 - O arquivo inteiro é conferido antes. Um registro errado, ou de uma conta que não existe, recusa tudo.
 - O que já está no app nunca muda. É igual o que tem o mesmo id ou, entre contas, categorias, fixos, metas e pessoas, o mesmo nome.
 - Trazer o mesmo arquivo de novo não duplica. O que foi apagado no app volta.
-- Valor guardado e compra só entram junto com a meta ou a pessoa nova: somar de novo dobraria o valor.
+- Valor guardado e compra não entram em meta ou pessoa criada à mão com o mesmo nome: somar de novo dobraria o valor. Na mesma meta ou pessoa (mesmo id), entra o que faltar.
 
 ## Avisos do Início
 
-- No máximo três, nesta ordem: quem está em atraso, quem deve no mês atual e gastos fixos que vencem em até 3 dias.
+- No máximo três, nesta ordem: fatura que vence em até 5 dias ou já venceu, quem está em atraso, quem deve no mês atual, limite do cartão a partir de 80% e gastos fixos que vencem em até 3 dias.
 - O teto avisa no próprio lugar, em 80%, 100% e quando passa.
 - Só aparecem com o app aberto. Aviso com o app fechado exige servidor (plano Blaze).
 
@@ -115,10 +124,17 @@ Casos de teste:
 ## Importação (OFX e CSV)
 
 - Lida no navegador; o arquivo não é enviado a lugar nenhum. OFX brasileiro costuma vir em Windows-1252: respeite a codificação do cabeçalho.
-- O usuário escolhe a conta, vê a prévia e confirma.
-- **Sem duplicar:** o id do documento é `imp_` + SHA-256 de `contaId` + identificador do banco (FITID). Sem FITID: data + valor + descrição original inteira + número de ordem entre linhas idênticas do mesmo arquivo.
-- Linha já importada aparece como "já existe" e nunca sobrescreve edições do usuário.
-- Mesmo valor e data a até 3 dias de um lançamento manual: "parece repetido", desmarcada por padrão.
+- Formatos: fatura do Nubank em CSV (`date,title,amount`), só em cartão, e extrato em OFX. O usuário escolhe a conta, vê a prévia e confirma.
+- **Sem duplicar:** o id é `imp_` + SHA-256 da conta + identificador do banco (FITID). Sem ele: data + descrição + valor + número de ordem entre linhas idênticas.
+- **Parcela** usa conta + descrição + total de parcelas + fatura da primeira, sem valor nem data. A importação já cria as que faltam; a fatura seguinte reconhece a parcela 2 e não repete.
+- A fatura é a que o usuário confirma (o nome do arquivo traz o vencimento), e não a calculada pela data.
+- **De quem é:** minha, de quem está em Te deve, ou metade. A parte da outra pessoa vira compra no Te deve, e não gasto. Na metade, o centavo que sobra é do dono do cartão. Estorno é sempre do dono.
+- Linha já importada aparece como "já está no app" e nunca sobrescreve edições.
+- Mesmo valor e data a até 3 dias de um lançamento feito de outro jeito, ou 10 dias de um fixo, lançado ou por lançar: "parece repetido", desmarcada. Vale também para a transferência que veio do extrato da outra conta e para a compra anotada à mão em Te deve, pelo valor inteiro ou pela metade.
+- O mesmo arquivo em outro mês de fatura é recusado: as parcelas entrariam de novo.
+- No cartão, pagamento recebido fica de fora e o que volta pede uma categoria: é estorno, não renda.
+- A categoria sugerida é a da última vez da loja; sem isso, um palpite pelo nome.
+- No extrato, a linha pode ser transferência para outra conta. "Fatura" já vem como pagamento do cartão, se houver um só; com mais de um, a pessoa escolhe.
 - Limite: arquivo de 5 MB.
 
 ## Casa (fatura dividida e caixinha)
@@ -138,15 +154,17 @@ Casos de teste:
 - Pagamento da fatura anterior fica fora. Linha não entendida aparece na tela, nunca some em silêncio.
 - O id da compra é `imp_` + SHA-256 dos campos dela e do número de ordem entre linhas idênticas: abrir o arquivo de novo não duplica nem apaga a divisão.
 
-## Avisos do painel
+## Gráficos
 
-Uma ideia por aviso, com número e tom neutro, sem julgar. No máximo três, por prioridade. Ignorar diferenças menores que R$ 20.
+- Os números saem da mesma função da lista (`calcularTotais`): o total do gráfico é sempre o da lista.
+- **Para onde foi o dinheiro:** gasto por categoria, já sem estornos, do maior para o menor.
+- O mês atual se compara com o mesmo pedaço do mês anterior; um mês fechado, com o anterior inteiro. Diferença menor que R$ 20 ou que 20% não aparece.
+- **O que entrou e o que saiu:** seis meses, a partir do primeiro com uso.
 
-- Categoria subiu 20% ou mais em relação ao mês anterior
-- Categoria nova com 15% ou mais dos gastos do mês
-- Ritmo 15% acima ou 10% abaixo do mês anterior
-- Fatura vence em até 5 dias
-- Limite do cartão ou orçamento acima de 80%
-- Parcelamento terminando neste mês
+## Patrimônio
 
-Comparar mês incompleto só com o mesmo intervalo de dias do mês anterior.
+- Total = saldo das contas + guardado que é meu + saldo dos cartões (negativo, só o que já foi comprado).
+- **Guardado** é o que fica fora das contas: caixinha, poupança, investimento. A pessoa informa o valor.
+- Dinheiro de outra pessoa aparece à parte e nunca soma.
+- Metas não entram: são uma separação mental de um dinheiro que já está em outro lugar.
+- Uma foto por mês, tirada quando o app abre. A última do mês é a que fica.

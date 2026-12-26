@@ -13,6 +13,8 @@ const esquemas: Esquemas = {
   devedores: simples,
   dividas: simples,
   recebimentos: simples,
+  guardados: simples,
+  fotosMensais: simples,
   lancamentos: simples,
 }
 const arquivo = (documentos: unknown[], versao = 1) =>

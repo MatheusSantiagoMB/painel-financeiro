@@ -28,7 +28,7 @@ A ideia vem do extrato conferido à mão: tinta petróleo no papel e **marca-tex
 - Todo texto passa de 5:1 de contraste sobre `background`, `card` e `muted`. O amarelo nunca é cor de texto.
 - Fonte única: Onest, servida pelo próprio site. Os números têm largura igual com `tabular-nums`.
 - Leveza: sem contorno em botão e lista; superfície branca só onde agrupa. Botões em pílula, raio base de 14 px.
-- **Assinatura:** o andamento é um traço de marca-texto (`Barra`), com um risco no dia de hoje. Traço além do risco é gasto mais rápido que os dias. As cores dos gráficos entram na fase 5.
+- **Assinatura:** o andamento é um traço de marca-texto (`Barra`), com um risco no dia de hoje. Traço além do risco é gasto mais rápido que os dias.
 
 Evite a cara padrão de modelo pronto: degradê roxo, cartões idênticos em grade, emoji como ícone.
 
@@ -45,24 +45,20 @@ Evite a cara padrão de modelo pronto: degradê roxo, cartões idênticos em gra
 ## Navegação
 
 - Computador: barra lateral. Celular: barra flutuante com Início, Lançamentos, Plano, Casa e o botão **+** no centro. O resto se abre pelo Início.
-- Telas: Início, Lançamentos, Plano (teto, fixos e metas), Te deve, Cartões, Patrimônio, Configurações. Uma tela só aparece no menu quando existe.
+- Telas: Início, Lançamentos, Plano (teto, fixos e metas), Te deve, Cartões, Gráficos, Patrimônio, Contas, Categorias, Seus dados, Configurações. Uma tela só aparece no menu quando existe.
 
-## Painel, de cima para baixo
+## Início, de cima para baixo
 
-1. Seletor de mês
-2. Saldo total; entradas, saídas e resultado do mês
-3. Avisos (até três)
-4. Ritmo de gastos: acumulado do mês contra o anterior
-5. Gastos por categoria: barras horizontais ordenadas, com "Outras" depois da sexta. Sem pizza
-6. Próximos vencimentos: faturas, recorrências e parcelas
-7. Entradas e saídas dos últimos 12 meses
-8. Últimos lançamentos
+1. Mês e quanto resta do teto
+2. Avisos (até três)
+3. Resumo, com um toque para cada tela: gastos, saldo, faturas, quem te deve, metas, patrimônio e gráficos
+4. Próximos 7 dias
 
-## Gráficos (Recharts)
+## Gráficos
 
-- Todo gráfico tem título que diz o que mostra, valores em reais no toque e a opção "ver como tabela".
-- Eixo de barras começa no zero.
-- Uma categoria mantém a mesma cor em todas as telas.
+- Feitos com HTML e CSS, sem biblioteca. Toda barra tem o valor escrito ao lado: o gráfico já é a tabela.
+- Barra começa no zero, 8 px de altura. Uma cor só para comparar categorias; verde e vermelho só para entrou e saiu.
+- Cada categoria leva à lista dos seus lançamentos.
 
 ## Textos
 

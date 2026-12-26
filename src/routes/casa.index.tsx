@@ -26,7 +26,7 @@ function InicioDaCasa() {
   const faturas = useFaturas()
   const caixinha = useCaixinha()
   const destino = useDestino(uid)
-  const contas = (useContas(uid).data ?? []).filter((c) => !c.arquivada)
+  const contas = (useContas(uid).data ?? []).filter((c) => !c.arquivada && c.tipo !== 'cartao')
   const categorias = (useCategorias(uid).data ?? []).filter(
     (c) => c.tipo === 'saida' && !c.arquivada,
   )

@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { toast } from 'sonner'
 import { BotaoOlho } from '@/componentes/BotaoOlho'
 import { Dinheiro } from '@/componentes/Dinheiro'
@@ -22,10 +22,14 @@ function Contas() {
   const saldos = useSaldos(uid, contas, dataDeHoje())
   const salvar = useSalvarConta(uid)
   const arquivar = useArquivar(uid, 'contas')
-  const [aberta, setAberta] = useState<Conta | 'nova' | null>(null)
-  const ativas = contas.filter((c) => !c.arquivada)
+  const [aberta, setAberta] = useState<Conta | 'nova' | 'cartao' | null>(null)
+  // Cartão é dívida, e não dinheiro: fica em lista própria e fora do saldo total.
+  const ativas = contas.filter((c) => !c.arquivada && c.tipo !== 'cartao')
+  const cartoes = contas.filter((c) => !c.arquivada && c.tipo === 'cartao')
   const arquivadas = contas.filter((c) => c.arquivada)
-  const editada = aberta !== 'nova' && aberta !== null ? aberta : undefined
+  const editada = typeof aberta === 'object' && aberta !== null ? aberta : undefined
+  const ehCartao = aberta === 'cartao' || editada?.tipo === 'cartao'
+  const objeto = ehCartao ? 'cartão' : 'conta'
 
   async function mudarArquivo(conta: Conta) {
     try {
@@ -65,28 +69,26 @@ function Contas() {
       </div>
       {saldos.isError && <EstadoErro erro={saldos.error} aoTentar={() => saldos.refetch()} />}
 
-      <ul className="flex flex-col">
-        {ativas.map((conta) => (
-          <li key={conta.id}>
-            <button
-              type="button"
-              onClick={() => setAberta(conta)}
-              className="-mx-2 flex min-h-16 w-[calc(100%+1rem)] items-center justify-between gap-4 rounded-lg px-2 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring"
-            >
-              <span className="min-w-0">
-                <span className="block truncate font-semibold">{conta.nome}</span>
-                <span className="text-sm text-muted-foreground">
-                  {TIPOS_DE_CONTA.find((t) => t.valor === conta.tipo)?.nome}
-                </span>
-              </span>
-              {saldoDe(conta)}
-            </button>
-          </li>
-        ))}
-      </ul>
+      <Lista contas={ativas} saldoDe={saldoDe} aoAbrir={setAberta} />
       <Button className="self-start" onClick={() => setAberta('nova')}>
         Nova conta
       </Button>
+
+      <section aria-labelledby="cartoes" className="flex flex-col gap-3">
+        <h2 id="cartoes" className="text-lg font-semibold">
+          Cartões de crédito
+        </h2>
+        {cartoes.length > 0 ? (
+          <Lista contas={cartoes} saldoDe={saldoDe} aoAbrir={setAberta} />
+        ) : (
+          <p className="text-muted-foreground">
+            Cadastre o cartão para ver a fatura, as parcelas e quanto falta pagar.
+          </p>
+        )}
+        <Button variant="outline" className="self-start" onClick={() => setAberta('cartao')}>
+          Novo cartão
+        </Button>
+      </section>
 
       {arquivadas.length > 0 && (
         <section aria-labelledby="arquivadas" className="flex flex-col gap-2">
@@ -119,30 +121,63 @@ function Contas() {
 
       {aberta && (
         <Folha
-          titulo={editada ? 'Editar conta' : 'Nova conta'}
+          titulo={editada ? `Editar ${objeto}` : ehCartao ? 'Novo cartão' : 'Nova conta'}
           aoFechar={() => setAberta(null)}
           ocupada={salvar.isPending || arquivar.isPending}
         >
           <FormularioConta
+            cartao={ehCartao}
             conta={editada}
-            textoDoBotao="Salvar conta"
+            textoDoBotao={`Salvar ${objeto}`}
             aoSalvar={async (id, dados) => {
               await salvar.mutateAsync({ id, nova: !editada, dados })
-              toast.success('Conta salva')
+              toast.success(ehCartao ? 'Cartão salvo' : 'Conta salva')
               setAberta(null)
             }}
           />
-          {editada && ativas.length > 1 && (
+          {editada && (ehCartao || ativas.length > 1) && (
             <Button
               variant="ghost"
               disabled={arquivar.isPending}
               onClick={() => mudarArquivo(editada)}
             >
-              Arquivar conta
+              Arquivar {objeto}
             </Button>
           )}
         </Folha>
       )}
     </div>
+  )
+}
+
+interface PropsDaLista {
+  contas: Conta[]
+  saldoDe: (conta: Conta) => ReactNode
+  aoAbrir: (conta: Conta) => void
+}
+
+function Lista({ contas, saldoDe, aoAbrir }: PropsDaLista) {
+  return (
+    <ul className="flex flex-col">
+      {contas.map((conta) => (
+        <li key={conta.id}>
+          <button
+            type="button"
+            onClick={() => aoAbrir(conta)}
+            className="-mx-2 flex min-h-16 w-[calc(100%+1rem)] items-center justify-between gap-4 rounded-2xl px-2 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring"
+          >
+            <span className="min-w-0">
+              <span className="block truncate font-semibold">{conta.nome}</span>
+              <span className="text-sm text-muted-foreground">
+                {conta.tipo === 'cartao'
+                  ? `Fecha dia ${conta.diaFechamento}, vence dia ${conta.diaVencimento}`
+                  : TIPOS_DE_CONTA.find((t) => t.valor === conta.tipo)?.nome}
+              </span>
+            </span>
+            {saldoDe(conta)}
+          </button>
+        </li>
+      ))}
+    </ul>
   )
 }

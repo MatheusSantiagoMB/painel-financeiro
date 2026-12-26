@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { LIMITE_DE_PARCELAS } from '@/dominio/cartao'
 import { dataValida, somarMeses } from '@/dominio/datas'
 import { LIMITE_CENTAVOS, lerDinheiro } from '@/dominio/dinheiro'
 import type { DadosLancamento } from '@/dominio/lancamentos'
@@ -56,11 +57,25 @@ export interface CamposFormulario {
   contaDestinoId: string
   categoriaId: string
   oculto: boolean
+  /** Em quantas vezes. Só vale para gasto novo no cartão. */
+  vezes: string
 }
 
-/** Descrição em branco usa o nome da categoria, para lançar rápido. */
-export function criarFormulario(hoje: string, nomeDaCategoria: (id: string) => string | undefined) {
-  const limite = somarMeses(hoje, 12)
+export interface Formulario {
+  dados: DadosLancamento
+  vezes: number
+}
+
+/**
+ * Descrição em branco usa o nome da categoria, para lançar rápido. A parcela pode estar mais
+ * longe que um ano.
+ */
+export function criarFormulario(
+  hoje: string,
+  nomeDaCategoria: (id: string) => string | undefined,
+  { ehParcela = false } = {},
+) {
+  const limite = somarMeses(hoje, ehParcela ? 12 * 5 : 12)
   return z
     .object({
       tipo: z.enum(['entrada', 'saida', 'transferencia']),
@@ -73,8 +88,14 @@ export function criarFormulario(hoje: string, nomeDaCategoria: (id: string) => s
       contaDestinoId: z.string(),
       categoriaId: z.string(),
       oculto: z.boolean(),
+      vezes: z
+        .string()
+        .trim()
+        .regex(/^\d{1,2}$/, 'Escreva só o número')
+        .transform(Number)
+        .refine((n) => n >= 1 && n <= LIMITE_DE_PARCELAS, `Use de 1 a ${LIMITE_DE_PARCELAS}`),
     })
-    .transform((campos, contexto): DadosLancamento => {
+    .transform((campos, contexto): Formulario => {
       const erro = (campo: keyof CamposFormulario, message: string) =>
         contexto.addIssue({ code: 'custom', path: [campo], message })
       const { tipo, data, contaId, contaDestinoId, categoriaId, descricao } = campos
@@ -87,24 +108,30 @@ export function criarFormulario(hoje: string, nomeDaCategoria: (id: string) => s
         if (!contaDestinoId) erro('contaDestinoId', 'Escolha a conta que recebe')
         else if (contaDestinoId === contaId) erro('contaDestinoId', 'Escolha uma conta diferente')
         return {
-          tipo,
-          data,
-          contaId,
-          contaDestinoId,
-          valorCentavos: valorCentavos ?? 0,
-          descricao: descricao || 'Transferência',
+          vezes: 1,
+          dados: {
+            tipo,
+            data,
+            contaId,
+            contaDestinoId,
+            valorCentavos: valorCentavos ?? 0,
+            descricao: descricao || 'Transferência',
+          },
         }
       }
       const categoria = nomeDaCategoria(categoriaId)
       if (!categoria) erro('categoriaId', 'Escolha a categoria')
       return {
-        tipo,
-        data,
-        contaId,
-        categoriaId,
-        valorCentavos: valorCentavos ?? 0,
-        descricao: descricao || (categoria ?? ''),
-        ocultoNasAnalises: campos.oculto,
+        vezes: tipo === 'saida' ? campos.vezes : 1,
+        dados: {
+          tipo,
+          data,
+          contaId,
+          categoriaId,
+          valorCentavos: valorCentavos ?? 0,
+          descricao: descricao || (categoria ?? ''),
+          ocultoNasAnalises: campos.oculto,
+        },
       }
     })
 }

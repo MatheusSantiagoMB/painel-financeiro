@@ -45,8 +45,8 @@ Os arquivos de `modelos/` já foram usados em um protótipo com esta stack. **Co
 1. `git init -b main`. Crie `.nvmrc` com `24` e um `.gitignore` com `node_modules`, `dist`, `.env*`, `!.env.example`, `firebase.auth.json`, `.firebase`, `*-debug.log`, `test-results`, `playwright-report`, `.claude/settings.local.json`, `*.ofx`, `*.csv` e `*service-account*.json`.
 2. Crie o app Vite (`react-ts`) em uma pasta temporária **fora do projeto** e traga os arquivos, sem sobrescrever este kit. Remova o oxlint, os exemplos e `public/icons.svg`.
 3. Instale:
-   - uso: `firebase @tanstack/react-query @tanstack/react-router @tanstack/react-table react-hook-form @hookform/resolvers zod recharts react-is date-fns sonner lucide-react`
-   - desenvolvimento: `tailwindcss @tailwindcss/vite @tanstack/router-plugin @biomejs/biome vitest jsdom @testing-library/react @testing-library/user-event @testing-library/jest-dom @playwright/test firebase-tools @firebase/rules-unit-testing`
+   - uso: `firebase @tanstack/react-query @tanstack/react-router react-hook-form @hookform/resolvers zod  sonner lucide-react`
+   - desenvolvimento: `tailwindcss @tailwindcss/vite @tanstack/router-plugin @biomejs/biome vitest @playwright/test firebase-tools @firebase/rules-unit-testing`
    - Nunca use `--force` nem `--legacy-peer-deps`. Conflito de versão se resolve escolhendo versões compatíveis.
 4. Copie de `modelos/`: `vite.config.ts`, `vitest.regras.config.ts`, `biome.json`, `firebase.json`, `firestore.rules`, `firestore.indexes.json`, `firebase.auth.exemplo.json`, `tests/`, `scripts/`, `.github/` e `env.exemplo` (como `.env.example`).
 5. TypeScript:

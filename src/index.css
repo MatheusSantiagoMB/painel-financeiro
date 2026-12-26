@@ -1,9 +1,11 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "shadcn/tailwind.css";
 @import "@fontsource-variable/onest";
 
 @custom-variant dark (&:is(.dark *));
+/* O Radix marca o que está aberto ou fechado em data-state. */
+@custom-variant data-open (&[data-state="open"]);
+@custom-variant data-closed (&[data-state="closed"]);
 
 /* Os tokens estão explicados em docs/design.md. */
 @theme inline {

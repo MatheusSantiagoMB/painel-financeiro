@@ -7,7 +7,7 @@ App web de finanças pessoais, em português do Brasil e em reais. Uso pessoal, 
 
 ## Stack
 
-React 19, TypeScript 7 (strict), Vite 8, Tailwind CSS 4, shadcn/ui, TanStack Router e Query, React Hook Form, Zod 4, Recharts, Sonner, Lucide. Firebase (Auth com Google e Firestore). Biome, Vitest, Testing Library, Playwright. GitHub Actions e GitHub Pages. Node 24, npm.
+React 19, TypeScript 7 (strict), Vite 8, Tailwind CSS 4, componentes do shadcn/ui já copiados, TanStack Router e Query, React Hook Form, Zod 4, Sonner, Lucide. Firebase (Auth com Google e Firestore). Biome, Vitest, Playwright. GitHub Actions e GitHub Pages. Node 24, npm.
 
 ## Comandos
 

@@ -193,7 +193,9 @@ service cloud.firestore {
     function dividaValida(d) {
       let campos = ['devedorId', 'descricao', 'valorCentavos', 'primeiroMes', 'vezes', 'criadoEm',
         'atualizadoEm'];
-      return d.keys().hasOnly(campos) && d.keys().hasAll(campos)
+      // contaId é o cartão em que a compra foi feita. As compras anotadas antes dele não têm.
+      return d.keys().hasOnly(campos.concat(['contaId'])) && d.keys().hasAll(campos)
+        && textoOuNulo(d.get('contaId', null), 128)
         && texto(d.devedorId, 1, 128)
         && texto(d.descricao, 1, 140)
         && centavos(d.valorCentavos) && d.valorCentavos > 0
@@ -207,6 +209,23 @@ service cloud.firestore {
         && texto(d.devedorId, 1, 128)
         && centavos(d.valorCentavos) && d.valorCentavos > 0
         && dataValida(d.data);
+    }
+
+    // Dinheiro guardado fora das contas. `meu` falso é de outra pessoa e não soma no patrimônio.
+    function guardadoValido(d) {
+      let campos = ['nome', 'valorCentavos', 'meu', 'criadoEm', 'atualizadoEm'];
+      return d.keys().hasOnly(campos) && d.keys().hasAll(campos)
+        && nomeValido(d.nome)
+        && centavos(d.valorCentavos) && d.valorCentavos >= 0
+        && d.meu is bool;
+    }
+
+    // O id é o mês.
+    function fotoValida(d, id) {
+      let campos = ['patrimonioCentavos', 'criadoEm', 'atualizadoEm'];
+      return d.keys().hasOnly(campos) && d.keys().hasAll(campos)
+        && mesValido(id)
+        && centavos(d.patrimonioCentavos);
     }
 
     function pessoaValida(d, email) {
@@ -384,6 +403,22 @@ service cloud.firestore {
         allow create: if ehDono(uid) && recebimentoValido(request.resource.data)
           && carimbosNovos(request.resource.data);
         allow update: if ehDono(uid) && recebimentoValido(request.resource.data)
+          && carimbosEditados(request.resource.data, resource.data);
+      }
+
+      match /guardados/{id} {
+        allow read, delete: if ehDono(uid);
+        allow create: if ehDono(uid) && guardadoValido(request.resource.data)
+          && carimbosNovos(request.resource.data);
+        allow update: if ehDono(uid) && guardadoValido(request.resource.data)
+          && carimbosEditados(request.resource.data, resource.data);
+      }
+
+      match /fotosMensais/{id} {
+        allow read, delete: if ehDono(uid);
+        allow create: if ehDono(uid) && fotoValida(request.resource.data, id)
+          && carimbosNovos(request.resource.data);
+        allow update: if ehDono(uid) && fotoValida(request.resource.data, id)
           && carimbosEditados(request.resource.data, resource.data);
       }
 

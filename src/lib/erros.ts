@@ -12,6 +12,8 @@ const MENSAGENS: Record<string, string> = {
     'O banco recusou a operação. Se você já usava o app, saia e entre de novo; se continuar, as regras precisam de revisão.',
   'not-found': 'Este registro não existe mais. Ele pode ter sido apagado em outro aparelho.',
   'resource-exhausted': 'A cota gratuita de hoje acabou. O banco volta a responder amanhã.',
+  'cartao/muda-o-mes':
+    'Essa troca mudaria o mês de todas as faturas deste cartão. Crie outro cartão com os dias novos e arquive este.',
   'failed-precondition':
     'O banco ainda está preparando esta consulta. Tente daqui a alguns minutos.',
 }

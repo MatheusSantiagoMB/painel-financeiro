@@ -58,6 +58,16 @@ const modelos = {
     primeiroMes: '2027-01',
     vezes: 3,
   },
+  'dividas/v2': {
+    devedorId: 'd1',
+    contaId: 'cartao',
+    descricao: 'Compra no cartão',
+    valorCentavos: 5000,
+    primeiroMes: '2027-01',
+    vezes: 1,
+  },
+  'guardados/g1': { nome: 'Caixinha fictícia', valorCentavos: 100000, meu: true },
+  'fotosMensais/2026-12': { patrimonioCentavos: -5000 },
   'recebimentos/r1': { devedorId: 'd1', valorCentavos: 5000, data: '2026-12-25' },
   'metas/m1': { nome: 'Reserva', alvoCentavos: 1000000, prazo: '2028-09' },
   'metas/m1/movimentos/v1': { valorCentavos: 5000, data: '2026-12-25' },
@@ -111,6 +121,10 @@ const recusados: [keyof typeof modelos, string, Record<string, unknown>][] = [
   ['dividas/v1', '49 parcelas', { vezes: 49 }],
   ['dividas/v1', 'mês inválido', { primeiroMes: '2027-13' }],
   ['dividas/v1', 'sem pessoa', { devedorId: '' }],
+  ['dividas/v2', 'cartão que não é texto', { contaId: 1 }],
+  ['guardados/g1', 'valor negativo', { valorCentavos: -1 }],
+  ['guardados/g1', 'dono que não é sim ou não', { meu: 'eu' }],
+  ['fotosMensais/2026-12', 'valor quebrado', { patrimonioCentavos: 1.5 }],
   ['recebimentos/r1', 'valor zero', { valorCentavos: 0 }],
   ['recebimentos/r1', 'data inválida', { data: '2026-02-30' }],
   ['metas/m1', 'alvo zero', { alvoCentavos: 0 }],
@@ -134,4 +148,8 @@ it('a consulta do teto que vale no mês é aceita', async () => {
       ),
     ),
   )
+})
+
+it('a foto do patrimônio só aceita um mês como id', async () => {
+  await assertFails(setDoc(em('fotosMensais/hoje'), { patrimonioCentavos: 1, ...carimbos() }))
 })

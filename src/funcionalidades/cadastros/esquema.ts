@@ -34,7 +34,7 @@ export const esquemaCategoria = z.object({
 })
 export type Categoria = z.infer<typeof esquemaCategoria>
 
-// Cartão entra na fase 6 e investimento, na 9.
+/** Dinheiro que existe agora. Cartão é dívida: não soma no saldo. */
 export const TIPOS_DE_CONTA = [
   { valor: 'corrente', nome: 'Conta corrente' },
   { valor: 'poupanca', nome: 'Poupança' },
@@ -44,18 +44,38 @@ export const TIPOS_DE_CONTA = [
 export const formularioConta = z
   .object({
     nome,
-    tipo: z.enum(['corrente', 'poupanca', 'dinheiro']),
+    tipo: z.enum(['corrente', 'poupanca', 'dinheiro', 'cartao']),
     saldo: z.string(),
     negativo: z.boolean(),
+    limite: z.string(),
+    fechamento: z.string(),
+    vencimento: z.string(),
   })
-  .transform(({ saldo, negativo, ...resto }, contexto) => {
+  .transform(({ nome, tipo, saldo, negativo, limite, fechamento, vencimento }, contexto) => {
+    const erro = (path: string, message: string) =>
+      contexto.addIssue({ code: 'custom', path: [path], message })
     // Campo vazio é zero: quem começa agora não precisa saber o saldo.
-    const valor = saldo.trim() === '' ? 0 : lerDinheiro(saldo)
-    if (valor === null) {
-      contexto.addIssue({ code: 'custom', path: ['saldo'], message: 'Escreva como 1.234,56' })
-      return z.NEVER
+    const lerCampo = (campo: string, texto: string) => {
+      const valor = texto.trim() === '' ? 0 : lerDinheiro(texto)
+      if (valor === null) erro(campo, 'Escreva como 1.234,56')
+      return valor ?? 0
     }
-    return { ...resto, saldoInicialCentavos: negativo && valor > 0 ? -valor : valor }
+    if (tipo === 'cartao') {
+      const lerDia = (campo: string, texto: string) => {
+        const numero = /^\d{1,2}$/.test(texto.trim()) ? Number(texto) : 0
+        if (numero < 1 || numero > 31) erro(campo, 'Um dia de 1 a 31')
+        return numero
+      }
+      return {
+        nome,
+        tipo,
+        limiteCentavos: lerCampo('limite', limite) || null,
+        diaFechamento: lerDia('fechamento', fechamento),
+        diaVencimento: lerDia('vencimento', vencimento),
+      }
+    }
+    const valor = lerCampo('saldo', saldo)
+    return { nome, tipo, saldoInicialCentavos: negativo && valor > 0 ? -valor : valor }
   })
 export type DadosConta = z.output<typeof formularioConta>
 

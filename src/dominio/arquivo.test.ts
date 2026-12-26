@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type Documento, juntar } from './arquivo'
+import { campoDeCsv, csvDosLancamentos, type Documento, juntar } from './arquivo'
 
 const doc = (colecao: string, id: string, campos: Record<string, unknown> = {}): Documento => ({
   colecao,
@@ -50,6 +50,17 @@ describe('juntar', () => {
     expect(novos.map((d) => d.id)).toEqual(['azul', 'lazer', '2026-12', 'l1'])
   })
 
+  it('depois de cair no meio, entra o que faltou da meta e da pessoa', () => {
+    const existentes = [
+      { colecao: 'metas', id: 'm1', nome: 'Viagem' },
+      { colecao: 'devedores', id: 'd1', nome: 'Leo' },
+      { colecao: 'dividas', id: 'c1', nome: null },
+    ]
+    const ids = juntar(ARQUIVO, existentes).novos.map((d) => d.id)
+    expect(ids).toContain('v1')
+    expect(ids).not.toContain('c1')
+  })
+
   it('conta o que aponta para algo que não existe', () => {
     const { soltos } = juntar(
       [
@@ -60,5 +71,29 @@ describe('juntar', () => {
       [],
     )
     expect(soltos).toBe(3)
+  })
+})
+
+describe('csvDosLancamentos', () => {
+  it('escreve para planilha em português, por data', () => {
+    const l = { contaId: 'c', categoriaId: 'x', descricao: 'Feira; "boa"' }
+    expect(
+      csvDosLancamentos(
+        [
+          { ...l, data: '2026-12-25', valorCentavos: -123456 },
+          { ...l, data: '2026-12-01', valorCentavos: 5, categoriaId: null },
+        ],
+        [{ id: 'c', nome: 'Azul' }],
+        [{ id: 'x', nome: 'Mercado' }],
+      ).split('\r\n'),
+    ).toEqual([
+      'Data;Descrição;Categoria;Conta;Valor',
+      '01/12/2026;"Feira; ""boa""";;Azul;0,05',
+      '25/12/2026;"Feira; ""boa""";Mercado;Azul;-1234,56',
+    ])
+  })
+
+  it.each(['=1+1', '+55', '-x', '@a'])('%s não vira fórmula', (texto) => {
+    expect(campoDeCsv(texto)).toBe(`'${texto}`)
   })
 })

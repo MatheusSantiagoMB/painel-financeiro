@@ -68,7 +68,14 @@ export function ListaLancamentos({
                         />
                       )}
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium">{lancamento.descricao}</span>
+                        <span className="flex gap-1.5 font-medium">
+                          <span className="truncate">{lancamento.descricao}</span>
+                          {lancamento.parcelaNumero !== null && (
+                            <span className="shrink-0 text-muted-foreground">
+                              {lancamento.parcelaNumero}/{lancamento.parcelaTotal}
+                            </span>
+                          )}
+                        </span>
                         <span className="block truncate text-sm text-muted-foreground">
                           {lancamento.tipo === 'transferencia'
                             ? `De ${nomeDaConta(saiuDaqui ? lancamento.contaId : par?.contaId)} para ${nomeDaConta(saiuDaqui ? par?.contaId : lancamento.contaId)}`

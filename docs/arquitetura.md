@@ -22,12 +22,11 @@ src/
   componentes/ui/    shadcn/ui
   componentes/       peças do app: Dinheiro, CampoDinheiro, SeletorMes, EstadoVazio...
   lib/               firebase, queryClient, utilidades
-  test/              preparação dos testes
 tests/regras/        testes do firestore.rules
 tests/e2e/           Playwright
 ```
 
-`dominio/` não importa React nem Firebase. A rota busca os dados de cada funcionalidade e os entrega por parâmetro. Uma funcionalidade não importa de dentro de outra: o que é comum sobe para `componentes/` ou `dominio/`.
+`dominio/` não importa React nem Firebase. O que duas rotas compõem juntas fica em `routes/-nome.ts`, que o roteador ignora. A rota busca os dados de cada funcionalidade e os entrega por parâmetro. Uma funcionalidade não importa de dentro de outra: o que é comum sobe para `componentes/` ou `dominio/`.
 
 ## Dados no Firestore
 
@@ -39,14 +38,13 @@ O painel individual fica em `usuarios/{uid}/...`; a área compartilhada, em `cas
 | `categorias`                           | nome, tipo, icone, cor, arquivada                                                                                                                                                  | 4    |
 | `lancamentos`                          | tipo, valorCentavos, data, mes, descricao, contaId, categoriaId, faturaMes, parcelamentoId, parcelaNumero, parcelaTotal, recorrenciaId, transferenciaId, origem, ocultoNasAnalises | 4    |
 | `preferencias` (só o documento `casa`) | contaId, categoriaId: por onde a parte da pessoa nas faturas entra no painel                                                                                                       | 4B   |
-| `parcelamentos`                        | descricao, totalCentavos, parcelas, dataCompra, contaId, categoriaId                                                                                                               | 6    |
 | `orcamentos`                           | id `{AAAA-MM}`, o mês em que o teto começa a valer; mes, limiteCentavos, categoriasFora                                                                                            | 7    |
 | `metas` e `metas/{id}/movimentos`      | nome, alvoCentavos, prazo (mês); valorCentavos, data                                                                                                                               | 7    |
 | `devedores`                            | nome de quem usa o cartão do dono e paga depois                                                                                                                                    | 7    |
-| `dividas`                              | devedorId, descricao, valorCentavos (de cada parcela), primeiroMes, vezes                                                                                                          | 7    |
+| `dividas`                              | devedorId, contaId (o cartão, opcional), descricao, valorCentavos (de cada parcela), primeiroMes, vezes                                                                            | 7    |
 | `recebimentos`                         | devedorId, valorCentavos, data                                                                                                                                                     | 7    |
 | `recorrencias`                         | tipo, descricao, valorCentavos (sem sinal), dia, contaId, categoriaId, ativa, geradoAte, fim                                                                                       | 7    |
-| `investimentos`                        | nome, tipo, aplicadoCentavos, atualCentavos, atualizadoEm                                                                                                                          | 9    |
+| `guardados`                            | nome, valorCentavos, meu (falso: é de outra pessoa)                                                                                                                                | 9    |
 | `fotosMensais`                         | id `{AAAA-MM}`; patrimonioCentavos                                                                                                                                                 | 9    |
 
 ### Área da casa
@@ -78,7 +76,7 @@ O plano Spark inclui 50 mil leituras, 20 mil gravações e 20 mil exclusões por
 - listas sejam sempre filtradas por mês, nunca a coleção inteira;
 - saldo use agregação (`getAggregateFromServer` com `sum`), não a leitura de cada lançamento;
 - o TanStack Query guarde o que já leu (`staleTime` de 5 minutos) e invalide só o que mudou;
-- gráficos de 12 meses façam uma consulta por intervalo de datas.
+- gráficos usem as mesmas consultas por mês das listas, que já estão guardadas.
 
 O emulador não exige índices; a produção, sim. Consulta nova: confira em produção e acrescente o índice em `firestore.indexes.json`.
 

@@ -2,6 +2,7 @@ import { BellRing } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Dinheiro } from '@/componentes/Dinheiro'
 import type { Aviso } from '@/dominio/avisos'
+import { formatarDia } from '@/dominio/datas'
 
 function texto(aviso: Aviso): ReactNode {
   const valor = <Dinheiro centavos={aviso.centavos} className="font-semibold" />
@@ -16,6 +17,22 @@ function texto(aviso: Aviso): ReactNode {
       return (
         <>
           {aviso.nome} te deve {valor} neste mês.
+        </>
+      )
+    case 'fatura':
+      return aviso.vencida ? (
+        <>
+          A fatura {aviso.nome} venceu em {formatarDia(aviso.vence)} e faltam {valor}.
+        </>
+      ) : (
+        <>
+          A fatura {aviso.nome} vence em {formatarDia(aviso.vence)}: {valor}.
+        </>
+      )
+    case 'limite':
+      return (
+        <>
+          {aviso.nome}: {aviso.percentual}% do limite usado. Restam {valor}.
         </>
       )
     case 'vence':

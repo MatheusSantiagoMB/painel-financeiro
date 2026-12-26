@@ -17,6 +17,7 @@ const campos = (mudancas: Partial<CamposFormulario> = {}): CamposFormulario => (
   contaDestinoId: '',
   categoriaId: 'mercado',
   oculto: false,
+  vezes: '1',
   ...mudancas,
 })
 const erros = (mudancas: Partial<CamposFormulario>) =>
@@ -24,8 +25,11 @@ const erros = (mudancas: Partial<CamposFormulario>) =>
 
 describe('formulário de lançamento', () => {
   it('usa a categoria quando a descrição fica em branco', () => {
-    expect(formulario.parse(campos())).toMatchObject({ valorCentavos: 2590, descricao: 'Mercado' })
-    expect(formulario.parse(campos({ descricao: ' Feira ' })).descricao).toBe('Feira')
+    expect(formulario.parse(campos()).dados).toMatchObject({
+      valorCentavos: 2590,
+      descricao: 'Mercado',
+    })
+    expect(formulario.parse(campos({ descricao: ' Feira ' })).dados.descricao).toBe('Feira')
   })
 
   it.each([
@@ -38,6 +42,8 @@ describe('formulário de lançamento', () => {
     [{ data: '1999-12-31' }, 'data'],
     [{ data: '2027-12-26' }, 'data'],
     [{ descricao: 'x'.repeat(141) }, 'descricao'],
+    [{ vezes: '0' }, 'vezes'],
+    [{ vezes: '49' }, 'vezes'],
     [{ tipo: 'transferencia' as const }, 'contaDestinoId'],
     [{ tipo: 'transferencia' as const, contaDestinoId: 'corrente' }, 'contaDestinoId'],
   ])('recusa %o', (mudancas, campo) => {
@@ -50,7 +56,7 @@ describe('formulário de lançamento', () => {
   })
 
   it('transferência não pede categoria', () => {
-    const dados = formulario.parse(
+    const { dados } = formulario.parse(
       campos({ tipo: 'transferencia', categoriaId: '', contaDestinoId: 'poupanca' }),
     )
     expect(dados).toEqual({

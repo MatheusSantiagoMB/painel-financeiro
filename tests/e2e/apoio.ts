@@ -48,6 +48,18 @@ export async function irPara(page: Page, nome: string) {
       .first()
       .click()
   }
+  const doInicio: Record<string, RegExp> = {
+    Cartões: /^Fatura/,
+    Gráficos: /Para onde foi/,
+    Patrimônio: /Patrimônio/,
+  }
+  if (doInicio[nome]) {
+    return page
+      .getByRole('navigation', { name: 'Resumo' })
+      .getByRole('link', { name: doInicio[nome] })
+      .first()
+      .click()
+  }
   await page.getByRole('main').getByRole('link', { name: 'Configurações' }).click()
   if (nome === 'Contas') await page.getByRole('link', { name: 'Abrir contas' }).click()
 }

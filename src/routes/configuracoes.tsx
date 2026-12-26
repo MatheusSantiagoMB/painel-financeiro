@@ -66,10 +66,17 @@ function Configuracoes() {
         <h2 id="titulo-dados" className="text-lg font-semibold">
           Dados
         </h2>
-        <p className="text-muted-foreground">Traga contas, gastos e metas prontos de um arquivo.</p>
-        <Button asChild variant="outline">
-          <Link to="/trazer-dados">Trazer dados</Link>
-        </Button>
+        <p className="text-muted-foreground">
+          Traga a fatura ou o extrato do banco, guarde uma cópia de tudo ou recomece do zero.
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <Button asChild variant="outline">
+            <Link to="/importar">Trazer do banco</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/dados">Seus dados</Link>
+          </Button>
+        </div>
       </section>
 
       <section aria-labelledby="titulo-conta" className="flex flex-col items-start gap-3">

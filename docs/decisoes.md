@@ -30,10 +30,15 @@ Formato: data, decisão, motivo. A mais nova em cima.
 - **Visual mais leve, a pedido do dono.** Fonte Onest no lugar da Atkinson, botões em pílula, menos contorno, barra flutuante e o traço de marca-texto como assinatura.
 - **O app abre no Início,** com teto, avisos, quem te deve e metas. Os gráficos continuam na fase 5.
 - **"Te deve" separado de tudo.** Compra de outra pessoa no cartão não vira lançamento: é dinheiro que só passa pelo dono.
-- **Trazer dados por arquivo JSON,** com o login da pessoa e as mesmas regras do banco. Antecipa parte da fase 8; falta exportar.
+- **Trazer dados por arquivo JSON,** com o login da pessoa e as mesmas regras do banco. Serve também para restaurar a cópia.
+- **Gráficos sem biblioteca.** São barras com o valor ao lado; HTML e CSS bastam. Saiu o Recharts.
+- **Parcelas sem coleção própria.** O id da compra nas parcelas já junta todas.
+- **Patrimônio com valor informado à mão.** Sem comparar com CDI e IPCA: dependeria de um serviço de fora e não muda nenhuma decisão do dia a dia.
+- **Importação só com os formatos em uso:** CSV da fatura do Nubank e OFX. Banco que não exporta segue à mão.
+- **Saíram `shadcn`, `jsdom` e a Testing Library.** Os componentes já estão no projeto, e os testes de tela são os do Playwright.
 - **Sem notificação com o app fechado.** Exige servidor e plano pago; os avisos aparecem ao abrir.
 - **Firestore na versão leve (`firebase/firestore/lite`).** O app só lê e grava direto no servidor; tempo real e cache próprio não são usados. O arquivo inicial caiu de 1,2 MB para cerca de 0,87 MB. Sem conexão, ela devolve o código `unknown`, tratado em `src/lib/erros.ts`.
-- **Saíram `date-fns`, `@tanstack/react-table` e `@testing-library/user-event`,** que nada usava. `recharts` fica para a fase 5.
+- **Saíram `date-fns`, `@tanstack/react-table` e `@testing-library/user-event`,** que nada usava.
 - **Um teto único para gastos variáveis, em vez de limite por categoria.** Pedido do dono: um valor só para tudo que é escolha. A fase 7 passou na frente da 5 e da 6.
 - **Tela Plano no menu do celular, no lugar de Contas.** Contas foi para Configurações: o teto é consultado todo dia, a conta não.
 - **Instalável no celular sem service worker.** Bastam o `manifest.webmanifest` e os ícones. O app precisa de internet de qualquer forma, e sem cache próprio ninguém fica preso em versão velha.

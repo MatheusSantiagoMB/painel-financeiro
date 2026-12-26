@@ -1,9 +1,9 @@
+import type { ContaComDias } from '@/dominio/cartao'
 import type { CategoriaBasica } from '@/dominio/lancamentos'
 import type { Cor, Icone } from '@/lib/aparencia'
 
 /** O que esta funcionalidade precisa saber de contas e categorias. Quem busca é a rota. */
-export interface ContaOpcao {
-  id: string
+export interface ContaOpcao extends ContaComDias {
   nome: string
   arquivada: boolean
 }

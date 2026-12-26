@@ -13,6 +13,8 @@ export const esquemaDevedor = z.object({ ...comuns, nome: z.string().min(1).max(
 export const esquemaDivida = z.object({
   ...comuns,
   devedorId: z.string().min(1).max(128),
+  /** O cartão da compra. As anotadas à mão não têm. */
+  contaId: z.string().min(1).max(128).nullable().default(null),
   descricao: z.string().min(1).max(140),
   valorCentavos: positivo,
   primeiroMes: mes,

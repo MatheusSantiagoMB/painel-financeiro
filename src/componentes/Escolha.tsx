@@ -3,11 +3,13 @@ import type { UseFormRegisterReturn } from 'react-hook-form'
 interface Props<T extends string> {
   legenda: string
   opcoes: readonly { valor: T; nome: string; desabilitada?: boolean }[]
-  registro: UseFormRegisterReturn
+  registro: Pick<UseFormRegisterReturn, 'name' | 'onChange'> & Partial<UseFormRegisterReturn>
+  /** Fora de um formulário, quem usa diz qual está marcada. */
+  marcada?: T
 }
 
 /** Opções lado a lado, uma marcada por vez. */
-export function Escolha<T extends string>({ legenda, opcoes, registro }: Props<T>) {
+export function Escolha<T extends string>({ legenda, opcoes, registro, marcada }: Props<T>) {
   return (
     <fieldset>
       <legend className="sr-only">{legenda}</legend>
@@ -22,6 +24,7 @@ export function Escolha<T extends string>({ legenda, opcoes, registro }: Props<T
               value={valor}
               disabled={desabilitada}
               className="sr-only"
+              {...(marcada !== undefined && { checked: marcada === valor })}
               {...registro}
             />
             {nome}

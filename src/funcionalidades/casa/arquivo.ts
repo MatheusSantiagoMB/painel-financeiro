@@ -10,6 +10,7 @@ import {
   vencimentoDoSantander,
   vencimentoNoNome,
 } from '@/dominio/leituraFatura'
+import { decodificar, idDaChave } from '@/lib/arquivos'
 import type { Cartao } from './esquema'
 
 const LIMITE_EM_BYTES = 5 * 1024 * 1024
@@ -40,14 +41,6 @@ export async function abrirFatura(arquivo: File, senha?: string): Promise<Fatura
     )
   }
   return { cartao: 'c6', vencimento: vencimentoNoNome(arquivo.name), ler: () => fatura }
-}
-
-function decodificar(bytes: Uint8Array): string {
-  try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
-  } catch {
-    return new TextDecoder('windows-1252').decode(bytes)
-  }
 }
 
 async function abrirPdf(bytes: Uint8Array, senha: string | undefined): Promise<FaturaAberta> {
@@ -137,11 +130,5 @@ function montarLinhas(pedacos: Pedaco[]): string[] {
 
 /** Id igual para a mesma compra: abrir o arquivo de novo não cria nada repetido. */
 export async function idsDosItens(itens: readonly ItemLido[]): Promise<string[]> {
-  return Promise.all(
-    chavesDosItens(itens).map(async (chave) => {
-      const resumo = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(chave))
-      const hex = Array.from(new Uint8Array(resumo), (b) => b.toString(16).padStart(2, '0'))
-      return `imp_${hex.join('')}`
-    }),
-  )
+  return Promise.all(chavesDosItens(itens).map(idDaChave))
 }

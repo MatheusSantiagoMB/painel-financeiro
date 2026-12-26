@@ -10,14 +10,18 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CartoesRouteImport } from './routes/cartoes'
 import { Route as CasaRouteImport } from './routes/casa'
 import { Route as CategoriasRouteImport } from './routes/categorias'
 import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
 import { Route as ContasRouteImport } from './routes/contas'
+import { Route as DadosRouteImport } from './routes/dados'
+import { Route as GraficosRouteImport } from './routes/graficos'
+import { Route as ImportarRouteImport } from './routes/importar'
 import { Route as LancamentosRouteImport } from './routes/lancamentos'
+import { Route as PatrimonioRouteImport } from './routes/patrimonio'
 import { Route as PlanoRouteImport } from './routes/plano'
 import { Route as TeDeveRouteImport } from './routes/te-deve'
-import { Route as TrazerDadosRouteImport } from './routes/trazer-dados'
 import { Route as CasaIndexRouteImport } from './routes/casa.index'
 import { Route as CasaCaixinhaRouteImport } from './routes/casa.caixinha'
 import { Route as CasaNovaRouteImport } from './routes/casa.nova'
@@ -27,6 +31,11 @@ import { Route as CasaFaturaFaturaIdRouteImport } from './routes/casa.fatura.$fa
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CartoesRoute = CartoesRouteImport.update({
+  id: '/cartoes',
+  path: '/cartoes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CasaRoute = CasaRouteImport.update({
@@ -49,9 +58,29 @@ const ContasRoute = ContasRouteImport.update({
   path: '/contas',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DadosRoute = DadosRouteImport.update({
+  id: '/dados',
+  path: '/dados',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GraficosRoute = GraficosRouteImport.update({
+  id: '/graficos',
+  path: '/graficos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ImportarRoute = ImportarRouteImport.update({
+  id: '/importar',
+  path: '/importar',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LancamentosRoute = LancamentosRouteImport.update({
   id: '/lancamentos',
   path: '/lancamentos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PatrimonioRoute = PatrimonioRouteImport.update({
+  id: '/patrimonio',
+  path: '/patrimonio',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlanoRoute = PlanoRouteImport.update({
@@ -62,11 +91,6 @@ const PlanoRoute = PlanoRouteImport.update({
 const TeDeveRoute = TeDeveRouteImport.update({
   id: '/te-deve',
   path: '/te-deve',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TrazerDadosRoute = TrazerDadosRouteImport.update({
-  id: '/trazer-dados',
-  path: '/trazer-dados',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CasaIndexRoute = CasaIndexRouteImport.update({
@@ -97,14 +121,18 @@ const CasaFaturaFaturaIdRoute = CasaFaturaFaturaIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/cartoes': typeof CartoesRoute
   '/casa': typeof CasaRouteWithChildren
   '/categorias': typeof CategoriasRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/contas': typeof ContasRoute
+  '/dados': typeof DadosRoute
+  '/graficos': typeof GraficosRoute
+  '/importar': typeof ImportarRoute
   '/lancamentos': typeof LancamentosRoute
+  '/patrimonio': typeof PatrimonioRoute
   '/plano': typeof PlanoRoute
   '/te-deve': typeof TeDeveRoute
-  '/trazer-dados': typeof TrazerDadosRoute
   '/casa/caixinha': typeof CasaCaixinhaRoute
   '/casa/nova': typeof CasaNovaRoute
   '/casa/pessoas': typeof CasaPessoasRoute
@@ -113,13 +141,17 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/cartoes': typeof CartoesRoute
   '/categorias': typeof CategoriasRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/contas': typeof ContasRoute
+  '/dados': typeof DadosRoute
+  '/graficos': typeof GraficosRoute
+  '/importar': typeof ImportarRoute
   '/lancamentos': typeof LancamentosRoute
+  '/patrimonio': typeof PatrimonioRoute
   '/plano': typeof PlanoRoute
   '/te-deve': typeof TeDeveRoute
-  '/trazer-dados': typeof TrazerDadosRoute
   '/casa/caixinha': typeof CasaCaixinhaRoute
   '/casa/nova': typeof CasaNovaRoute
   '/casa/pessoas': typeof CasaPessoasRoute
@@ -129,14 +161,18 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/cartoes': typeof CartoesRoute
   '/casa': typeof CasaRouteWithChildren
   '/categorias': typeof CategoriasRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/contas': typeof ContasRoute
+  '/dados': typeof DadosRoute
+  '/graficos': typeof GraficosRoute
+  '/importar': typeof ImportarRoute
   '/lancamentos': typeof LancamentosRoute
+  '/patrimonio': typeof PatrimonioRoute
   '/plano': typeof PlanoRoute
   '/te-deve': typeof TeDeveRoute
-  '/trazer-dados': typeof TrazerDadosRoute
   '/casa/caixinha': typeof CasaCaixinhaRoute
   '/casa/nova': typeof CasaNovaRoute
   '/casa/pessoas': typeof CasaPessoasRoute
@@ -147,14 +183,18 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/cartoes'
     | '/casa'
     | '/categorias'
     | '/configuracoes'
     | '/contas'
+    | '/dados'
+    | '/graficos'
+    | '/importar'
     | '/lancamentos'
+    | '/patrimonio'
     | '/plano'
     | '/te-deve'
-    | '/trazer-dados'
     | '/casa/caixinha'
     | '/casa/nova'
     | '/casa/pessoas'
@@ -163,13 +203,17 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/cartoes'
     | '/categorias'
     | '/configuracoes'
     | '/contas'
+    | '/dados'
+    | '/graficos'
+    | '/importar'
     | '/lancamentos'
+    | '/patrimonio'
     | '/plano'
     | '/te-deve'
-    | '/trazer-dados'
     | '/casa/caixinha'
     | '/casa/nova'
     | '/casa/pessoas'
@@ -178,14 +222,18 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/cartoes'
     | '/casa'
     | '/categorias'
     | '/configuracoes'
     | '/contas'
+    | '/dados'
+    | '/graficos'
+    | '/importar'
     | '/lancamentos'
+    | '/patrimonio'
     | '/plano'
     | '/te-deve'
-    | '/trazer-dados'
     | '/casa/caixinha'
     | '/casa/nova'
     | '/casa/pessoas'
@@ -195,14 +243,18 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CartoesRoute: typeof CartoesRoute
   CasaRoute: typeof CasaRouteWithChildren
   CategoriasRoute: typeof CategoriasRoute
   ConfiguracoesRoute: typeof ConfiguracoesRoute
   ContasRoute: typeof ContasRoute
+  DadosRoute: typeof DadosRoute
+  GraficosRoute: typeof GraficosRoute
+  ImportarRoute: typeof ImportarRoute
   LancamentosRoute: typeof LancamentosRoute
+  PatrimonioRoute: typeof PatrimonioRoute
   PlanoRoute: typeof PlanoRoute
   TeDeveRoute: typeof TeDeveRoute
-  TrazerDadosRoute: typeof TrazerDadosRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -212,6 +264,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cartoes': {
+      id: '/cartoes'
+      path: '/cartoes'
+      fullPath: '/cartoes'
+      preLoaderRoute: typeof CartoesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/casa': {
@@ -242,11 +301,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ContasRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/dados': {
+      id: '/dados'
+      path: '/dados'
+      fullPath: '/dados'
+      preLoaderRoute: typeof DadosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/graficos': {
+      id: '/graficos'
+      path: '/graficos'
+      fullPath: '/graficos'
+      preLoaderRoute: typeof GraficosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/importar': {
+      id: '/importar'
+      path: '/importar'
+      fullPath: '/importar'
+      preLoaderRoute: typeof ImportarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lancamentos': {
       id: '/lancamentos'
       path: '/lancamentos'
       fullPath: '/lancamentos'
       preLoaderRoute: typeof LancamentosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/patrimonio': {
+      id: '/patrimonio'
+      path: '/patrimonio'
+      fullPath: '/patrimonio'
+      preLoaderRoute: typeof PatrimonioRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/plano': {
@@ -261,13 +348,6 @@ declare module '@tanstack/react-router' {
       path: '/te-deve'
       fullPath: '/te-deve'
       preLoaderRoute: typeof TeDeveRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/trazer-dados': {
-      id: '/trazer-dados'
-      path: '/trazer-dados'
-      fullPath: '/trazer-dados'
-      preLoaderRoute: typeof TrazerDadosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/casa/': {
@@ -328,14 +408,18 @@ const CasaRouteWithChildren = CasaRoute._addFileChildren(CasaRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CartoesRoute: CartoesRoute,
   CasaRoute: CasaRouteWithChildren,
   CategoriasRoute: CategoriasRoute,
   ConfiguracoesRoute: ConfiguracoesRoute,
   ContasRoute: ContasRoute,
+  DadosRoute: DadosRoute,
+  GraficosRoute: GraficosRoute,
+  ImportarRoute: ImportarRoute,
   LancamentosRoute: LancamentosRoute,
+  PatrimonioRoute: PatrimonioRoute,
   PlanoRoute: PlanoRoute,
   TeDeveRoute: TeDeveRoute,
-  TrazerDadosRoute: TrazerDadosRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

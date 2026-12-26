@@ -10,17 +10,18 @@ import { Button } from '@/componentes/ui/button'
 import { montarAvisos } from '@/dominio/avisos'
 import { formatarDia, formatarMes, mesDaData, nomeDoMes } from '@/dominio/datas'
 import { resumoDoDevedor } from '@/dominio/devedores'
-import { somarCentavos } from '@/dominio/dinheiro'
 import { calcularTotais, separarPrevistos } from '@/dominio/lancamentos'
 import { gastosVariaveis, proximosFixos } from '@/dominio/plano'
 import { useUsuario } from '@/funcionalidades/acesso/contexto'
-import { useCategorias, useContas, useSaldos } from '@/funcionalidades/cadastros/api'
+import { useCategorias, useContas } from '@/funcionalidades/cadastros/api'
 import { useDevedores } from '@/funcionalidades/devedores/api'
 import { useLancamentosDoMes } from '@/funcionalidades/lancamentos/api'
 import { useFixos, useMetas, useMovimentos, useTeto } from '@/funcionalidades/plano/api'
 import { Teto } from '@/funcionalidades/plano/componentes/Teto'
 import type { Meta } from '@/funcionalidades/plano/esquema'
 import { dataDeHoje } from '@/lib/agora'
+import { useCartoes } from './-cartoes'
+import { usePatrimonio } from './-patrimonio'
 
 export const Route = createFileRoute('/')({ component: Inicio })
 
@@ -30,7 +31,8 @@ function Inicio() {
   const mes = mesDaData(hoje)
   const contas = useContas(uid).data ?? []
   const categorias = useCategorias(uid).data ?? []
-  const saldos = useSaldos(uid, contas, hoje)
+  const { patrimonio, saldos, guardados } = usePatrimonio(uid, contas, hoje)
+  const cartoes = useCartoes(uid, contas, hoje)
   const lancamentos = useLancamentosDoMes(uid, mes)
   const teto = useTeto(uid, mes)
   const fixos = useFixos(uid)
@@ -48,7 +50,9 @@ function Inicio() {
   }))
   const proximos = proximosFixos(fixos.data ?? [], hoje, 7)
   const avisos = montarAvisos({
+    hoje,
     mesAtual: mes,
+    cartoes: (cartoes.dados ?? []).map((c) => ({ ...c, nome: c.conta.nome })),
     devedores: pessoas,
     vencendo: proximosFixos(fixos.data ?? [], hoje, 3).map((p) => p.fixo),
   })
@@ -57,7 +61,16 @@ function Inicio() {
     categorias,
   )
   // Uma leitura que falhou não pode passar por "nada a mostrar".
-  const consultas = [lancamentos, teto, fixos, metas, devedores, saldos]
+  const consultas = [
+    lancamentos,
+    teto,
+    fixos,
+    metas,
+    devedores,
+    saldos,
+    guardados,
+    ...cartoes.falhas,
+  ]
   const falhou = consultas.find((c) => c.isError)
 
   return (
@@ -109,19 +122,27 @@ function Inicio() {
             valor={<Dinheiro centavos={totais.gastosCentavos} />}
           />
         )}
-        {saldos.data && (
+        {patrimonio && (
           <Linha
             para="/contas"
             nome="Saldo das contas"
-            valor={
-              <Dinheiro
-                centavos={somarCentavos(
-                  contas.filter((c) => !c.arquivada).map((c) => saldos.data[c.id] ?? 0),
-                )}
-              />
-            }
+            valor={<Dinheiro centavos={patrimonio?.contasCentavos ?? 0} />}
           />
         )}
+        {cartoes.dados?.map(({ conta, fatura }) => (
+          <Linha
+            key={conta.id}
+            para="/cartoes"
+            busca={{ cartao: conta.id }}
+            nome={`Fatura ${conta.nome}`}
+            detalhe={
+              fatura.situacao === 'vencida'
+                ? `venceu em ${formatarDia(fatura.vence)}`
+                : `${fatura.situacao === 'aberta' ? 'aberta, ' : ''}vence em ${formatarDia(fatura.vence)}`
+            }
+            valor={<Dinheiro centavos={fatura.faltaCentavos} />}
+          />
+        ))}
         {devedores.data && pessoas.length === 0 && (
           <Linha para="/te-deve" nome="Te deve" detalhe="Alguém usa seu cartão? Anote aqui" />
         )}
@@ -137,6 +158,14 @@ function Inicio() {
         {metas.data?.map((meta) => (
           <LinhaDaMeta key={meta.id} uid={uid} meta={meta} />
         ))}
+        {patrimonio && (
+          <Linha
+            para="/patrimonio"
+            nome="Patrimônio"
+            valor={<Dinheiro centavos={patrimonio.totalCentavos} />}
+          />
+        )}
+        <Linha para="/graficos" nome="Para onde foi o dinheiro" />
       </nav>
 
       {proximos.length > 0 && (
@@ -161,15 +190,17 @@ function Inicio() {
 
 interface PropsDaLinha {
   para: LinkProps['to']
+  busca?: { cartao: string }
   nome: string
   detalhe?: ReactNode
   valor?: ReactNode
 }
 
-function Linha({ para, nome, detalhe, valor }: PropsDaLinha) {
+function Linha({ para, busca, nome, detalhe, valor }: PropsDaLinha) {
   return (
     <Link
       to={para}
+      {...(busca && { search: busca as never })}
       className="-mx-2 flex min-h-16 items-center gap-3 rounded-2xl px-2 py-2 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring"
     >
       <span className="min-w-0 flex-1">

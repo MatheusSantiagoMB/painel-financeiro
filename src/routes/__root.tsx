@@ -18,6 +18,7 @@ import { Portao } from '@/funcionalidades/acesso/componentes/Portao'
 import { useUsuario } from '@/funcionalidades/acesso/contexto'
 import { useCategorias, useContas } from '@/funcionalidades/cadastros/api'
 import { PrimeiroAcesso } from '@/funcionalidades/cadastros/componentes/PrimeiroAcesso'
+import type { Conta } from '@/funcionalidades/cadastros/esquema'
 import {
   acharEu,
   useDestino,
@@ -54,7 +55,7 @@ function App() {
   const navegar = useNavigate()
   const eu = acharEu(usePessoas().data, email)
   useParteDaCasa(uid, eu?.pessoaId)
-  useFixosVencidos(uid)
+  useFixosVencidos(uid, contas.data)
 
   if (!contas.data || !categorias.data) {
     const erro = contas.error ?? categorias.error
@@ -75,7 +76,7 @@ function App() {
   // Quem só divide a fatura usa a casa sem precisar criar uma conta.
   if (
     semConta &&
-    !['/casa', '/configuracoes', '/trazer-dados'].some((inicio) => pathname.startsWith(inicio))
+    !['/casa', '/configuracoes', '/dados'].some((inicio) => pathname.startsWith(inicio))
   ) {
     return (
       <PrimeiroAcesso
@@ -83,7 +84,7 @@ function App() {
         alternativa={
           <>
             <Button asChild variant="outline" size="lg" className="text-base">
-              <Link to="/trazer-dados">Trazer dados de um arquivo</Link>
+              <Link to="/dados">Trazer dados de um arquivo</Link>
             </Button>
             {eu && (
               <Button asChild variant="outline" size="lg" className="text-base">
@@ -130,9 +131,9 @@ function useParteDaCasa(uid: string, pessoaId: string | undefined) {
 }
 
 /** Também ao abrir: salário e contas do mês que venceram desde a última visita. */
-function useFixosVencidos(uid: string) {
+function useFixosVencidos(uid: string, contas: Conta[] | undefined) {
   const fixos = useFixos(uid)
-  const lancados = useLancarFixos(uid, fixos.data, dataDeHoje())
+  const lancados = useLancarFixos(uid, fixos.data, dataDeHoje(), contas)
   const isError = lancados.isError || (fixos.isError && !fixos.data)
   useEffect(() => {
     if (isError)

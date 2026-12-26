@@ -73,3 +73,9 @@ export function resumoDoDevedor(
     meses,
   }
 }
+
+/** Quanto das compras de outra pessoa vem na fatura desse mês. */
+export const parcelasNoMes = (dividas: readonly DividaBasica[], mes: string) =>
+  somarCentavos(
+    dividas.filter((d) => d.primeiroMes <= mes && mes <= ultimoMes(d)).map((d) => d.valorCentavos),
+  )

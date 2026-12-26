@@ -1,6 +1,24 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { collection, getAggregate, getDocs, query, sum, where } from 'firebase/firestore/lite'
-import { colecao, criar, editar, firebase, gravar } from '@/lib/firebase'
+import {
+  collection,
+  getAggregate,
+  getDocs,
+  limit,
+  orderBy,
+  query,
+  sum,
+  where,
+} from 'firebase/firestore/lite'
+import { z } from 'zod'
+import {
+  type DiasDoCartao,
+  diasDoCartao,
+  faturaDaCompra,
+  faturaDepoisDaTroca,
+  mudaOMesDasFaturas,
+} from '@/dominio/cartao'
+import { dataDeHoje } from '@/lib/agora'
+import { colecao, criar, editar, exigir, firebase, gravar } from '@/lib/firebase'
 import { CATEGORIAS_INICIAIS } from './categoriasIniciais'
 import {
   type Categoria,
@@ -54,13 +72,52 @@ export function useSaldos(uid: string, contas: Conta[], hoje: string) {
 }
 
 const contaNova = (dados: DadosConta) => ({
-  ...dados,
-  moeda: 'BRL',
+  saldoInicialCentavos: 0,
   limiteCentavos: null,
   diaFechamento: null,
   diaVencimento: null,
+  ...dados,
+  moeda: 'BRL',
   arquivada: false,
 })
+
+const comId = z.object({ id: z.string() })
+
+async function temCompras(uid: string, contaId: string) {
+  const listas = await Promise.all(
+    (['lancamentos', 'dividas'] as const).map((nome) =>
+      getDocs(query(colecao(uid, nome, comId), where('contaId', '==', contaId), limit(1))),
+    ),
+  )
+  return listas.some((l) => !l.empty)
+}
+
+/** Só o que é preciso para mudar uma compra de fatura. */
+const esquemaDaCompra = z.object({
+  id: z.string(),
+  tipo: z.string(),
+  data: z.string(),
+  origem: z.string(),
+})
+
+/**
+ * As compras das faturas abertas e futuras, com a fatura que passam a ter. O que veio do arquivo
+ * do banco fica: lá, a fatura é a que o banco disse.
+ */
+async function comprasQueMudam(uid: string, id: string, cartao: DiasDoCartao) {
+  const { docs } = await getDocs(
+    query(
+      colecao(uid, 'lancamentos', esquemaDaCompra),
+      where('contaId', '==', id),
+      where('faturaMes', '>=', faturaDaCompra(dataDeHoje(), cartao)),
+      orderBy('faturaMes'),
+      orderBy('data', 'desc'),
+    ),
+  )
+  return docs
+    .map((d) => d.data())
+    .filter((c) => c.tipo !== 'transferencia' && c.origem !== 'importacao')
+}
 
 export function usePrimeiroAcesso(uid: string) {
   const cliente = useQueryClient()
@@ -96,10 +153,34 @@ export function useSalvarConta(uid: string) {
   return useMutation({
     mutationFn: ({ id, nova, dados }: Salvar<DadosConta>) =>
       gravar(async (t) => {
-        if (nova) await criar(t, uid, [{ nome: 'contas', id, campos: contaNova(dados) }])
-        else editar(t, uid, { nome: 'contas', id, campos: dados })
+        if (nova) {
+          await criar(t, uid, [{ nome: 'contas', id, campos: contaNova(dados) }])
+          return
+        }
+        const atual = await exigir(t, uid, 'contas', id, esquemaConta)
+        const antes = diasDoCartao(atual)
+        editar(t, uid, { nome: 'contas', id, campos: dados })
+        if (dados.tipo !== 'cartao' || !antes) return
+        if (
+          antes.diaFechamento === dados.diaFechamento &&
+          antes.diaVencimento === dados.diaVencimento
+        ) {
+          return
+        }
+        if (mudaOMesDasFaturas(antes, dados) && (await temCompras(uid, id))) {
+          throw Object.assign(new Error('A troca mudaria o mês das faturas'), {
+            code: 'cartao/muda-o-mes',
+          })
+        }
+        for (const compra of await comprasQueMudam(uid, id, antes)) {
+          const faturaMes = faturaDepoisDaTroca(compra.data, antes, dados, dataDeHoje())
+          editar(t, uid, { nome: 'lancamentos', id: compra.id, campos: { faturaMes } })
+        }
       }),
-    onSettled: () => cliente.invalidateQueries({ queryKey: ['contas', uid] }),
+    onSettled: () => {
+      cliente.invalidateQueries({ queryKey: ['contas', uid] })
+      cliente.invalidateQueries({ queryKey: ['lancamentos', uid] })
+    },
   })
 }
 

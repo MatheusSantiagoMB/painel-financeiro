@@ -11,6 +11,8 @@ export const COLECOES = [
   'devedores',
   'dividas',
   'recebimentos',
+  'guardados',
+  'fotosMensais',
   'lancamentos',
 ] as const
 export type ColecaoDoArquivo = (typeof COLECOES)[number]
@@ -20,8 +22,10 @@ export type Esquemas = Record<ColecaoDoArquivo, z.ZodType<Record<string, unknown
 
 const id = z.string().regex(/^[\w-]{1,100}$/)
 
-/** Uma transação do Firestore aceita 500 gravações; tudo entra de uma vez ou nada entra. */
-const LIMITE = 400
+/** Muitos anos de uso. Mais que isso não é uma cópia deste app. */
+const LIMITE = 50_000
+
+export const FORMATO = { formato: 'painel-financeiro', versao: 1 } as const
 
 const esquemaArquivo = z.object({
   formato: z.literal('painel-financeiro'),

@@ -36,27 +36,27 @@ export function lerValorDoArquivo(texto: string): number | null {
   return partes[1] && total !== 0 ? -total : total
 }
 
-const limparDescricao = (texto: string) => texto.replace(/\s+/g, ' ').trim().slice(0, 140)
+export const limparDescricao = (texto: string) => texto.replace(/\s+/g, ' ').trim().slice(0, 140)
 
 const ehPagamento = (descricao: string) =>
   /^(inclusao de pagamento|pagamento (de|da) fatura|pag fatura|pagamento efetuado|pagamento recebido)/.test(
     semAcento(descricao),
   )
 
-function lerParcela(numero: string | undefined, total: string | undefined) {
+export function lerParcela(numero: string | undefined, total: string | undefined) {
   const n = Number(numero)
   const t = Number(total)
   const valida = n >= 1 && t >= 2 && t <= 99 && n <= t
   return { parcelaNumero: valida ? n : null, parcelaTotal: valida ? t : null }
 }
 
-function separarColunas(linha: string): string[] {
+export function separarColunas(linha: string, separador = ';'): string[] {
   const colunas: string[] = []
   let atual = ''
   let entreAspas = false
   for (const letra of linha) {
     if (letra === '"') entreAspas = !entreAspas
-    else if (letra === ';' && !entreAspas) {
+    else if (letra === separador && !entreAspas) {
       colunas.push(atual)
       atual = ''
     } else atual += letra

@@ -81,6 +81,8 @@ export type Colecao =
   | 'devedores'
   | 'dividas'
   | 'recebimentos'
+  | 'guardados'
+  | 'fotosMensais'
   | `metas/${string}/movimentos`
   | 'pessoas'
   | 'faturas'

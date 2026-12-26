@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getDocs, limit, orderBy, query, where } from 'firebase/firestore/lite'
+import { type ContaComDias, prepararLancamento } from '@/dominio/cartao'
 import { mesDaData } from '@/dominio/datas'
 import { somarCentavos } from '@/dominio/dinheiro'
-import { CAMPOS_DE_OUTRAS_FASES, montarLancamentos } from '@/dominio/lancamentos'
+import { CAMPOS_DE_OUTRAS_FASES } from '@/dominio/lancamentos'
 import { datasDevidas, idDoFixoNoMes, programarNovo, reativar, reprogramar } from '@/dominio/plano'
 import { apagar, colecao, criar, editar, exigir, gravar, ler } from '@/lib/firebase'
 import {
@@ -128,9 +129,15 @@ export function useExcluirFixo(uid: string) {
  * `geradoAte` avança junto com os lançamentos: dois aparelhos não duplicam, e um lançamento que a
  * pessoa excluiu não volta.
  */
-export function useLancarFixos(uid: string, fixos: Fixo[] | undefined, hoje: string) {
+export function useLancarFixos(
+  uid: string,
+  fixos: Fixo[] | undefined,
+  hoje: string,
+  contas: ContaComDias[] | undefined,
+) {
   const cliente = useQueryClient()
-  const devidos = (fixos ?? []).filter((f) => datasDevidas(f, hoje).length > 0)
+  // Sem as contas não dá para saber em que fatura o fixo cai.
+  const devidos = (contas ? (fixos ?? []) : []).filter((f) => datasDevidas(f, hoje).length > 0)
   return useQuery({
     queryKey: [
       'fixos-lancados',
@@ -142,7 +149,8 @@ export function useLancarFixos(uid: string, fixos: Fixo[] | undefined, hoje: str
     staleTime: Number.POSITIVE_INFINITY,
     queryFn: async () => {
       try {
-        for (const { id } of devidos) await gravar((t) => lancarVencidos(t, uid, id, hoje))
+        for (const { id } of devidos)
+          await gravar((t) => lancarVencidos(t, uid, id, hoje, contas ?? []))
       } finally {
         // Também depois de erro: parte dos fixos pode ter sido lançada.
         cliente.invalidateQueries({ queryKey: ['lancamentos', uid] })
@@ -159,6 +167,7 @@ async function lancarVencidos(
   uid: string,
   id: string,
   hoje: string,
+  contas: ContaComDias[],
 ) {
   const fixo = await ler(t, uid, 'recorrencias', id, esquemaFixo)
   if (!fixo) return
@@ -170,15 +179,19 @@ async function lancarVencidos(
     t,
     uid,
     datas.flatMap((data) =>
-      montarLancamentos(idDoFixoNoMes(id, mesDaData(data)), {
-        tipo,
-        valorCentavos,
-        descricao,
-        contaId,
-        categoriaId,
-        data,
-        ocultoNasAnalises: false,
-      }).map((l) => ({
+      prepararLancamento(
+        idDoFixoNoMes(id, mesDaData(data)),
+        {
+          tipo,
+          valorCentavos,
+          descricao,
+          contaId,
+          categoriaId,
+          data,
+          ocultoNasAnalises: false,
+        },
+        contas,
+      ).map((l) => ({
         nome: 'lancamentos' as const,
         id: l.id,
         campos: {
