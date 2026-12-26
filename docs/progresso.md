@@ -15,7 +15,7 @@
 | 7. Teto, metas, fixos e Te deve     | publicada; falta conferir com o login do dono                     |              |
 | 8. Importação e backup              | publicada; falta conferir com o login do dono                     |              |
 | 9. Patrimônio e avisos              | publicada; falta conferir com o login do dono                     |              |
-| 10. Acabamento                      | publicada; falta medir a acessibilidade no site                   |              |
+| 10. Acabamento                      | concluída: acessibilidade 100 e desempenho 90 no Lighthouse       | 2026-12-25   |
 
 ## Dados do projeto
 
