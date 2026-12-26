@@ -6,6 +6,7 @@ import {
   formatarMes,
   hoje,
   mesDaData,
+  somarDias,
   somarMeses,
   somarMesesAoMes,
   ultimoDiaDoMes,
@@ -80,4 +81,11 @@ describe('formatos de tela', () => {
     expect(formatarData('2026-12-25')).toBe('25/12/2026')
     expect(formatarMes('2027-03')).toBe('março de 2027')
   })
+})
+
+it('somarDias atravessa mês, ano e fevereiro bissexto', () => {
+  expect(somarDias('2026-12-25', 0)).toBe('2026-12-25')
+  expect(somarDias('2026-12-28', 7)).toBe('2027-01-04')
+  expect(somarDias('2028-02-28', 1)).toBe('2028-02-29')
+  expect(somarDias('2027-01-31', 60)).toBe('2027-04-01')
 })

@@ -21,12 +21,16 @@ Formato: data, decisão, motivo. A mais nova em cima.
 - **Descrição é opcional ao lançar** e vira o nome da categoria. Menos um campo no celular.
 - **O tipo da categoria não muda depois de criada**, porque transformaria gastos antigos em estornos.
 - **Conta e categoria só se arquivam.** Conta arquivada sai do saldo total.
-- **Até a fase 5 o app abre em Lançamentos.** A tela Painel volta ao menu quando tiver números.
+
 - **Ícone e cor da categoria são guardados pelo nome** (`carrinho`, `verde`), e o tom fica em `src/index.css`.
 - **Área compartilhada "Casa" vira a fase 4B.** O resto do app continua individual.
 
 ## 2026-12-25
 
+- **Visual mais leve, a pedido do dono.** Fonte Onest no lugar da Atkinson, botões em pílula, menos contorno, barra flutuante e o traço de marca-texto como assinatura.
+- **O app abre no Início,** com teto, avisos, quem te deve e metas. Os gráficos continuam na fase 5.
+- **"Te deve" separado de tudo.** Compra de outra pessoa no cartão não vira lançamento: é dinheiro que só passa pelo dono.
+- **Sem notificação com o app fechado.** Exige servidor e plano pago; os avisos aparecem ao abrir.
 - **Firestore na versão leve (`firebase/firestore/lite`).** O app só lê e grava direto no servidor; tempo real e cache próprio não são usados. O arquivo inicial caiu de 1,2 MB para cerca de 0,87 MB. Sem conexão, ela devolve o código `unknown`, tratado em `src/lib/erros.ts`.
 - **Saíram `date-fns`, `@tanstack/react-table` e `@testing-library/user-event`,** que nada usava. `recharts` fica para a fase 5.
 - **Um teto único para gastos variáveis, em vez de limite por categoria.** Pedido do dono: um valor só para tudo que é escolha. A fase 7 passou na frente da 5 e da 6.

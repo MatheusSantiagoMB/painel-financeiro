@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { criarPrimeiraConta, entrar, limparBanco, vigiarErros } from './apoio.ts'
+import { criarPrimeiraConta, entrar, irPara, limparBanco, vigiarErros } from './apoio.ts'
 
 test.beforeEach(limparBanco)
 
@@ -8,7 +8,7 @@ test('entrar, ver a tela inicial, recarregar uma rota interna e sair', async ({ 
   await entrar(page)
   await criarPrimeiraConta(page, 'Banco Azul', '')
 
-  await page.getByRole('link', { name: 'Configurações' }).click()
+  await irPara(page, 'Configurações')
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Configurações' })).toBeVisible()
 

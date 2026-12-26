@@ -23,7 +23,7 @@ beforeAll(async () => {
     lista,
     `function liberados() { return ['${DONO}', '${OUTRO_LIBERADO}'];`,
   )
-  ambiente = await initializeTestEnvironment({ projectId: 'demo-financeiro', firestore: { rules } })
+  ambiente = await initializeTestEnvironment({ projectId: 'demo-acesso', firestore: { rules } })
 })
 beforeEach(() => ambiente.clearFirestore())
 afterAll(() => ambiente?.cleanup())

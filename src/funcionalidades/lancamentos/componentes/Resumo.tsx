@@ -9,11 +9,11 @@ interface Props {
 // Um futuro só de transferências ou ocultos não tem o que mostrar.
 export function Resumo({ realizado, previsto }: Props) {
   return (
-    <section aria-label="Totais" className="border-b pb-4">
+    <section aria-label="Totais" className="pb-1">
       <dl className="flex flex-wrap items-end gap-x-8 gap-y-3">
         <div className="basis-full sm:basis-auto">
           <dt className="text-sm text-muted-foreground">Resultado</dt>
-          <dd className="text-3xl font-bold">
+          <dd className="text-3xl font-semibold tracking-tight">
             <Dinheiro centavos={realizado.resultadoCentavos} comSinal />
           </dd>
         </div>

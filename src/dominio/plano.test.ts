@@ -7,6 +7,7 @@ import {
   type LancamentoDoTeto,
   mesesEntre,
   programarNovo,
+  proximosFixos,
   reativar,
   reprogramar,
   resumoDosFixos,
@@ -247,4 +248,35 @@ describe('andamentoDaMeta', () => {
 it('mesesEntre atravessa o ano', () => {
   expect(mesesEntre('2026-12', '2027-03')).toBe(3)
   expect(mesesEntre('2027-03', '2026-12')).toBe(-3)
+})
+
+describe('proximosFixos', () => {
+  const nomes = (hoje: string, dias: number, ...fixos: FixoBasico[]) =>
+    proximosFixos(fixos, hoje, dias).map((f) => f.data)
+
+  it('atravessa o mês e ordena por data', () => {
+    const lancado = { geradoAte: '2026-12' }
+    expect(
+      nomes(
+        '2026-12-28',
+        7,
+        fixo({ ...lancado, dia: 4 }),
+        fixo({ dia: 30 }),
+        fixo({ ...lancado, dia: 5 }),
+      ),
+    ).toEqual(['2026-12-30', '2027-01-04'])
+  })
+
+  it('não mostra entrada, pausado, terminado nem o que vence hoje', () => {
+    expect(
+      nomes(
+        '2026-12-10',
+        7,
+        fixo({ tipo: 'entrada', dia: 12 }),
+        fixo({ ativa: false, dia: 12 }),
+        fixo({ geradoAte: '2026-11', fim: '2026-11', dia: 12 }),
+        fixo({ dia: 10 }),
+      ),
+    ).toEqual([])
+  })
 })

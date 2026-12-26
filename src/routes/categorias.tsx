@@ -39,7 +39,7 @@ function Categorias() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-3xl font-bold">Categorias</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Categorias</h1>
         <Button onClick={() => setAberta({})}>Nova categoria</Button>
       </div>
 
@@ -70,7 +70,7 @@ function Categorias() {
       </div>
 
       {arquivadas.length > 0 && (
-        <section aria-labelledby="arquivadas" className="border-t pt-5">
+        <section aria-labelledby="arquivadas" className="pt-2">
           <h2 id="arquivadas" className="text-lg font-semibold">
             Arquivadas
           </h2>

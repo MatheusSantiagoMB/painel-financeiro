@@ -9,6 +9,7 @@ test-results
 playwright-report
 .claude/settings.local.json
 .playwright-mcp
+.tanstack
 
 # Dado financeiro ou credencial nunca entra no git
 *.ofx

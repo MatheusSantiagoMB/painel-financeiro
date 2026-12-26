@@ -16,6 +16,7 @@ import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
 import { Route as ContasRouteImport } from './routes/contas'
 import { Route as LancamentosRouteImport } from './routes/lancamentos'
 import { Route as PlanoRouteImport } from './routes/plano'
+import { Route as TeDeveRouteImport } from './routes/te-deve'
 import { Route as CasaIndexRouteImport } from './routes/casa.index'
 import { Route as CasaCaixinhaRouteImport } from './routes/casa.caixinha'
 import { Route as CasaNovaRouteImport } from './routes/casa.nova'
@@ -57,6 +58,11 @@ const PlanoRoute = PlanoRouteImport.update({
   path: '/plano',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TeDeveRoute = TeDeveRouteImport.update({
+  id: '/te-deve',
+  path: '/te-deve',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CasaIndexRoute = CasaIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -91,6 +97,7 @@ export interface FileRoutesByFullPath {
   '/contas': typeof ContasRoute
   '/lancamentos': typeof LancamentosRoute
   '/plano': typeof PlanoRoute
+  '/te-deve': typeof TeDeveRoute
   '/casa/caixinha': typeof CasaCaixinhaRoute
   '/casa/nova': typeof CasaNovaRoute
   '/casa/pessoas': typeof CasaPessoasRoute
@@ -104,6 +111,7 @@ export interface FileRoutesByTo {
   '/contas': typeof ContasRoute
   '/lancamentos': typeof LancamentosRoute
   '/plano': typeof PlanoRoute
+  '/te-deve': typeof TeDeveRoute
   '/casa/caixinha': typeof CasaCaixinhaRoute
   '/casa/nova': typeof CasaNovaRoute
   '/casa/pessoas': typeof CasaPessoasRoute
@@ -119,6 +127,7 @@ export interface FileRoutesById {
   '/contas': typeof ContasRoute
   '/lancamentos': typeof LancamentosRoute
   '/plano': typeof PlanoRoute
+  '/te-deve': typeof TeDeveRoute
   '/casa/caixinha': typeof CasaCaixinhaRoute
   '/casa/nova': typeof CasaNovaRoute
   '/casa/pessoas': typeof CasaPessoasRoute
@@ -135,6 +144,7 @@ export interface FileRouteTypes {
     | '/contas'
     | '/lancamentos'
     | '/plano'
+    | '/te-deve'
     | '/casa/caixinha'
     | '/casa/nova'
     | '/casa/pessoas'
@@ -148,6 +158,7 @@ export interface FileRouteTypes {
     | '/contas'
     | '/lancamentos'
     | '/plano'
+    | '/te-deve'
     | '/casa/caixinha'
     | '/casa/nova'
     | '/casa/pessoas'
@@ -162,6 +173,7 @@ export interface FileRouteTypes {
     | '/contas'
     | '/lancamentos'
     | '/plano'
+    | '/te-deve'
     | '/casa/caixinha'
     | '/casa/nova'
     | '/casa/pessoas'
@@ -177,6 +189,7 @@ export interface RootRouteChildren {
   ContasRoute: typeof ContasRoute
   LancamentosRoute: typeof LancamentosRoute
   PlanoRoute: typeof PlanoRoute
+  TeDeveRoute: typeof TeDeveRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -228,6 +241,13 @@ declare module '@tanstack/react-router' {
       path: '/plano'
       fullPath: '/plano'
       preLoaderRoute: typeof PlanoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/te-deve': {
+      id: '/te-deve'
+      path: '/te-deve'
+      fullPath: '/te-deve'
+      preLoaderRoute: typeof TeDeveRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/casa/': {
@@ -294,6 +314,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContasRoute: ContasRoute,
   LancamentosRoute: LancamentosRoute,
   PlanoRoute: PlanoRoute,
+  TeDeveRoute: TeDeveRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

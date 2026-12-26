@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
+import { BotaoConfiguracoes } from '@/componentes/BotaoConfiguracoes'
 import { BotaoOlho } from '@/componentes/BotaoOlho'
 import { Dinheiro } from '@/componentes/Dinheiro'
 import { EstadoCarregando, EstadoErro } from '@/componentes/Estados'
@@ -41,8 +42,12 @@ function InicioDaCasa() {
   return (
     <div className="flex max-w-2xl flex-col gap-10">
       <div className="flex items-start justify-between">
-        <h1 className="text-3xl font-bold">Casa</h1>
-        <BotaoOlho />
+        <h1 className="text-3xl font-semibold tracking-tight">Casa</h1>
+        {/* Quem usa só a casa não passa pelo Início, onde fica a outra engrenagem. */}
+        <div className="flex">
+          <BotaoOlho />
+          <BotaoConfiguracoes />
+        </div>
       </div>
 
       <section aria-labelledby="titulo-faturas" className="-mt-4 flex flex-col gap-3">

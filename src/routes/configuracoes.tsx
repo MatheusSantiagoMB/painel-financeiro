@@ -21,7 +21,7 @@ function Configuracoes() {
 
   return (
     <div className="flex max-w-prose flex-col gap-10">
-      <h1 className="text-3xl font-bold">Configurações</h1>
+      <h1 className="text-3xl font-semibold tracking-tight">Configurações</h1>
 
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-lg font-semibold">Tema</legend>

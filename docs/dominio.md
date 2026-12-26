@@ -87,6 +87,18 @@ Casos de teste:
 - Por semana = o que resta × 7 ÷ dias que faltam, com hoje, arredondado para baixo. Na última semana é tudo que resta.
 - Avisos em 80%, em 100% e quando passa.
 
+## Te deve
+
+- Compras de outra pessoa no cartão do dono. **Nunca entram** em gastos, entradas, saldo nem teto.
+- Cada compra guarda o valor da parcela, a primeira fatura e quantas parcelas. O mês é o do vencimento da fatura.
+- O que a pessoa paga quita primeiro o mês mais antigo, mesmo em partes. Mês anterior ao atual com algo a pagar é atraso.
+
+## Avisos do Início
+
+- No máximo três, nesta ordem: quem está em atraso, quem deve no mês atual e gastos fixos que vencem em até 3 dias.
+- O teto avisa no próprio lugar, em 80%, 100% e quando passa.
+- Só aparecem com o app aberto. Aviso com o app fechado exige servidor (plano Blaze).
+
 ## Metas
 
 - Nome, valor alvo, prazo opcional (mês) e movimentos (guardar ou retirar).

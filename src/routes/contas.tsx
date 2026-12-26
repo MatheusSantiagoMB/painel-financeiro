@@ -50,7 +50,7 @@ function Contas() {
     <div className="flex max-w-2xl flex-col gap-6">
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Contas</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">Contas</h1>
           {saldos.data && (
             <p className="mt-1 text-lg text-muted-foreground">
               Saldo total hoje:{' '}
@@ -89,7 +89,7 @@ function Contas() {
       </Button>
 
       {arquivadas.length > 0 && (
-        <section aria-labelledby="arquivadas" className="flex flex-col gap-2 border-t pt-5">
+        <section aria-labelledby="arquivadas" className="flex flex-col gap-2">
           <h2 id="arquivadas" className="text-lg font-semibold">
             Arquivadas
           </h2>

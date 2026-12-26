@@ -183,6 +183,32 @@ service cloud.firestore {
         && dataValida(d.data);
     }
 
+    // Quem usa o cartão do dono e paga depois. Só o dono vê.
+    function devedorValido(d) {
+      let campos = ['nome', 'criadoEm', 'atualizadoEm'];
+      return d.keys().hasOnly(campos) && d.keys().hasAll(campos) && nomeValido(d.nome);
+    }
+
+    // O valor é o de cada parcela.
+    function dividaValida(d) {
+      let campos = ['devedorId', 'descricao', 'valorCentavos', 'primeiroMes', 'vezes', 'criadoEm',
+        'atualizadoEm'];
+      return d.keys().hasOnly(campos) && d.keys().hasAll(campos)
+        && texto(d.devedorId, 1, 128)
+        && texto(d.descricao, 1, 140)
+        && centavos(d.valorCentavos) && d.valorCentavos > 0
+        && mesValido(d.primeiroMes)
+        && d.vezes is int && d.vezes >= 1 && d.vezes <= 48;
+    }
+
+    function recebimentoValido(d) {
+      let campos = ['devedorId', 'valorCentavos', 'data', 'criadoEm', 'atualizadoEm'];
+      return d.keys().hasOnly(campos) && d.keys().hasAll(campos)
+        && texto(d.devedorId, 1, 128)
+        && centavos(d.valorCentavos) && d.valorCentavos > 0
+        && dataValida(d.data);
+    }
+
     function pessoaValida(d, email) {
       let campos = ['pessoaId', 'nome', 'email', 'lanca', 'administra', 'ativa', 'criadoEm',
         'atualizadoEm'];
@@ -335,6 +361,30 @@ service cloud.firestore {
           allow update: if ehDono(uid) && movimentoDaMetaValido(request.resource.data)
             && carimbosEditados(request.resource.data, resource.data);
         }
+      }
+
+      match /devedores/{id} {
+        allow read, delete: if ehDono(uid);
+        allow create: if ehDono(uid) && devedorValido(request.resource.data)
+          && carimbosNovos(request.resource.data);
+        allow update: if ehDono(uid) && devedorValido(request.resource.data)
+          && carimbosEditados(request.resource.data, resource.data);
+      }
+
+      match /dividas/{id} {
+        allow read, delete: if ehDono(uid);
+        allow create: if ehDono(uid) && dividaValida(request.resource.data)
+          && carimbosNovos(request.resource.data);
+        allow update: if ehDono(uid) && dividaValida(request.resource.data)
+          && carimbosEditados(request.resource.data, resource.data);
+      }
+
+      match /recebimentos/{id} {
+        allow read, delete: if ehDono(uid);
+        allow create: if ehDono(uid) && recebimentoValido(request.resource.data)
+          && carimbosNovos(request.resource.data);
+        allow update: if ehDono(uid) && recebimentoValido(request.resource.data)
+          && carimbosEditados(request.resource.data, resource.data);
       }
 
       match /contas/{id} {

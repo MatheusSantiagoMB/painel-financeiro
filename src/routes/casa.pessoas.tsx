@@ -15,7 +15,7 @@ function Pessoas() {
       <Link to="/casa" className="flex min-h-11 items-center self-start underline">
         Voltar para a casa
       </Link>
-      <h1 className="-mt-4 text-3xl font-bold">Pessoas da casa</h1>
+      <h1 className="-mt-4 text-3xl font-semibold tracking-tight">Pessoas da casa</h1>
       <p className="max-w-prose text-muted-foreground">
         Quem está aqui vê as faturas divididas e a caixinha. O painel individual de cada um continua
         fechado para os outros.

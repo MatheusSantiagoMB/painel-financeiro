@@ -53,7 +53,7 @@ export function CartaoDaMeta({ uid, hoje, meta }: Props) {
       </div>
       {consulta.isError && <Desatualizado aoTentar={() => consulta.refetch()} />}
       <p>
-        <Dinheiro centavos={guardadoCentavos} className="text-2xl font-bold" />{' '}
+        <Dinheiro centavos={guardadoCentavos} className="text-2xl font-semibold tracking-tight" />{' '}
         <span className="text-muted-foreground">
           de <Dinheiro centavos={meta.alvoCentavos} /> ({andamento.percentual}%)
         </span>

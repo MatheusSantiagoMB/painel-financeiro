@@ -42,14 +42,17 @@ function Caixinha() {
         </Link>
         <BotaoOlho />
       </div>
-      <h1 className="-mt-4 text-3xl font-bold">Caixinha da casa</h1>
+      <h1 className="-mt-4 text-3xl font-semibold tracking-tight">Caixinha da casa</h1>
       {caixinha.isPending && <EstadoCarregando oQue="a caixinha" />}
       {caixinha.isError && <EstadoErro erro={caixinha.error} aoTentar={() => caixinha.refetch()} />}
       {caixinha.data && (
         <>
           <p>
             <span className="block text-muted-foreground">Guardado</span>
-            <Dinheiro centavos={caixinha.data.saldoCentavos} className="text-4xl font-bold" />
+            <Dinheiro
+              centavos={caixinha.data.saldoCentavos}
+              className="text-4xl font-semibold tracking-tight"
+            />
           </p>
           <div className="flex gap-3">
             <Button size="lg" className="text-base" onClick={() => setAberta('guardar')}>

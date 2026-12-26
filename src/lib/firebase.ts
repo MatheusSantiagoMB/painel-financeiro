@@ -78,6 +78,9 @@ export type Colecao =
   | 'orcamentos'
   | 'recorrencias'
   | 'metas'
+  | 'devedores'
+  | 'dividas'
+  | 'recebimentos'
   | `metas/${string}/movimentos`
   | 'pessoas'
   | 'faturas'

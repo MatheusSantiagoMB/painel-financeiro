@@ -23,16 +23,16 @@ interface Props {
 
 export function ListaFixos({ fixos, hoje, arquivadas, aoEscolher }: Props) {
   return (
-    <ul className="divide-y border-y">
+    <ul className="flex flex-col">
       {fixos.map((fixo) => (
         <li key={fixo.id}>
           <button
             type="button"
             onClick={() => aoEscolher(fixo)}
-            className="flex min-h-14 w-full items-center justify-between gap-4 py-2 text-left hover:bg-muted"
+            className="flex min-h-14 w-full items-center justify-between gap-4 py-2 text-left rounded-2xl hover:bg-muted"
           >
             <span className="min-w-0">
-              <span className="block font-semibold break-words">{fixo.descricao}</span>
+              <span className="block font-medium break-words">{fixo.descricao}</span>
               <span className="text-sm text-muted-foreground">{situacao(fixo, hoje)}</span>
               {fixo.ativa &&
                 !terminou(fixo) &&

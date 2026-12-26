@@ -190,13 +190,13 @@ function Conteudo({ fatura, itens, desatualizada, conferindo }: PropsDoConteudo)
   return (
     <>
       <div className="-mt-4">
-        <h1 className="text-3xl font-bold">
+        <h1 className="text-3xl font-semibold tracking-tight">
           {nomeDoCartao(fatura.cartao)}, {formatarMes(fatura.mes)}
         </h1>
         <p className="mt-1 text-muted-foreground">
           Vence em {formatarData(fatura.vencimento)}. {aberta ? 'Em divisão.' : 'Concluída.'}
         </p>
-        <Dinheiro centavos={total} className="mt-3 block text-4xl font-bold" />
+        <Dinheiro centavos={total} className="mt-3 block text-4xl font-semibold tracking-tight" />
         {fatura.totalInformadoCentavos !== null && itens.length > 0 && (
           <p className={diferenca ? 'mt-1 text-destructive' : 'mt-1 text-muted-foreground'}>
             {diferenca === null ? (
@@ -306,7 +306,7 @@ function Conteudo({ fatura, itens, desatualizada, conferindo }: PropsDoConteudo)
       {dividindo && itens.length > 0 && (
         <section
           aria-label="Andamento da divisão"
-          className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] flex items-center gap-3 rounded-xl border bg-card p-2 pl-4 md:bottom-4"
+          className="sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom))] flex items-center gap-3 rounded-full border bg-card p-2 pl-5 md:bottom-4"
         >
           <p role="status" className="flex-1 font-semibold">
             {salvando

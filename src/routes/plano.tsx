@@ -39,7 +39,7 @@ function Plano() {
   return (
     <div className="flex max-w-2xl flex-col gap-10">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">Plano</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Plano</h1>
         <BotaoOlho />
       </div>
 

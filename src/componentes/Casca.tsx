@@ -1,5 +1,16 @@
 import { Link, type LinkProps } from '@tanstack/react-router'
-import { House, List, type LucideIcon, Plus, Settings, Tag, Target, Wallet } from 'lucide-react'
+import {
+  Handshake,
+  House,
+  LayoutGrid,
+  List,
+  type LucideIcon,
+  Plus,
+  Settings,
+  Tag,
+  Target,
+  Wallet,
+} from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button } from '@/componentes/ui/button'
 import { NOME_DO_APP } from '@/lib/app'
@@ -10,8 +21,10 @@ interface Item {
   Icone: LucideIcon
 }
 
-// Uma tela só entra aqui quando existe. No celular cabem quatro, com o + no centro:
-// Contas e Categorias ficam dentro de Configurações.
+// Uma tela só entra aqui quando existe. No celular cabem quatro, com o + no centro: as outras se
+// abrem pelo Início (Te deve, Contas e a engrenagem de Configurações).
+const INICIO: Item = { para: '/', nome: 'Início', Icone: LayoutGrid }
+const TE_DEVE: Item = { para: '/te-deve', nome: 'Te deve', Icone: Handshake }
 const LANCAMENTOS: Item = { para: '/lancamentos', nome: 'Lançamentos', Icone: List }
 const PLANO: Item = { para: '/plano', nome: 'Plano', Icone: Target }
 const CASA: Item = { para: '/casa', nome: 'Casa', Icone: House }
@@ -27,19 +40,20 @@ interface Props {
 export function Casca({ aoLancar, children }: Props) {
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
-      <aside className="sticky top-0 hidden h-dvh flex-col gap-6 border-r bg-card px-4 py-6 md:flex">
-        <p className="px-3 text-lg font-bold">{NOME_DO_APP}</p>
+      <aside className="sticky top-0 hidden h-dvh flex-col gap-6 px-4 py-8 md:flex">
+        <p className="px-3 text-lg font-semibold">{NOME_DO_APP}</p>
         <Button onClick={aoLancar} className="text-base">
           <Plus aria-hidden="true" className="size-5" />
           Lançar
         </Button>
         <nav aria-label="Principal" className="flex flex-col gap-1">
-          {[LANCAMENTOS, PLANO, CASA, CONTAS, CATEGORIAS, CONFIGURACOES].map(
+          {[INICIO, LANCAMENTOS, PLANO, TE_DEVE, CASA, CONTAS, CATEGORIAS, CONFIGURACOES].map(
             ({ para, nome, Icone }) => (
               <Link
                 key={para}
                 to={para}
-                className="flex min-h-11 items-center gap-3 rounded-md px-3 text-muted-foreground hover:bg-muted hover:text-foreground data-[status=active]:bg-primary data-[status=active]:font-semibold data-[status=active]:text-primary-foreground"
+                activeOptions={{ exact: para === '/' }}
+                className="flex min-h-11 items-center gap-3 rounded-full px-3 text-muted-foreground hover:bg-muted hover:text-foreground data-[status=active]:bg-card data-[status=active]:font-semibold data-[status=active]:text-foreground"
               >
                 <Icone aria-hidden="true" className="size-5" />
                 {nome}
@@ -49,14 +63,14 @@ export function Casca({ aoLancar, children }: Props) {
         </nav>
       </aside>
 
-      <main className="mx-auto w-full max-w-4xl px-4 pt-5 pb-28 md:px-10 md:py-10">{children}</main>
+      <main className="mx-auto w-full max-w-4xl px-4 pt-5 pb-32 md:px-10 md:py-10">{children}</main>
 
       <nav
         aria-label="Principal"
-        className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 items-center border-t bg-card px-1 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] md:hidden"
+        className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-10 mx-auto grid max-w-md grid-cols-5 items-center rounded-full bg-card px-2 py-1.5 shadow-[0_6px_28px_-6px_rgb(18_38_45/0.28)] ring-1 ring-border md:hidden"
       >
+        <ItemDaBarra {...INICIO} />
         <ItemDaBarra {...LANCAMENTOS} />
-        <ItemDaBarra {...PLANO} />
         <Button
           size="icon-lg"
           aria-label="Lançar"
@@ -65,8 +79,8 @@ export function Casca({ aoLancar, children }: Props) {
         >
           <Plus className="size-6" />
         </Button>
+        <ItemDaBarra {...PLANO} />
         <ItemDaBarra {...CASA} />
-        <ItemDaBarra {...CONFIGURACOES} />
       </nav>
     </div>
   )
@@ -76,9 +90,10 @@ function ItemDaBarra({ para, nome, Icone }: Item) {
   return (
     <Link
       to={para}
+      activeOptions={{ exact: para === '/' }}
       className="group flex min-h-12 flex-col items-center justify-center gap-0.5 text-[0.6875rem] text-muted-foreground data-[status=active]:font-semibold data-[status=active]:text-foreground"
     >
-      <span className="rounded-md px-3 py-0.5 group-data-[status=active]:bg-primary group-data-[status=active]:text-primary-foreground">
+      <span className="rounded-full px-3 py-0.5 group-data-[status=active]:bg-muted">
         <Icone aria-hidden="true" className="size-5" />
       </span>
       {nome}

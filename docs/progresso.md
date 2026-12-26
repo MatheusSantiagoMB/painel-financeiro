@@ -12,7 +12,7 @@
 | 4B. Casa (gastos compartilhados)    | publicada; falta conferir com as três pessoas e com faturas reais |              |
 | 5. Painel                           | pendente                                                          |              |
 | 6. Cartões, faturas e parcelas      | pendente                                                          |              |
-| 7. Teto, metas e fixos              | publicada; falta conferir com o login do dono                     |              |
+| 7. Teto, metas, fixos e Te deve     | publicada; falta conferir com o login do dono                     |              |
 | 8. Importação e backup              | pendente                                                          |              |
 | 9. Patrimônio e avisos              | pendente                                                          |              |
 | 10. Acabamento                      | pendente                                                          |              |
@@ -26,7 +26,7 @@
 
 ## Pendências e próximos passos
 
-- Fase 6, pedidos do dono: abrir a própria fatura a partir de arquivo (um dos formatos é CSV com colunas `date,title,amount`) e marcar compras de terceiros, com quanto falta receber.
+- Fase 6, pedidos do dono: abrir a própria fatura a partir de arquivo (um dos formatos é CSV com colunas `date,title,amount`). As compras de terceiros já têm lugar em Te deve; falta marcar direto na fatura aberta.
 - Fase 9: poder marcar um dinheiro guardado como "não é meu", para não somar no patrimônio.
 - Instalação no celular publicada. Falta o dono instalar no aparelho dele e conferir o login do Google com o app instalado, principalmente no iPhone.
 - Usuário: criar a primeira conta e lançar um gasto no site. É o que prova os índices em produção.

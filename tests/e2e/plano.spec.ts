@@ -153,6 +153,7 @@ test('dois aparelhos abertos ao mesmo tempo não duplicam o fixo', async ({ page
   const outro = await (await browser.newContext({ locale: 'pt-BR' })).newPage()
   await outro.goto('http://localhost:5175')
   await outro.getByRole('button', { name: 'Entrar como usuário local' }).click()
+  await irPara(outro, 'Lançamentos')
   await expect(outro.getByRole('button', { name: /Internet fictícia/ })).toHaveCount(1)
   // Volta o fixo para antes do lançamento e abre os dois aparelhos juntos.
   await desfazerLancamentoDoFixo()

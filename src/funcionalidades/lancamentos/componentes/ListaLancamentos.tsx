@@ -52,7 +52,7 @@ export function ListaLancamentos({
                     <button
                       type="button"
                       onClick={() => aoEscolher(lancamento)}
-                      className="-mx-2 flex min-h-14 w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-2 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring"
+                      className="-mx-2 flex min-h-14 w-[calc(100%+1rem)] items-center gap-3 rounded-2xl px-2 py-2 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring"
                     >
                       {lancamento.tipo === 'transferencia' ? (
                         <span
@@ -68,7 +68,7 @@ export function ListaLancamentos({
                         />
                       )}
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold">{lancamento.descricao}</span>
+                        <span className="block truncate font-medium">{lancamento.descricao}</span>
                         <span className="block truncate text-sm text-muted-foreground">
                           {lancamento.tipo === 'transferencia'
                             ? `De ${nomeDaConta(saiuDaqui ? lancamento.contaId : par?.contaId)} para ${nomeDaConta(saiuDaqui ? par?.contaId : lancamento.contaId)}`

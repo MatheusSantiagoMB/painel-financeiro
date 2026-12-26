@@ -95,3 +95,21 @@ export function formatarMes(mes: string): string {
   const partes = partesDoMes(mes)
   return `${NOMES_DOS_MESES[partes.mes - 1]} de ${partes.ano}`
 }
+
+/** Soma dias a uma data, sem passar pelo fuso do aparelho. */
+export function somarDias(data: string, dias: number): string {
+  exigirData(data)
+  let mes = data.slice(0, 7)
+  let dia = Number(data.slice(8)) + dias
+  while (dia > ultimoDiaDoMes(mes)) {
+    dia -= ultimoDiaDoMes(mes)
+    mes = somarMesesAoMes(mes, 1)
+  }
+  return dataNoMes(mes, dia)
+}
+
+/** "2026-12-25" vira "25/12". */
+export const formatarDia = (data: string) => formatarData(data).slice(0, 5)
+
+/** "2026-12" vira "dezembro". */
+export const nomeDoMes = (mes: string) => formatarMes(mes).split(' ')[0] ?? ''

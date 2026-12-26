@@ -146,7 +146,7 @@ function Erro({ reset }: ErrorComponentProps) {
 function NaoEncontrada() {
   return (
     <div className="flex flex-col items-start gap-4">
-      <h1 className="text-3xl font-bold">Página não encontrada</h1>
+      <h1 className="text-3xl font-semibold tracking-tight">Página não encontrada</h1>
       <p className="text-muted-foreground">O endereço não corresponde a nenhuma tela do app.</p>
       <Button asChild>
         <Link to="/">Ir para o início</Link>

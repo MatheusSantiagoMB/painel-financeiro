@@ -1,5 +1,5 @@
 // Regras de docs/dominio.md, seções "Teto de gastos variáveis", "Gastos e entradas fixos" e "Metas".
-import { dataNoMes, mesDaData, somarMesesAoMes, ultimoDiaDoMes } from './datas'
+import { dataNoMes, mesDaData, somarDias, somarMesesAoMes, ultimoDiaDoMes } from './datas'
 import {
   type CategoriaBasica,
   calcularTotais,
@@ -60,6 +60,10 @@ export function situacaoDoTeto(
     aviso,
   }
 }
+
+/** Quanto do mês já passou, contando hoje: inteiro de 0 a 100. */
+export const mesPassado = (hoje: string) =>
+  Math.round((Number(hoje.slice(8)) * 100) / ultimoDiaDoMes(mesDaData(hoje)))
 
 export interface FixoBasico {
   tipo: TipoCategoria
@@ -199,4 +203,23 @@ export function andamentoDaMeta(
     porMesCentavos: meses === null ? null : Math.ceil(faltaCentavos / meses),
     situacao: 'andando',
   }
+}
+
+/** Gastos fixos que vencem de amanhã até `dias` à frente, do mais próximo ao mais distante. */
+export function proximosFixos<T extends FixoBasico>(
+  fixos: readonly T[],
+  hoje: string,
+  dias: number,
+): { fixo: T; data: string }[] {
+  const limite = somarDias(hoje, dias)
+  return fixos
+    .filter((f) => f.ativa && f.tipo === 'saida' && !terminou(f))
+    .flatMap((fixo) =>
+      [1, 2]
+        .map((i) => somarMesesAoMes(fixo.geradoAte, i))
+        .filter((mes) => fixo.fim === null || mes <= fixo.fim)
+        .map((mes) => ({ fixo, data: dataNoMes(mes, fixo.dia) })),
+    )
+    .filter(({ data }) => data > hoje && data <= limite)
+    .sort((a, b) => a.data.localeCompare(b.data))
 }

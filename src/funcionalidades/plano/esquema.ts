@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { dataValida } from '@/dominio/datas'
-import { LIMITE_CENTAVOS, lerDinheiro } from '@/dominio/dinheiro'
+import { LIMITE_CENTAVOS } from '@/dominio/dinheiro'
+import { valorDigitado } from '@/lib/campos'
 
 const mes = z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/)
 const id = z.string().min(1).max(128)
@@ -53,16 +54,6 @@ export const esquemaMovimentoDaMeta = z.object({
   ...carimbos,
 })
 export type MovimentoDaMeta = z.infer<typeof esquemaMovimentoDaMeta>
-
-const valorDigitado = z.string().transform((texto, contexto) => {
-  const valor = lerDinheiro(texto)
-  if (valor) return valor
-  contexto.addIssue({
-    code: 'custom',
-    message: valor === 0 ? 'O valor precisa ser maior que zero' : 'Escreva como 25,90',
-  })
-  return z.NEVER
-})
 
 export const formularioTeto = z.object({ limite: valorDigitado, contam: z.array(z.string()) })
 export type DadosTeto = z.output<typeof formularioTeto>

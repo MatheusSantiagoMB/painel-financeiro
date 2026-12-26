@@ -1,13 +1,13 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/atkinson-hyperlegible-next";
+@import "@fontsource-variable/onest";
 
 @custom-variant dark (&:is(.dark *));
 
 /* Os tokens estão explicados em docs/design.md. */
 @theme inline {
-  --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+  --font-sans: "Onest Variable", system-ui, sans-serif;
   --font-heading: var(--font-sans);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -27,6 +27,7 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-aviso: var(--aviso);
   --color-entrada: var(--entrada);
   --color-saida: var(--saida);
   --color-cat-azul: var(--cat-azul);
@@ -45,7 +46,7 @@
 
 :root {
   color-scheme: light;
-  --background: #f3f7f8;
+  --background: #f6fafa;
   --foreground: #12262d;
   --card: #ffffff;
   --card-foreground: #12262d;
@@ -53,14 +54,14 @@
   --popover-foreground: #12262d;
   --primary: #ffd02e;
   --primary-foreground: #12262d;
-  --secondary: #e2ebed;
+  --secondary: #e8f0f1;
   --secondary-foreground: #12262d;
-  --muted: #e2ebed;
+  --muted: #e8f0f1;
   --muted-foreground: #4a6069;
-  --accent: #e2ebed;
+  --accent: #e8f0f1;
   --accent-foreground: #12262d;
   --destructive: #9a3c00;
-  --border: #cfdbde;
+  --border: #dfe9ea;
   --input: #71868e;
   --ring: #1b6477;
   --entrada: #0a7046;
@@ -73,14 +74,15 @@
   --cat-roxo: #7447b0;
   --cat-ocre: #8a6400;
   --cat-cinza: #5b6b72;
-  --radius: 0.5rem;
+  --aviso: #fdf0e4;
+  --radius: 0.875rem;
 }
 
 .dark {
   color-scheme: dark;
-  --background: #0e1e24;
+  --background: #0b191e;
   --foreground: #e7eff1;
-  --card: #162a32;
+  --card: #12252c;
   --card-foreground: #e7eff1;
   --popover: #1b323b;
   --popover-foreground: #e7eff1;
@@ -93,7 +95,7 @@
   --accent: #213a43;
   --accent-foreground: #e7eff1;
   --destructive: #ffb184;
-  --border: #2a444e;
+  --border: #213a43;
   --input: #6f8790;
   --ring: #8fd3e6;
   --entrada: #62d6a0;
@@ -106,6 +108,7 @@
   --cat-roxo: #c3a4f2;
   --cat-ocre: #dfb94a;
   --cat-cinza: #a9b9bf;
+  --aviso: #2c241c;
 }
 
 @layer base {
@@ -117,6 +120,10 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+  }
+  a,
+  button {
+    -webkit-tap-highlight-color: transparent;
   }
   h1,
   h2 {

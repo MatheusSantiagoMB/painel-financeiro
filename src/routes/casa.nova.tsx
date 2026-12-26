@@ -16,7 +16,7 @@ function Nova() {
       <Link to="/casa" className="flex min-h-11 items-center self-start underline">
         Voltar para a casa
       </Link>
-      <h1 className="-mt-4 text-3xl font-bold">Nova fatura</h1>
+      <h1 className="-mt-4 text-3xl font-semibold tracking-tight">Nova fatura</h1>
       {!eu.lanca ? (
         <EstadoVazio
           acao={

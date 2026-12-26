@@ -11,23 +11,24 @@ Objetivo: abrir o app e entender o mês em cinco segundos. Sóbrio, claro e ráp
 
 ## Identidade
 
-A ideia vem do extrato conferido à mão: tinta petróleo no papel e **marca-texto amarelo** no que importa. O amarelo aparece só na ação principal e no item ativo do menu; o resto da tela fica quieto.
+A ideia vem do extrato conferido à mão: tinta petróleo no papel e **marca-texto amarelo** no que importa. O amarelo aparece só na ação principal e no traço do teto e das metas; o resto da tela fica quieto.
 
-| Token              | Claro     | Escuro    | Uso                                                      |
-| ------------------ | --------- | --------- | -------------------------------------------------------- |
-| `background`       | `#f3f7f8` | `#0e1e24` | fundo                                                    |
-| `card`             | `#ffffff` | `#162a32` | menu e blocos                                            |
-| `foreground`       | `#12262d` | `#e7eff1` | texto                                                    |
-| `muted-foreground` | `#4a6069` | `#a3b7bd` | texto de apoio                                           |
-| `primary`          | `#ffd02e` | `#ffd02e` | marca: ação e item ativo, sempre com texto `#12262d`     |
-| `ring`             | `#1b6477` | `#8fd3e6` | foco do teclado                                          |
-| `entrada`          | `#0a7046` | `#62d6a0` | dinheiro que entra                                       |
-| `saida`            | `#b3261e` | `#ff9d92` | dinheiro que sai                                         |
-| `destructive`      | `#9a3c00` | `#ffb184` | erro e exclusão (laranja, porque vermelho é só dinheiro) |
+| Token              | Claro     | Escuro    | Uso                                                          |
+| ------------------ | --------- | --------- | ------------------------------------------------------------ |
+| `background`       | `#f6fafa` | `#0b191e` | fundo                                                        |
+| `card`             | `#ffffff` | `#12252c` | menu e blocos                                                |
+| `foreground`       | `#12262d` | `#e7eff1` | texto                                                        |
+| `muted-foreground` | `#4a6069` | `#a3b7bd` | texto de apoio                                               |
+| `primary`          | `#ffd02e` | `#ffd02e` | marca: ação e traço de andamento, sempre com texto `#12262d` |
+| `ring`             | `#1b6477` | `#8fd3e6` | foco do teclado                                              |
+| `entrada`          | `#0a7046` | `#62d6a0` | dinheiro que entra                                           |
+| `saida`            | `#b3261e` | `#ff9d92` | dinheiro que sai                                             |
+| `destructive`      | `#9a3c00` | `#ffb184` | erro e exclusão (laranja, porque vermelho é só dinheiro)     |
 
 - Todo texto passa de 5:1 de contraste sobre `background`, `card` e `muted`. O amarelo nunca é cor de texto.
-- Fonte única: Atkinson Hyperlegible Next, servida pelo próprio site. Foi feita para não confundir caracteres parecidos, e seus números têm largura igual com `tabular-nums`.
-- Raio base de 8 px. As cores dos gráficos entram na fase 5.
+- Fonte única: Onest, servida pelo próprio site. Os números têm largura igual com `tabular-nums`.
+- Leveza: sem contorno em botão e lista; superfície branca só onde agrupa. Botões em pílula, raio base de 14 px.
+- **Assinatura:** o andamento é um traço de marca-texto (`Barra`), com um risco no dia de hoje. Traço além do risco é gasto mais rápido que os dias. As cores dos gráficos entram na fase 5.
 
 Evite a cara padrão de modelo pronto: degradê roxo, cartões idênticos em grade, emoji como ícone.
 
@@ -43,8 +44,8 @@ Evite a cara padrão de modelo pronto: degradê roxo, cartões idênticos em gra
 
 ## Navegação
 
-- Computador: barra lateral. Celular: barra inferior com quatro itens e o botão **+** no centro.
-- Telas: Painel, Lançamentos, Plano (teto, fixos e metas), Cartões, Patrimônio, Configurações. Uma tela só aparece no menu quando existe.
+- Computador: barra lateral. Celular: barra flutuante com Início, Lançamentos, Plano, Casa e o botão **+** no centro. O resto se abre pelo Início.
+- Telas: Início, Lançamentos, Plano (teto, fixos e metas), Te deve, Cartões, Patrimônio, Configurações. Uma tela só aparece no menu quando existe.
 
 ## Painel, de cima para baixo
 
