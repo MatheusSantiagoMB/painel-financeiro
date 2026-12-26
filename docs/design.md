@@ -59,7 +59,7 @@ Evite a cara padrão de modelo pronto: degradê roxo, cartões idênticos em gra
 1. Mês, salário, disponível para gastar e quanto já está comprometido
 2. Avisos (até três)
 3. Faturas: total de cada cartão, a minha parte e a de outras pessoas
-4. Minhas despesas: total, fixas, variáveis e da casa
+4. Minhas despesas: total, fixas, parceladas, variáveis e da casa
 5. A receber e reserva de emergência
 
 Cada bloco leva à sua tela. Sem gráficos.

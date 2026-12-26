@@ -81,8 +81,9 @@ test('teto e fixos: só o variável gasta o teto, e o fixo entra uma vez só', a
   const fixos = secao(page, 'Todo mês')
   const academiaFixa = fixos.getByRole('button', { name: /Academia/ })
   await expect(academiaFixa).toContainText('Dia 1, Lazer, Banco Azul')
-  await expect(fixos.getByRole('button', { name: /Curso/ })).toContainText('Terminou')
-  await expect(fixos).toContainText('4% do que entra todo mês')
+  const parceladas = secao(page, 'Parceladas')
+  await expect(parceladas.getByRole('button', { name: /Curso/ })).toContainText('Terminou')
+  await expect(fixos).toContainText('3% do que entra todo mês')
   await semRolagemLateral(page)
   await page.screenshot({ path: info.outputPath('fixas.png'), fullPage: true })
 
@@ -91,7 +92,9 @@ test('teto e fixos: só o variável gasta o teto, e o fixo entra uma vez só', a
   await expect(resumoDoMes(page)).toContainText(/Salário mensal\s*R\$\s3\.000,00/)
   await expect(resumoDoMes(page)).toContainText(/Disponível para gastar em \S+\s*R\$\s2\.646,01/)
   await expect(resumoDoMes(page)).toContainText(/R\$\s353,99 já comprometidos, 11%/)
-  await expect(minhasDespesas(page)).toContainText(/Fixas\s*R\$\s149,99\s*Variáveis\s*R\$\s204,00/)
+  await expect(minhasDespesas(page)).toContainText(
+    /Fixas\s*R\$\s99,99\s*Parceladas\s*R\$\s50,00\s*Variáveis\s*R\$\s204,00/,
+  )
   await semRolagemLateral(page)
 
   await irPara(page, 'Plano')

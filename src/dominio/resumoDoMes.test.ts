@@ -28,6 +28,7 @@ const l = (mudancas: Partial<LancamentoDoResumo>): LancamentoDoResumo => ({
   ocultoNasAnalises: false,
   origem: 'manual',
   recorrenciaId: null,
+  parcelamentoId: null,
   ...mudancas,
 })
 const salario: FixoDoResumo = {
@@ -79,6 +80,7 @@ describe('resumirMes', () => {
       salarioCentavos: 500000,
       outrasEntradasCentavos: 0,
       fixasCentavos: 14000,
+      parceladasCentavos: 0,
       variaveisCentavos: 32000,
       daCasaCentavos: 5000,
       despesasCentavos: 51000,
@@ -148,6 +150,26 @@ describe('resumirMes', () => {
   it('mês que já passou só tem o salário que foi lançado', () => {
     expect(resumirMes({ ...vazio, mes: '2026-03' }).salarioCentavos).toBe(0)
     expect(resumirMes({ ...vazio, mes: '2027-02' }).salarioCentavos).toBe(500000)
+  })
+
+  it('parcelas e fixos com fim ficam à parte, sem mudar o total', () => {
+    const curso = { ...fixo, id: 'curso', fim: '2027-03' }
+    const doMes = [l({ valorCentavos: -10000, origem: 'recorrencia', recorrenciaId: 'curso' })]
+    const dasFaturas = [
+      l({ contaId: 'roxo', valorCentavos: -3334, parcelamentoId: 'tenis' }),
+      l({ contaId: 'roxo', valorCentavos: -700 }),
+    ]
+    const esperado = {
+      fixasCentavos: 10000,
+      parceladasCentavos: 13334,
+      variaveisCentavos: 700,
+      despesasCentavos: 24034,
+    }
+    expect(resumirMes({ ...vazio, fixos: [fixo, curso], dasFaturas })).toMatchObject(esperado)
+    const lancado = { ...curso, geradoAte: '2027-01' }
+    expect(resumirMes({ ...vazio, fixos: [fixo, lancado], doMes, dasFaturas })).toMatchObject(
+      esperado,
+    )
   })
 
   it('sem salário não há percentual, e gastar demais fica negativo', () => {

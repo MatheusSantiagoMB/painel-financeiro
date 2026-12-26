@@ -6,12 +6,15 @@ import { Dinheiro } from '@/componentes/Dinheiro'
 import { EstadoCarregando, EstadoErro, EstadoVazio } from '@/componentes/Estados'
 import { Button } from '@/componentes/ui/button'
 import { mesDaData } from '@/dominio/datas'
+import { listarParceladas, totalDasParceladas } from '@/dominio/parceladas'
 import { resumoDosFixos } from '@/dominio/plano'
 import { useUsuario } from '@/funcionalidades/acesso/contexto'
 import { useCategorias, useContas } from '@/funcionalidades/cadastros/api'
+import { useFaturasAPartirDe } from '@/funcionalidades/lancamentos/api'
 import { useFixos } from '@/funcionalidades/plano/api'
 import { FolhaFixo } from '@/funcionalidades/plano/componentes/FolhaFixo'
 import { ListaFixos } from '@/funcionalidades/plano/componentes/ListaFixos'
+import { ListaParceladas } from '@/funcionalidades/plano/componentes/ListaParceladas'
 import type { Fixo } from '@/funcionalidades/plano/esquema'
 import { dataDeHoje } from '@/lib/agora'
 
@@ -31,12 +34,21 @@ function Fixas() {
   const fixos = useFixos(uid)
   const [folha, setFolha] = useState<Fixo['tipo'] | Fixo | null>(salario ? 'entrada' : null)
   const todos = fixos.data ?? []
-  const { entradasCentavos, gastosCentavos, percentual } = resumoDosFixos(todos, mesDaData(hoje), 0)
-  const lista = (tipo: Fixo['tipo']) => (
+  const semFim = todos.filter((f) => f.tipo === 'saida' && f.fim === null)
+  const { entradasCentavos, gastosCentavos, percentual } = resumoDosFixos(
+    todos.filter((f) => f.tipo === 'entrada' || f.fim === null),
+    mesDaData(hoje),
+    0,
+  )
+  const nomes = new Map([...contas, ...categorias].map((c) => [c.id, c.nome]))
+  const faturas = useFaturasAPartirDe(uid, mesDaData(hoje))
+  const parceladas = listarParceladas(faturas.data ?? [], todos, contas, hoje)
+  const { porMesCentavos, restanteCentavos } = totalDasParceladas(parceladas)
+  const lista = (quais: Fixo[]) => (
     <ListaFixos
       arquivadas={new Set([...contas, ...categorias].filter((c) => c.arquivada).map((c) => c.id))}
-      nomes={new Map([...contas, ...categorias].map((c) => [c.id, c.nome]))}
-      fixos={todos.filter((f) => f.tipo === tipo)}
+      nomes={nomes}
+      fixos={quais}
       aoEscolher={setFolha}
     />
   )
@@ -55,7 +67,7 @@ function Fixas() {
             titulo="Todo mês"
             acao={<Button onClick={() => setFolha('saida')}>Nova despesa fixa</Button>}
           >
-            {todos.some((f) => f.tipo === 'saida') ? (
+            {semFim.length > 0 ? (
               <>
                 <p>
                   <Dinheiro
@@ -68,13 +80,39 @@ function Fixas() {
                     </span>
                   )}
                 </p>
-                {lista('saida')}
+                {lista(semFim)}
               </>
             ) : (
               <EstadoVazio acao={null}>
                 Internet, academia, assinaturas: cadastre uma vez, e o app lança cada uma no dia do
                 vencimento.
               </EstadoVazio>
+            )}
+          </Secao>
+          <Secao id="parceladas" titulo="Parceladas" acao={null}>
+            {faturas.isError && !faturas.data ? (
+              <EstadoErro erro={faturas.error} aoTentar={() => faturas.refetch()} />
+            ) : !faturas.data ? (
+              <EstadoCarregando oQue="as parceladas" />
+            ) : parceladas.length === 0 ? (
+              <p className="max-w-prose text-muted-foreground">
+                Nenhuma parcela em aberto. A compra em mais de uma vez no cartão aparece aqui
+                sozinha.
+              </p>
+            ) : (
+              <>
+                <p>
+                  <Dinheiro
+                    centavos={porMesCentavos}
+                    className="text-3xl font-semibold tracking-tight"
+                  />
+                  <span className="block text-muted-foreground">
+                    nas próximas parcelas. Falta pagar <Dinheiro centavos={restanteCentavos} /> ao
+                    todo
+                  </span>
+                </p>
+                <ListaParceladas parceladas={parceladas} nomes={nomes} aoEscolher={setFolha} />
+              </>
             )}
           </Secao>
           <Secao
@@ -87,7 +125,7 @@ function Fixas() {
             }
           >
             {entradasCentavos > 0 || todos.some((f) => f.tipo === 'entrada') ? (
-              lista('entrada')
+              lista(todos.filter((f) => f.tipo === 'entrada'))
             ) : (
               <p className="max-w-prose text-muted-foreground">
                 Cadastre o seu salário para o Início mostrar quanto ainda dá para gastar.

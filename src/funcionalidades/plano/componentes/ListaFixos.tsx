@@ -1,6 +1,5 @@
 import { Dinheiro } from '@/componentes/Dinheiro'
 import { Selo } from '@/componentes/Selo'
-import { formatarMes } from '@/dominio/datas'
 import { terminou } from '@/dominio/plano'
 import type { Fixo } from '../esquema'
 
@@ -33,7 +32,6 @@ export function ListaFixos({ fixos, arquivadas, nomes, aoEscolher }: Props) {
                 </span>
                 <span className="block text-sm text-muted-foreground">
                   Dia {fixo.dia}, {onde.join(', ')}
-                  {vale && fixo.fim && `, até ${formatarMes(fixo.fim)}`}
                 </span>
                 {vale && (arquivadas.has(fixo.contaId) || arquivadas.has(fixo.categoriaId)) && (
                   <span className="block text-sm text-destructive">

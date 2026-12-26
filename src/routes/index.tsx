@@ -238,6 +238,7 @@ function Despesas({ mes, resumo }: { mes: string; resumo: ResumoDoMes }) {
       />
       <p className="mb-2 text-sm text-muted-foreground">Com a minha parte das faturas</p>
       <Linha para="/fixas" nome="Fixas" centavos={resumo.fixasCentavos} />
+      <Linha para="/fixas" nome="Parceladas" centavos={resumo.parceladasCentavos} />
       <Linha para="/lancamentos" mes={mes} nome="Variáveis" centavos={resumo.variaveisCentavos} />
       <Linha para="/casa" mes={mes} nome="Da casa" centavos={resumo.daCasaCentavos} />
     </section>

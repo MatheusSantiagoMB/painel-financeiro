@@ -70,7 +70,7 @@ O Início mostra o mês pelo que **sai do bolso**:
 
 - Compra no cartão pesa no mês em que a **fatura vence**; o resto, no mês da data. Pagar a fatura e transferir não contam.
 - Compra de outra pessoa nunca entra. A fatura aparece inteira no cartão, com a parte de cada um.
-- **Fixas** = as já lançadas + as que ainda vão vencer no mês. **Da casa** = a parte da pessoa. **Variáveis** = o resto.
+- **Fixas** = as já lançadas + as que ainda vão vencer no mês. **Parceladas** = compras em parcelas e fixos com fim. **Da casa** = a parte da pessoa. **Variáveis** = o resto.
 - Salário = entradas fixas do mês, lançadas ou esperadas, sem contar duas vezes. Em mês que já passou, só as lançadas.
 - Cartão arquivado continua contando enquanto tiver fatura com valor.
 - **Disponível = entradas − despesas − o que foi do salário para a reserva.** Comprometido é a soma dos dois últimos.
@@ -83,6 +83,12 @@ O Início mostra o mês pelo que **sai do bolso**:
 - A sobra de centavos vai para as primeiras: R$ 100,00 em 3x = 33,34 + 33,33 + 33,33. A soma é sempre igual ao total.
 - Compra em 31/01, segunda parcela em 28/02 e terceira em 31/03 (sempre a partir da data original).
 - Ao apagar ou editar: "só esta", "esta e as próximas" ou "todas". Editar leva só o campo que mudou.
+
+## Parceladas
+
+- Ficam em Despesas > Fixas, abaixo das fixas: compras do dono em mais de uma vez no cartão e gastos fixos com último mês.
+- A parcela falta até o dia em que a fatura dela vence. Cada uma mostra quantas faltam e o mês da última.
+- Compra de outra pessoa não entra. Fixo desativado ou terminado aparece no fim, fora da soma.
 
 ## Gastos e entradas fixos (recorrências)
 

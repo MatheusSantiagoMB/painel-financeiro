@@ -326,6 +326,18 @@ test('de quem é a compra: passa para outra pessoa, volta para mim, e o total n�
   await expect(fatura).toContainText(/Despesas de Leo\s*R\$\s50,00/)
   await semRolagem(page)
 
+  // Em Fixas, a parcelada diz quanto falta e leva à fatura.
+  await irPara(page, 'Fixas')
+  const parceladas = page.getByRole('region', { name: 'Parceladas' })
+  await expect(parceladas).toContainText(
+    /R\$\s33,34\s*nas próximas parcelas\. Falta pagar\s*R\$\s100,00/,
+  )
+  await expect(parceladas).not.toContainText('Passagem')
+  const tenis = parceladas.getByRole('link', { name: /Tênis/ })
+  await expect(tenis).toContainText(/Faltam 3 de 3, até /)
+  await semRolagem(page)
+  await tenis.click()
+
   // As três parcelas passam para Leo, com o centavo a mais da primeira.
   await page.getByRole('button', { name: /Tênis/ }).click()
   await folha(page).getByText('Todas', { exact: true }).click()

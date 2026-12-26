@@ -25,6 +25,10 @@
 - Site: https://matheussantiagomb.github.io/painel-financeiro/
 - ID do projeto Firebase: painel-financeiro-49570a
 
+## Mudanças depois da reformulação
+
+- 2026-12-26: Parceladas, em Despesas > Fixas e no Início, com quantas faltam e até quando.
+
 ## Pendências e próximos passos
 
 - Fatura de outros bancos em cartão individual: só o CSV do Nubank é lido. Parcela que muda alguns centavos de um mês para o outro fica com o valor da primeira.

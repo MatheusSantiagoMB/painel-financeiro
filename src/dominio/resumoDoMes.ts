@@ -8,6 +8,7 @@ import type { FixoBasico } from './plano'
 export interface LancamentoDoResumo extends LancamentoBasico {
   origem: string
   recorrenciaId: string | null
+  parcelamentoId: string | null
 }
 
 export interface FixoDoResumo extends FixoBasico {
@@ -34,7 +35,10 @@ interface Dados {
 export interface ResumoDoMes {
   salarioCentavos: number
   outrasEntradasCentavos: number
+  /** Sem os fixos com fim, que são parceladas. */
   fixasCentavos: number
+  /** As parcelas do mês: compras em várias vezes e fixos com fim. */
+  parceladasCentavos: number
   variaveisCentavos: number
   daCasaCentavos: number
   despesasCentavos: number
@@ -74,11 +78,21 @@ export function resumirMes(dados: Dados): ResumoDoMes {
     calcularTotais(daConta.filter(serve), categorias).gastosCentavos -
     somarCentavos(compras.filter(serve).map((l) => l.valorCentavos))
   const pendentes = fixos.filter((f) => f.tipo === 'saida' && aindaVem(f, mes, contas))
+  const comFim = new Set(fixos.filter((f) => f.fim !== null).map((f) => f.id))
+  const ehParcelada = (l: LancamentoDoResumo) =>
+    l.origem !== 'casa' && (l.parcelamentoId !== null || comFim.has(l.recorrenciaId ?? ''))
+  const previsto = (parcelado: boolean) =>
+    somarCentavos(
+      pendentes.filter((f) => (f.fim !== null) === parcelado).map((f) => f.valorCentavos),
+    )
   const fixasCentavos =
-    gastos((l) => l.origem === 'recorrencia') + somarCentavos(pendentes.map((f) => f.valorCentavos))
+    gastos((l) => l.origem === 'recorrencia' && !ehParcelada(l)) + previsto(false)
+  const parceladasCentavos = gastos(ehParcelada) + previsto(true)
   const daCasaCentavos = gastos((l) => l.origem === 'casa')
-  const variaveisCentavos = gastos((l) => l.origem !== 'recorrencia' && l.origem !== 'casa')
-  const despesasCentavos = fixasCentavos + variaveisCentavos + daCasaCentavos
+  const variaveisCentavos = gastos(
+    (l) => l.origem !== 'recorrencia' && l.origem !== 'casa' && !ehParcelada(l),
+  )
+  const despesasCentavos = fixasCentavos + parceladasCentavos + variaveisCentavos + daCasaCentavos
 
   const entradas = (serve: (l: LancamentoDoResumo) => boolean) =>
     calcularTotais(daConta.filter(serve), categorias).entradasCentavos
@@ -107,6 +121,7 @@ export function resumirMes(dados: Dados): ResumoDoMes {
     salarioCentavos,
     outrasEntradasCentavos,
     fixasCentavos,
+    parceladasCentavos,
     variaveisCentavos,
     daCasaCentavos,
     despesasCentavos,

@@ -58,6 +58,18 @@ export const useFatura = (uid: string, contaId: string, faturaMes: string) =>
 export const useFaturas = (uid: string, faturas: { contaId: string; faturaMes: string }[]) =>
   useQueries({ queries: faturas.map((f) => opcoesDaFatura(uid, f.contaId, f.faturaMes)) })
 
+/** O que já está nas faturas deste mês em diante, em todos os cartões. */
+export const useFaturasAPartirDe = (uid: string, mes: string) =>
+  useQuery({
+    queryKey: ['lancamentos', uid, { faturasAPartirDe: mes }],
+    queryFn: async (): Promise<Lancamento[]> => {
+      const resposta = await getDocs(
+        query(colecao(uid, 'lancamentos', esquemaLancamento), where('faturaMes', '>=', mes)),
+      )
+      return resposta.docs.map((d) => d.data())
+    },
+  })
+
 /** As parcelas da mesma compra que a mudança alcança, lidas agora. */
 export async function buscarParcelas(
   uid: string,
