@@ -30,6 +30,7 @@ Formato: data, decisão, motivo. A mais nova em cima.
 - **Visual mais leve, a pedido do dono.** Fonte Onest no lugar da Atkinson, botões em pílula, menos contorno, barra flutuante e o traço de marca-texto como assinatura.
 - **O app abre no Início,** com teto, avisos, quem te deve e metas. Os gráficos continuam na fase 5.
 - **"Te deve" separado de tudo.** Compra de outra pessoa no cartão não vira lançamento: é dinheiro que só passa pelo dono.
+- **Trazer dados por arquivo JSON,** com o login da pessoa e as mesmas regras do banco. Antecipa parte da fase 8; falta exportar.
 - **Sem notificação com o app fechado.** Exige servidor e plano pago; os avisos aparecem ao abrir.
 - **Firestore na versão leve (`firebase/firestore/lite`).** O app só lê e grava direto no servidor; tempo real e cache próprio não são usados. O arquivo inicial caiu de 1,2 MB para cerca de 0,87 MB. Sem conexão, ela devolve o código `unknown`, tratado em `src/lib/erros.ts`.
 - **Saíram `date-fns`, `@tanstack/react-table` e `@testing-library/user-event`,** que nada usava. `recharts` fica para a fase 5.

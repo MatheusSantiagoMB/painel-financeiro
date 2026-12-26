@@ -73,16 +73,24 @@ function App() {
   }
   const semConta = contas.data.length === 0
   // Quem só divide a fatura usa a casa sem precisar criar uma conta.
-  if (semConta && !['/casa', '/configuracoes'].some((inicio) => pathname.startsWith(inicio))) {
+  if (
+    semConta &&
+    !['/casa', '/configuracoes', '/trazer-dados'].some((inicio) => pathname.startsWith(inicio))
+  ) {
     return (
       <PrimeiroAcesso
         uid={uid}
         alternativa={
-          eu && (
+          <>
             <Button asChild variant="outline" size="lg" className="text-base">
-              <Link to="/casa">Ir só para a área da casa</Link>
+              <Link to="/trazer-dados">Trazer dados de um arquivo</Link>
             </Button>
-          )
+            {eu && (
+              <Button asChild variant="outline" size="lg" className="text-base">
+                <Link to="/casa">Ir só para a área da casa</Link>
+              </Button>
+            )}
+          </>
         }
       />
     )

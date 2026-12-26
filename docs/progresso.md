@@ -27,6 +27,8 @@
 ## Pendências e próximos passos
 
 - Fase 6, pedidos do dono: abrir a própria fatura a partir de arquivo (um dos formatos é CSV com colunas `date,title,amount`). As compras de terceiros já têm lugar em Te deve; falta marcar direto na fatura aberta.
+- Fase 8: trazer dados por JSON já existe (Configurações, Dados). Falta exportar no mesmo formato, OFX e CSV.
+- Usuário: trazer o arquivo de dados preparado para ele (fica fora do repositório) e acertar o saldo inicial das contas.
 - Fase 9: poder marcar um dinheiro guardado como "não é meu", para não somar no patrimônio.
 - Instalação no celular publicada. Falta o dono instalar no aparelho dele e conferir o login do Google com o app instalado, principalmente no iPhone.
 - Usuário: criar a primeira conta e lançar um gasto no site. É o que prova os índices em produção.

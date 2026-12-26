@@ -62,6 +62,16 @@ function Configuracoes() {
         </Button>
       </section>
 
+      <section aria-labelledby="titulo-dados" className="flex flex-col items-start gap-3">
+        <h2 id="titulo-dados" className="text-lg font-semibold">
+          Dados
+        </h2>
+        <p className="text-muted-foreground">Traga contas, gastos e metas prontos de um arquivo.</p>
+        <Button asChild variant="outline">
+          <Link to="/trazer-dados">Trazer dados</Link>
+        </Button>
+      </section>
+
       <section aria-labelledby="titulo-conta" className="flex flex-col items-start gap-3">
         <h2 id="titulo-conta" className="text-lg font-semibold">
           Conta

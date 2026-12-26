@@ -93,6 +93,13 @@ Casos de teste:
 - Cada compra guarda o valor da parcela, a primeira fatura e quantas parcelas. O mês é o do vencimento da fatura.
 - O que a pessoa paga quita primeiro o mês mais antigo, mesmo em partes. Mês anterior ao atual com algo a pagar é atraso.
 
+## Trazer dados de um arquivo
+
+- O arquivo inteiro é conferido antes. Um registro errado, ou de uma conta que não existe, recusa tudo.
+- O que já está no app nunca muda. É igual o que tem o mesmo id ou, entre contas, categorias, fixos, metas e pessoas, o mesmo nome.
+- Trazer o mesmo arquivo de novo não duplica. O que foi apagado no app volta.
+- Valor guardado e compra só entram junto com a meta ou a pessoa nova: somar de novo dobraria o valor.
+
 ## Avisos do Início
 
 - No máximo três, nesta ordem: quem está em atraso, quem deve no mês atual e gastos fixos que vencem em até 3 dias.
