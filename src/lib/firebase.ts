@@ -66,9 +66,15 @@ export function firebase(): Servicos {
   return servicos
 }
 
-/** A área compartilhada. Todo o resto fica no espaço da pessoa, que é o UID dela. */
-export const CASA = { compartilhado: 'casas/casa' } as const
-export type Espaco = string | typeof CASA
+/** A área compartilhada de uma casa. Os dados pessoais ficam no espaço da pessoa: o UID dela. */
+export interface Casa {
+  id: string
+  compartilhado: string
+}
+export const casaDe = (id: string): Casa => ({ id, compartilhado: `casas/${id}` })
+/** Fora de qualquer pessoa ou casa: só os convites do app. */
+export const RAIZ = { compartilhado: null } as const
+export type Espaco = string | Casa | typeof RAIZ
 
 export type Colecao =
   | 'contas'
@@ -89,9 +95,12 @@ export type Colecao =
   | `faturas/${string}/itens`
   | 'caixinha'
   | 'despesas'
+  | 'acessos'
 
-const caminho = (espaco: Espaco, nome: Colecao) =>
-  `${typeof espaco === 'string' ? `usuarios/${espaco}` : espaco.compartilhado}/${nome}`
+const caminho = (espaco: Espaco, nome: Colecao) => {
+  if (typeof espaco === 'string') return `usuarios/${espaco}/${nome}`
+  return espaco.compartilhado === null ? nome : `${espaco.compartilhado}/${nome}`
+}
 
 /** Coleção do espaço. Cada documento lido passa pelo esquema; um inválido vira erro visível. */
 export function colecao<T extends DocumentData>(
@@ -172,6 +181,12 @@ export async function criar(transacao: Transaction, espaco: Espaco, novos: Criac
       transacao.update(ref, { ...campos, atualizadoEm })
     }
   })
+}
+
+/** Para quem já leu nesta transação e sabe que o documento não existe. */
+export function criarNovo(transacao: Transaction, espaco: Espaco, { nome, id, campos }: Novo) {
+  const agora = serverTimestamp()
+  transacao.set(referencia(espaco, nome, id), { ...campos, criadoEm: agora, atualizadoEm: agora })
 }
 
 export function editar(transacao: Transaction, espaco: Espaco, { nome, id, campos }: Novo) {

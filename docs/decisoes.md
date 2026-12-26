@@ -2,6 +2,18 @@
 
 Formato: data, decisão, motivo. A mais nova em cima.
 
+## 2026-12-26 (várias casas)
+
+- **Cada família tem a própria casa, fechada para as outras.** Pedido do dono. Substitui "uma casa só, com caminho fixo". A dele continua em `casas/casa`, sem migração.
+- **Convite só para o app,** separado do convite para a casa. Só o dono do app cria; quem recebe pode começar a própria casa e convidar a família.
+- **Uma casa por pessoa.** Quem administra uma casa pode incluir quem ainda não tem nenhuma, sem pedido de aceite; quem já está em outra é recusado.
+- **Tirar da casa não tira o painel individual.** Uma briga de família não pode trancar as finanças de alguém. Bloquear de vez é só com o dono do app, em Configurações > Quem usa o app.
+- **Quem convida para a própria casa também dá acesso ao app,** e gasta a mesma cota gratuita. O dono vê todos na lista e pode bloquear.
+
+## 2026-12-26 (painel de cada um)
+
+- **Quem é convidado abre no próprio painel, e não na casa.** Pedido do dono: a mãe também vai controlar o dinheiro dela, e cada pessoa precisa da sua visão. As regras do banco já separavam os dados; só a tela escondia o painel. A casa continua a um toque, sem exigir conta.
+
 ## 2026-12-26 (PWA)
 
 - **Service worker próprio, sem biblioteca** (`public/sw.js`), a pedido do dono. Guarda só os arquivos do site; dado do banco nunca fica no aparelho por aqui. A página vem sempre da rede primeiro, para ninguém ficar preso em versão velha. Substitui a decisão de 2026-12-25.

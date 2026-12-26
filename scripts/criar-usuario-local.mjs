@@ -1,5 +1,5 @@
 // Cria os usuários de teste no emulador de Auth. "dono-local" é o que as regras liberam; os
-// outros só entram depois de convidados para a casa.
+// outros só entram depois de convidados.
 // Uso: com os emuladores ligados, rode "npm run usuario:local".
 const projeto = 'demo-financeiro'
 const url = `http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/${projeto}/accounts`
@@ -18,6 +18,8 @@ for (const [localId, displayName] of [
   ['dono-local', 'Dono Local'],
   ['mae-local', 'Mãe Local'],
   ['irma-local', 'Irmã Local'],
+  ['vizinha-local', 'Vizinha Local'],
+  ['filho-local', 'Filho Local'],
 ]) {
   const email = `${localId.replace('-local', '')}@local.test`
   const dados = { localId, email, password: 'senha-local', displayName, emailVerified: true }

@@ -134,7 +134,7 @@ describe('quem entra', () => {
     }
   })
 
-  it('quem perdeu o acesso não lê mais nada', async () => {
+  it('quem saiu da casa e nunca teve convite não lê mais nada', async () => {
     await assertSucceeds(
       updateDoc(doc(dono(), `${PESSOAS}/irma@local.test`), editado({ ativa: false })),
     )

@@ -9,7 +9,7 @@ interface Props {
   usuario: { nome: string | null; email: string | null }
 }
 
-/** Só quem criou o painel chega aqui sem fazer parte da casa: os outros já entram convidados. */
+/** Quem não está em nenhuma casa pode começar a sua. Quem foi convidado para uma já entra nela. */
 export function ComecarCasa({ pessoas, usuario }: Props) {
   const [aberta, setAberta] = useState(false)
   const email = usuario.email?.toLowerCase()
@@ -18,7 +18,7 @@ export function ComecarCasa({ pessoas, usuario }: Props) {
       {email ? (
         <EstadoVazio acao={<Button onClick={() => setAberta(true)}>Começar a área da casa</Button>}>
           Quem mora com você lança as despesas da casa e diz quem paga cada uma. A sua parte entra
-          sozinha no seu painel, que continua só seu.
+          sozinha no seu painel, que continua só seu. Só quem você convidar vê esta casa.
         </EstadoVazio>
       ) : (
         <p className="py-6 text-lg text-muted-foreground">

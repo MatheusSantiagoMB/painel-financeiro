@@ -51,8 +51,8 @@ Evite a cara padrão de modelo pronto: degradê roxo, cartões idênticos em gra
 
 - Cinco telas: **Início, Despesas, Cartões, A receber e Reserva**. Barra lateral no computador; barra inferior no celular, com o botão "Lançar" acima dela.
 - Despesas tem três abas: Pessoais, Da casa e Fixas. Em Fixas, cada bloco abre fechado, só com o total; um toque mostra a lista.
-- O resto fica em Configurações, aberta pela engrenagem do Início: contas, categorias, trazer do banco, seus dados, gráficos, patrimônio, teto e outras metas. Tela nova só entra no menu se for de uso diário.
-- Quem é da casa e não tem conta cadastrada vê só Despesas da casa.
+- O resto fica em Configurações, aberta pela engrenagem do Início: contas, categorias, trazer do banco, seus dados, quem usa o app (só para o dono), gráficos, patrimônio, teto e outras metas. Tela nova só entra no menu se for de uso diário.
+- Todo mundo abre no próprio painel, com o nome da pessoa no topo do Início. Quem é da casa e ainda não criou conta começa por criar uma, ou segue para a casa; o menu dela tem Meu painel, Casa e Configurações.
 
 ## Início, de cima para baixo
 

@@ -30,7 +30,7 @@ tests/e2e/           Playwright
 
 ## Dados no Firestore
 
-O painel individual fica em `usuarios/{uid}/...`; a área compartilhada, em `casas/casa/...` (veja abaixo). As três primeiras coleções já têm regras em `firestore.rules`; as outras entram na fase indicada, com regra e teste.
+O painel individual fica em `usuarios/{uid}/...`; a área compartilhada, em `casas/{casaId}/...`; os convites, em `acessos/{e-mail}` (veja abaixo). As três primeiras coleções já têm regras em `firestore.rules`; as outras entram na fase indicada, com regra e teste.
 
 | Coleção                                | Campos principais                                                                                                                                                                  | Fase |
 | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
@@ -47,9 +47,17 @@ O painel individual fica em `usuarios/{uid}/...`; a área compartilhada, em `cas
 | `guardados`                            | nome, valorCentavos, meu (falso: é de outra pessoa)                                                                                                                                | 9    |
 | `fotosMensais`                         | id `{AAAA-MM}`; patrimonioCentavos                                                                                                                                                 | 9    |
 
+### Convites (`acessos`)
+
+O id é o e-mail em minúsculas. Campos: nome, email, casaId (nulo: só o painel individual), ativo.
+
+- O dono do app (`liberados()`) convida qualquer pessoa, vê a lista e bloqueia. Quem administra uma casa convida para ela. Ninguém apaga um convite.
+- O dono não tem convite. Quem entrou na casa dele antes desta coleção também não, e continua entrando pela casa.
+- Código: `src/lib/acessos.ts`. A casa atual vem de `useCasaAtual()`.
+
 ### Área da casa
 
-Existe uma casa só, em `casas/casa`.
+Cada família tem a sua, em `casas/{casaId}`, e uma pessoa participa de uma casa por vez. A do dono do app é `casas/casa`. As outras têm como id o UID de quem as criou: assim ninguém assume a casa de outra pessoa. Nem o dono do app lê a casa dos outros pelo app.
 
 | Coleção              | Campos principais                                                                                                                                 |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -59,10 +67,10 @@ Existe uma casa só, em `casas/casa`.
 | `despesas`           | nome, valorCentavos (positivo), data, categoria, divisao (lista de pessoaId), lancadoPorId                                                        |
 | `caixinha`           | valorCentavos (guardar positivo, retirar negativo), data, descricao, pessoaId                                                                     |
 
-- O convite é o documento em `pessoas`. As regras comparam o e-mail confirmado do login com o id dele. Só quem está em `liberados()` convida. Quem é convidado ganha também o próprio painel individual.
+- O convite é o documento em `pessoas`. As regras comparam o e-mail confirmado do login com o id dele. Convida quem administra a casa: em `casas/casa`, quem está em `liberados()`; nas outras, quem a criou. Quem é convidado ganha também um `acessos/{e-mail}` e o próprio painel individual. Quem é tirado da casa continua com o painel.
 - `lanca` libera criar e dividir faturas. Os outros só leem as faturas; na caixinha e nas despesas, cada um registra o que é seu e corrige só isso.
 - `partes` é gravado ao concluir a fatura. Depois disso, os itens ficam travados até reabrir, e a fatura não pode mais ser excluída.
-- Ao abrir o app, cada pessoa grava a própria parte em `usuarios/{uid}/lancamentos/casa_{faturaId}`. O app olha as faturas do mês atual, das futuras e dos dois meses anteriores. As despesas entram do mesmo jeito, com o id `casa_d_{despesaId}`, e só saem do painel depois de o app confirmar no banco que foram apagadas.
+- Ao abrir o app, cada pessoa grava a própria parte em `usuarios/{uid}/lancamentos/casa_{faturaId}`. O app olha as faturas do mês atual, das futuras e dos dois meses anteriores. As despesas entram do mesmo jeito, com o id `casa_d_{despesaId}`. Fora de `casas/casa`, o id leva a casa (`casa_{casaId}~{faturaId}`, `casa_d_{casaId}~{despesaId}`). As despesas só saem do painel depois de o app confirmar no banco que foram apagadas.
 
 ### Regras gerais
 

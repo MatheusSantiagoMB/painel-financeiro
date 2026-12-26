@@ -14,8 +14,11 @@ test.beforeEach(limparBanco)
 const HOJE = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
 const brasileira = (data: string) => data.split('-').reverse().join('/')
 
-/** Abre outro navegador, com o login de outra pessoa da casa. */
-async function entrarComo(browser: Browser, quem: 'mae' | 'irma'): Promise<Page> {
+/** Abre outro navegador, com o login de outra pessoa da casa. Ela começa no próprio painel. */
+async function entrarComo(
+  browser: Browser,
+  quem: 'mae' | 'irma' | 'vizinha' | 'filho',
+): Promise<Page> {
   const contexto = await browser.newContext({ viewport: test.info().project.use.viewport ?? null })
   const page = await contexto.newPage()
   await page.route('**/accounts:signInWithPassword**', (rota) =>
@@ -24,6 +27,13 @@ async function entrarComo(browser: Browser, quem: 'mae' | 'irma'): Promise<Page>
     }),
   )
   await entrar(page)
+  return page
+}
+
+/** Quem ainda não tem conta própria também pode usar só a casa. */
+async function entrarNaCasaComo(browser: Browser, quem: 'mae' | 'irma'): Promise<Page> {
+  const page = await entrarComo(browser, quem)
+  await page.getByRole('link', { name: 'Ir para as despesas da casa' }).click()
   return page
 }
 
@@ -86,7 +96,7 @@ test('a mãe divide a fatura e a parte de cada um chega ao painel certo', async 
   await expect(page.getByText(/entra sozinha como gasto em Banco Azul/)).toBeVisible()
 
   // A mãe não precisa criar conta para usar a casa.
-  const mae = await entrarComo(browser, 'mae')
+  const mae = await entrarNaCasaComo(browser, 'mae')
   const errosDaMae = vigiarErros(mae)
   await mae.getByRole('link', { name: 'Nova fatura' }).click()
   await escolherArquivo(
@@ -143,7 +153,7 @@ test('a mãe divide a fatura e a parte de cada um chega ao painel certo', async 
   await expect(mae.getByRole('button', { name: 'Concluir fatura' })).toBeHidden()
 
   // A irmã acompanha, mas não mexe.
-  const irma = await entrarComo(browser, 'irma')
+  const irma = await entrarNaCasaComo(browser, 'irma')
   await expect(irma.getByRole('link', { name: 'Nova fatura' })).toBeHidden()
   await irma.getByRole('link', { name: /^C6/ }).click()
   await irma.getByLabel('Mostrar compras de').selectOption({ label: 'Só de Irmã' })
@@ -218,7 +228,7 @@ test('Santander em PDF, sugestão da fatura anterior e arquivo repetido', async 
   await entrar(page)
   await criarPrimeiraConta(page, 'Banco Azul', '')
   await comecarCasa(page)
-  const mae = await entrarComo(browser, 'mae')
+  const mae = await entrarNaCasaComo(browser, 'mae')
   await mae.getByRole('link', { name: 'Nova fatura' }).click()
 
   await escolherArquivo(mae, 'foto.pdf', 'application/pdf', Buffer.from('%PDF-1.4 quebrado'))
@@ -340,8 +350,8 @@ test('despesa da casa: a mãe lança, entra no painel de quem paga, muda e some'
   await criarPrimeiraConta(page, 'Banco Azul', '1.000')
   await comecarCasa(page)
 
-  // A mãe não tem conta e cai direto na casa.
-  const mae = await entrarComo(browser, 'mae')
+  // A mãe não criou conta e usa só a casa.
+  const mae = await entrarNaCasaComo(browser, 'mae')
   const errosDaMae = vigiarErros(mae)
   await mae.getByRole('button', { name: 'Lançar', exact: true }).click()
   const folha = mae.getByRole('dialog')
@@ -384,7 +394,7 @@ test('despesa da casa: a mãe lança, entra no painel de quem paga, muda e some'
   await expect(page.getByText(/lançada por Mãe/)).toHaveCount(2)
 
   // A irmã vê, mas não corrige o que não lançou.
-  const irma = await entrarComo(browser, 'irma')
+  const irma = await entrarNaCasaComo(browser, 'irma')
   await irma.getByText('Todas da casa').click()
   await expect(irma.getByText('Internet', { exact: true })).toBeVisible()
   await expect(irma.getByRole('button', { name: /^Internet/ })).toHaveCount(0)
@@ -428,4 +438,163 @@ test('despesa da casa: a mãe lança, entra no painel de quem paga, muda e some'
   await expect(page.getByRole('button', { name: /^Gás/ })).toHaveCount(0)
   expect(erros).toEqual([])
   expect(errosDaMae).toEqual([])
+})
+
+test('cada pessoa tem o próprio painel, e um não vê o do outro', async ({ page, browser }) => {
+  test.setTimeout(120_000)
+  const erros = vigiarErros(page)
+  await entrar(page)
+  await criarPrimeiraConta(page, 'Banco Azul', '1.000')
+  await comecarCasa(page)
+
+  // A mãe entra e já abre no painel dela, que ainda está vazio.
+  const mae = await entrarComo(browser, 'mae')
+  const errosDaMae = vigiarErros(mae)
+  await expect(mae.getByText(/Este painel é só seu/)).toBeVisible()
+  await mae.getByRole('link', { name: 'Ir para as despesas da casa' }).click()
+  await mae
+    .getByRole('navigation', { name: 'Principal' })
+    .getByRole('link', { name: 'Meu painel' })
+    .click()
+  await criarPrimeiraConta(mae, 'Banco Verde', '500')
+
+  // Ela lança um gasto só dela, com o menu completo.
+  await mae.getByRole('button', { name: 'Lançar', exact: true }).click()
+  const folha = mae.getByRole('dialog')
+  await folha.getByLabel('Valor (R$)').fill('42')
+  await folha.getByLabel('Categoria').selectOption({ label: 'Compras' })
+  await folha.getByLabel('Descrição (opcional)').fill('Presente surpresa')
+  await folha.getByRole('button', { name: 'Salvar gasto' }).click()
+  await expect(mae.getByRole('button', { name: /Presente surpresa/ })).toBeVisible()
+  await irPara(mae, 'Início')
+  await expect(mae.getByRole('heading', { name: 'Painel de Mãe' })).toBeVisible()
+  await expect(minhasDespesas(mae)).toContainText(/R\$\s42,00/)
+  await mae.screenshot({ path: test.info().outputPath('painel-da-mae.png') })
+  await irPara(mae, 'Contas')
+  await expect(mae.getByRole('button', { name: /Banco Verde/ })).toBeVisible()
+  await expect(mae.getByText('Banco Azul')).toHaveCount(0)
+
+  // No painel dele, nada do que é dela.
+  await page.goto('/')
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Painel de Dono' })).toBeVisible()
+  await expect(minhasDespesas(page)).toContainText(/R\$\s0,00/)
+  await irPara(page, 'Lançamentos')
+  await expect(page.getByText('Nada registrado em')).toBeVisible()
+  await irPara(page, 'Contas')
+  await expect(page.getByRole('button', { name: /Banco Azul/ })).toBeVisible()
+  await expect(page.getByText('Banco Verde')).toHaveCount(0)
+  expect(erros).toEqual([])
+  expect(errosDaMae).toEqual([])
+})
+
+test('outra família: convite só para o app, casa própria e nada misturado', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120_000)
+  const erros = vigiarErros(page)
+  await entrar(page)
+  await criarPrimeiraConta(page, 'Banco Azul', '1.000')
+  await comecarCasa(page)
+  await page.getByRole('button', { name: 'Nova despesa da casa' }).click()
+  const daqui = page.getByRole('dialog')
+  await daqui.getByLabel('O que é').fill('Internet do Leo')
+  await daqui.getByLabel('Valor (R$)').fill('150')
+  await daqui.getByRole('button', { name: 'Leo', exact: true }).click()
+  await daqui.getByRole('button', { name: 'Salvar despesa' }).click()
+  await expect(daqui).toBeHidden()
+
+  // O dono convida a vizinha só para o app.
+  await irPara(page, 'Configurações')
+  await page.getByRole('link', { name: 'Abrir convites' }).click()
+  await expect(page.getByText(/Painel individual e a sua casa/)).toHaveCount(2)
+  await page.getByRole('button', { name: 'Convidar para o app' }).click()
+  await daqui.getByLabel('Nome').fill('Vizinha')
+  await daqui.getByLabel('E-mail da conta Google').fill('mae@local.test')
+  await daqui.getByRole('button', { name: 'Convidar' }).click()
+  await expect(daqui.getByText('Esta pessoa já usa o app')).toBeVisible()
+  await daqui.getByLabel('E-mail da conta Google').fill('VIZINHA@local.test')
+  await daqui.getByRole('button', { name: 'Convidar' }).click()
+  await expect(daqui).toBeHidden()
+  await expect(page.getByText('Só o painel individual')).toBeVisible()
+  expect(await page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')).toBe(
+    true,
+  )
+  await page.screenshot({ path: test.info().outputPath('convites.png') })
+
+  // Ela abre no painel dela e não vê a casa do dono: começa a própria.
+  const vizinha = await entrarComo(browser, 'vizinha')
+  const errosDela = vigiarErros(vizinha)
+  await criarPrimeiraConta(vizinha, 'Banco Verde', '500')
+  await irPara(vizinha, 'Casa')
+  await expect(vizinha.getByText(/Só quem você convidar vê esta casa/)).toBeVisible()
+  await vizinha.screenshot({ path: test.info().outputPath('comecar.png') })
+  await vizinha.getByRole('button', { name: 'Começar a área da casa' }).click()
+  await vizinha.getByRole('button', { name: 'Salvar pessoa' }).click()
+  await vizinha.getByRole('link', { name: 'Convidar ou editar' }).click()
+  const folha = vizinha.getByRole('dialog')
+  await vizinha.getByRole('button', { name: 'Convidar pessoa' }).click()
+  await folha.getByLabel('Nome').fill('Filho')
+  await folha.getByLabel('E-mail da conta Google').fill('filho@local.test')
+  await folha.getByRole('button', { name: 'Salvar pessoa' }).click()
+  await expect(vizinha.getByRole('button', { name: 'Editar Filho' })).toBeVisible()
+  await expect(vizinha.getByText('Leo', { exact: true })).toHaveCount(0)
+  await vizinha.getByRole('link', { name: 'Voltar para a casa' }).click()
+  await vizinha.getByRole('button', { name: 'Nova despesa da casa' }).click()
+  await folha.getByLabel('O que é').fill('Luz da vizinha')
+  await folha.getByLabel('Valor (R$)').fill('80')
+  await folha.getByRole('button', { name: 'Todos' }).click()
+  await folha.getByRole('button', { name: 'Salvar despesa' }).click()
+  await expect(folha).toBeHidden()
+  await vizinha.getByText('Todas da casa').click()
+  await expect(vizinha.getByRole('button', { name: /^Luz da vizinha/ })).toBeVisible()
+  await expect(vizinha.getByText('Internet do Leo')).toHaveCount(0)
+  // A parte dela entra no painel dela, uma vez só, mesmo reabrindo.
+  await vizinha.reload()
+  await irPara(vizinha, 'Lançamentos')
+  await expect(vizinha.getByRole('button', { name: /^Luz da vizinha/ })).toHaveCount(1)
+  await expect(vizinha.getByRole('button', { name: /^Luz da vizinha/ })).toContainText('−R$ 40,00')
+  // Só o dono convida para o app.
+  await irPara(vizinha, 'Configurações')
+  await expect(vizinha.getByRole('heading', { name: 'Conta', exact: true })).toBeVisible()
+  await expect(vizinha.getByRole('link', { name: 'Abrir convites' })).toHaveCount(0)
+
+  // O filho, convidado por ela, entra na casa dela.
+  const filho = await entrarComo(browser, 'filho')
+  await filho.getByRole('link', { name: 'Ir para as despesas da casa' }).click()
+  await expect(filho.getByText('Luz da vizinha')).toBeVisible()
+  await filho.getByText('Todas da casa').click()
+  await expect(filho.getByText('Internet do Leo')).toHaveCount(0)
+
+  // O dono vê que ela tem casa, mas não o que há nela.
+  await page.reload()
+  await expect(page.getByText('Painel individual e a casa da família dela')).toHaveCount(2)
+  await irPara(page, 'Casa')
+  await page.getByText('Todas da casa').click()
+  await expect(page.getByRole('button', { name: /^Internet do Leo/ })).toBeVisible()
+  await expect(page.getByText('Luz da vizinha')).toHaveCount(0)
+
+  // Fora da casa, o filho continua com o painel dele.
+  await irPara(vizinha, 'Casa')
+  await vizinha.getByRole('link', { name: 'Convidar ou editar' }).click()
+  await vizinha.getByRole('button', { name: 'Editar Filho' }).click()
+  await folha.getByRole('button', { name: 'Tirar o acesso' }).click()
+  await folha.getByRole('button', { name: 'Tirar o acesso mesmo assim' }).click()
+  await expect(folha).toBeHidden()
+  await filho.goto('/')
+  await filho.reload()
+  await expect(filho.getByText(/Este painel é só seu/)).toBeVisible()
+  await expect(filho.getByRole('link', { name: 'Ir para as despesas da casa' })).toHaveCount(0)
+
+  // Bloqueada pelo dono, a vizinha não entra mais.
+  await irPara(page, 'Configurações')
+  await page.getByRole('link', { name: 'Abrir convites' }).click()
+  await page.getByRole('button', { name: 'Bloquear Vizinha' }).click()
+  await page.getByRole('button', { name: 'Confirmar o bloqueio de Vizinha' }).click()
+  await expect(page.getByRole('button', { name: 'Liberar Vizinha' })).toBeVisible()
+  expect(errosDela).toEqual([])
+  await vizinha.reload()
+  await expect(vizinha.getByRole('heading', { name: 'Acesso não liberado' })).toBeVisible()
+  expect(erros).toEqual([])
 })

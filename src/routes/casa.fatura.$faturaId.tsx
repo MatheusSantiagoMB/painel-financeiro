@@ -33,6 +33,7 @@ import { LinhaDoItem } from '@/funcionalidades/casa/componentes/LinhaDoItem'
 import { PartesDaFatura } from '@/funcionalidades/casa/componentes/PartesDaFatura'
 import { useCasa } from '@/funcionalidades/casa/contexto'
 import { type Fatura, type Item, nomeDoCartao } from '@/funcionalidades/casa/esquema'
+import { useCasaAtual } from '@/lib/acessos'
 import { dataDeHoje } from '@/lib/agora'
 import { mensagemDoErro } from '@/lib/erros'
 
@@ -112,6 +113,7 @@ interface PropsDoConteudo {
 
 function Conteudo({ fatura, itens, desatualizada, conferindo }: PropsDoConteudo) {
   const cliente = useQueryClient()
+  const casa = useCasaAtual()
   const { eu, pessoas } = useCasa()
   const { pessoa: filtro } = Route.useSearch()
   const navegar = Route.useNavigate()
@@ -153,7 +155,7 @@ function Conteudo({ fatura, itens, desatualizada, conferindo }: PropsDoConteudo)
 
   /** Devolve só o que continua de todos: o que foi mudado depois do botão fica como está. */
   function desfazer(anteriores: Pick<Item, 'id' | 'divisao' | 'sugerida'>[]) {
-    const agora = cliente.getQueryData<Item[]>(chaveDosItens(fatura.id)) ?? []
+    const agora = cliente.getQueryData<Item[]>(chaveDosItens(casa, fatura.id)) ?? []
     const intactos = anteriores.filter((anterior) =>
       ehDeTodos(agora.find((i) => i.id === anterior.id)?.divisao ?? null, ativas),
     )

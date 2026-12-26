@@ -18,6 +18,7 @@ import { faltaAteOMes, resumoDoDevedor } from '@/dominio/devedores'
 import { andamentoDaMeta, proximosFixos } from '@/dominio/plano'
 import type { GastoPorCategoria, ResumoDoMes } from '@/dominio/resumoDoMes'
 import { useUsuario } from '@/funcionalidades/acesso/contexto'
+import { tituloDoPainel } from '@/funcionalidades/acesso/esquema'
 import { useContas } from '@/funcionalidades/cadastros/api'
 import type { Categoria as TipoCategoria } from '@/funcionalidades/cadastros/esquema'
 import { dataDeHoje } from '@/lib/agora'
@@ -37,7 +38,8 @@ export const Route = createFileRoute('/')({
 })
 
 function Inicio() {
-  const { uid } = useUsuario()
+  const usuario = useUsuario()
+  const { uid } = usuario
   const { mes: escolhido } = Route.useSearch()
   const navegar = Route.useNavigate()
   const hoje = dataDeHoje()
@@ -61,7 +63,7 @@ function Inicio() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="sr-only">Início</h1>
+      <h1 className="-mb-3 text-xl font-semibold tracking-tight">{tituloDoPainel(usuario)}</h1>
       <div className="flex items-center justify-between">
         {dados && (
           <SeletorMes

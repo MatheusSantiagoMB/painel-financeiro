@@ -87,6 +87,8 @@ describe.each([
   it('não deixa mudar a data de criação', async () => {
     const ref = doc(banco(), caminho)
     await setDoc(ref, novo())
+    // No mesmo milissegundo a data seria igual, e a regra aceitaria com razão.
+    await new Promise((pronto) => setTimeout(pronto, 20))
     await assertFails(updateDoc(ref, carimbos()))
   })
 })

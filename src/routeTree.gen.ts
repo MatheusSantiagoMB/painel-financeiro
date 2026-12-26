@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AcessosRouteImport } from './routes/acessos'
 import { Route as CartoesRouteImport } from './routes/cartoes'
 import { Route as CasaRouteImport } from './routes/casa'
 import { Route as CategoriasRouteImport } from './routes/categorias'
@@ -33,6 +34,11 @@ import { Route as CasaFaturaFaturaIdRouteImport } from './routes/casa.fatura.$fa
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AcessosRoute = AcessosRouteImport.update({
+  id: '/acessos',
+  path: '/acessos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CartoesRoute = CartoesRouteImport.update({
@@ -133,6 +139,7 @@ const CasaFaturaFaturaIdRoute = CasaFaturaFaturaIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/acessos': typeof AcessosRoute
   '/cartoes': typeof CartoesRoute
   '/casa': typeof CasaRouteWithChildren
   '/categorias': typeof CategoriasRoute
@@ -155,6 +162,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/acessos': typeof AcessosRoute
   '/cartoes': typeof CartoesRoute
   '/categorias': typeof CategoriasRoute
   '/configuracoes': typeof ConfiguracoesRoute
@@ -177,6 +185,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/acessos': typeof AcessosRoute
   '/cartoes': typeof CartoesRoute
   '/casa': typeof CasaRouteWithChildren
   '/categorias': typeof CategoriasRoute
@@ -201,6 +210,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/acessos'
     | '/cartoes'
     | '/casa'
     | '/categorias'
@@ -223,6 +233,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/acessos'
     | '/cartoes'
     | '/categorias'
     | '/configuracoes'
@@ -244,6 +255,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/acessos'
     | '/cartoes'
     | '/casa'
     | '/categorias'
@@ -267,6 +279,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AcessosRoute: typeof AcessosRoute
   CartoesRoute: typeof CartoesRoute
   CasaRoute: typeof CasaRouteWithChildren
   CategoriasRoute: typeof CategoriasRoute
@@ -290,6 +303,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/acessos': {
+      id: '/acessos'
+      path: '/acessos'
+      fullPath: '/acessos'
+      preLoaderRoute: typeof AcessosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cartoes': {
@@ -448,6 +468,7 @@ const CasaRouteWithChildren = CasaRoute._addFileChildren(CasaRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AcessosRoute: AcessosRoute,
   CartoesRoute: CartoesRoute,
   CasaRoute: CasaRouteWithChildren,
   CategoriasRoute: CategoriasRoute,

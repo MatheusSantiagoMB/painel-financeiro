@@ -157,8 +157,18 @@ describe('despesa da casa', () => {
   })
 
   it('reconhece no painel o que veio de uma despesa, e não de uma fatura', () => {
-    expect(despesaDoLancamento(idDaDespesaNoPainel('abc'))).toBe('abc')
-    expect(despesaDoLancamento(idDoLancamentoDaCasa('c6_2026-12'))).toBeNull()
+    expect(despesaDoLancamento(idDaDespesaNoPainel('abc', 'casa'), 'casa')).toBe('abc')
+    expect(despesaDoLancamento(idDoLancamentoDaCasa('c6_2026-12', 'casa'), 'casa')).toBeNull()
+  })
+  it('uma casa não reconhece como sua a despesa de outra, e os ids não se repetem', () => {
+    expect(idDaDespesaNoPainel('abc', 'casa')).toBe('casa_d_abc')
+    expect(idDoLancamentoDaCasa('c6_2026-12', 'casa')).toBe('casa_c6_2026-12')
+    const daOutra = idDaDespesaNoPainel('abc', 'u1')
+    expect(despesaDoLancamento(daOutra, 'u1')).toBe('abc')
+    expect(despesaDoLancamento(daOutra, 'casa')).toBeNull()
+    expect(despesaDoLancamento(idDaDespesaNoPainel('abc', 'casa'), 'u1')).toBeNull()
+    expect(idDoLancamentoDaCasa('c6_2026-12', 'u1')).not.toBe('casa_c6_2026-12')
+    expect(despesaDoLancamento(idDoLancamentoDaCasa('c6_2026-12', 'u1'), 'u1')).toBeNull()
   })
 
   it('entra na primeira conta que não é cartão, sem perguntar', () => {

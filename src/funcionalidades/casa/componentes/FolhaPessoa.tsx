@@ -66,7 +66,7 @@ export function FolhaPessoa({ pessoas, pessoa, primeira, aoFechar }: Props) {
   async function mudarAcesso(alvo: Pessoa) {
     setErro(null)
     try {
-      await acesso.mutateAsync({ id: alvo.id, ativa: !alvo.ativa })
+      await acesso.mutateAsync({ pessoa: alvo, ativa: !alvo.ativa })
       toast.success(alvo.ativa ? 'Acesso retirado' : 'Acesso devolvido')
       aoFechar()
     } catch (falha) {
@@ -117,8 +117,8 @@ export function FolhaPessoa({ pessoas, pessoa, primeira, aoFechar }: Props) {
         </Button>
         {confirmando && (
           <p>
-            Sem acesso, {pessoa?.nome} deixa de ver a casa e também o próprio painel individual.
-            Nada é apagado: devolvendo o acesso, tudo volta.
+            Sem acesso, {pessoa?.nome} deixa de ver a casa, mas continua com o próprio painel
+            individual. Nada é apagado: devolvendo o acesso, a casa volta.
           </p>
         )}
         {pessoa && !pessoa.administra && (

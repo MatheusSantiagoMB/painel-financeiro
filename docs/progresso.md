@@ -30,6 +30,8 @@
 - 2026-12-26: Parceladas, em Despesas > Fixas e no Início, com quantas faltam e até quando. Previsão por mês, só com as do dono; as de outra pessoa ficam em A receber. Listas fechadas, só com o total.
 - 2026-12-26: Início mostra onde você mais gasta no mês, por categoria.
 - 2026-12-26: Cartões separa a fatura em fixas, parceladas, variáveis e de outra pessoa, cada bloco com o total. A compra de outra pessoa mostra a parcela como no banco ("5 de 12").
+- 2026-12-26: Várias casas: convite só para o app em Configurações > Quem usa o app, e cada família com a própria área da casa. **Publicar as regras (`npm run publicar:regras`) antes do site:** sem elas, o app novo não abre.
+- 2026-12-26: Cada pessoa convidada abre no próprio painel individual, com o nome dela no topo. Antes, caía na casa e não via que tinha um.
 - 2026-12-26: PWA completo. O app instalado abre sem internet e avisa que precisa de conexão para mostrar os dados.
 
 ## Pendências e próximos passos

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Carregando } from '@/componentes/Carregando'
 import { TelaDeAviso } from '@/componentes/TelaDeAviso'
 import { Button } from '@/componentes/ui/button'
+import { ContextoDaCasaAtual, casaDaPessoa } from '@/lib/acessos'
 import { variaveisFaltando } from '@/lib/firebase'
 import { sair, useAcesso, useSessao } from '../api'
 import { ContextoUsuario } from '../contexto'
@@ -33,11 +34,18 @@ function PortaoComLogin({ children }: { children: ReactNode }) {
 }
 
 function PortaoComAcesso({ usuario, children }: { usuario: Usuario; children: ReactNode }) {
-  const acesso = useAcesso(usuario.uid)
-  if (acesso.data === 'liberado') {
-    return <ContextoUsuario value={usuario}>{children}</ContextoUsuario>
+  const acesso = useAcesso(usuario)
+  if (acesso.data?.estado === 'liberado') {
+    const { convite } = acesso.data
+    return (
+      <ContextoUsuario value={{ ...usuario, convidado: convite !== null }}>
+        <ContextoDaCasaAtual value={casaDaPessoa(usuario.uid, convite)}>
+          {children}
+        </ContextoDaCasaAtual>
+      </ContextoUsuario>
+    )
   }
-  if (acesso.data === 'negado') return <TelaSemAcesso usuario={usuario} />
+  if (acesso.data?.estado === 'negado') return <TelaSemAcesso usuario={usuario} />
   if (acesso.isFetching) return <Carregando />
   if (!navigator.onLine) {
     return (

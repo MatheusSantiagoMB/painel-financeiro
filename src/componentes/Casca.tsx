@@ -44,6 +44,7 @@ const CONFIGURACOES: Item = {
   Icone: Settings,
   partes: [
     '/configuracoes',
+    '/acessos',
     '/contas',
     '/categorias',
     '/dados',
@@ -53,8 +54,9 @@ const CONFIGURACOES: Item = {
     '/plano',
   ],
 }
-/** Quem foi convidado e não tem conta própria só usa isto. */
+/** Quem foi convidado e ainda não criou uma conta. "Meu painel" leva à criação dela. */
 const SO_CASA: Item[] = [
+  { para: '/', nome: 'Meu painel', Icone: LayoutGrid, partes: ['/'] },
   { para: '/casa', nome: 'Casa', Icone: House, partes: ['/casa'], lanca: true },
   CONFIGURACOES,
 ]

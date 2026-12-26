@@ -18,6 +18,9 @@ export function PrimeiroAcesso({ uid, alternativa }: Props) {
           É dela que saem os gastos do dia a dia. As categorias mais comuns, como Mercado e
           Transporte, já vêm prontas, e tudo pode ser mudado depois.
         </p>
+        <p className="text-muted-foreground">
+          Este painel é só seu: quem mais usa o app não vê suas contas, seus gastos nem suas metas.
+        </p>
       </div>
       <FormularioConta
         textoDoBotao="Criar conta"

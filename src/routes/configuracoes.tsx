@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Button } from '@/componentes/ui/button'
 import { sair } from '@/funcionalidades/acesso/api'
 import { useUsuario } from '@/funcionalidades/acesso/contexto'
+import { acharEu, usePessoas } from '@/funcionalidades/casa/api'
 import { instalar, useInstalacao } from '@/lib/instalar'
 import { mudarTema, type Tema, useTema } from '@/lib/tema'
 
@@ -17,6 +18,10 @@ const TEMAS: { valor: Tema; nome: string }[] = [
 function Configuracoes() {
   const tema = useTema()
   const usuario = useUsuario()
+  const pessoas = usePessoas()
+  const eu = acharEu(pessoas.data, usuario.email)
+  // Sem convite e sem ter sido chamado por outra pessoa: é o dono do app.
+  const convida = !usuario.convidado && pessoas.data !== undefined && (!eu || eu.administra)
   const [saiuComErro, setSaiuComErro] = useState(false)
 
   return (
@@ -96,6 +101,20 @@ function Configuracoes() {
           </Button>
         </div>
       </section>
+
+      {convida && (
+        <section aria-labelledby="titulo-acessos" className="flex flex-col items-start gap-3">
+          <h2 id="titulo-acessos" className="text-lg font-semibold">
+            Quem usa o app
+          </h2>
+          <p className="text-muted-foreground">
+            Convide quem não é da sua casa, ou bloqueie o acesso de alguém.
+          </p>
+          <Button asChild variant="outline">
+            <Link to="/acessos">Abrir convites</Link>
+          </Button>
+        </section>
+      )}
 
       <section aria-labelledby="titulo-conta" className="flex flex-col items-start gap-3">
         <h2 id="titulo-conta" className="text-lg font-semibold">

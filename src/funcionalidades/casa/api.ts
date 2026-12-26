@@ -1,4 +1,5 @@
 import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { FirebaseError } from 'firebase/app'
 import {
   deleteField,
   doc,
@@ -9,6 +10,7 @@ import {
   orderBy,
   query,
   sum,
+  type Transaction,
   where,
 } from 'firebase/firestore/lite'
 import {
@@ -23,7 +25,19 @@ import {
 } from '@/dominio/casa'
 import { mesDaData, somarMesesAoMes } from '@/dominio/datas'
 import { CAMPOS_DE_OUTRAS_FASES, montarLancamentos } from '@/dominio/lancamentos'
-import { apagar, CASA, colecao, criar, editar, gravar, novoId } from '@/lib/firebase'
+import { type Acesso, CASA_DO_DONO, esquemaAcesso, useCasaAtual } from '@/lib/acessos'
+import {
+  apagar,
+  type Casa,
+  colecao,
+  criar,
+  criarNovo,
+  editar,
+  gravar,
+  ler,
+  novoId,
+  RAIZ,
+} from '@/lib/firebase'
 import { idsDosItens } from './arquivo'
 import {
   type CamposDoItem,
@@ -54,10 +68,11 @@ import {
 // ---------- Pessoas ----------
 
 export function usePessoas() {
+  const casa = useCasaAtual()
   return useQuery({
-    queryKey: ['casa', 'pessoas'],
+    queryKey: ['casa', casa.id, 'pessoas'],
     queryFn: async (): Promise<Pessoa[]> => {
-      const resposta = await getDocs(colecao(CASA, 'pessoas', esquemaPessoa))
+      const resposta = await getDocs(colecao(casa, 'pessoas', esquemaPessoa))
       // Ordem fixa: quem criou a casa primeiro, depois na ordem dos convites.
       return resposta.docs
         .map((d) => d.data())
@@ -70,8 +85,40 @@ export function usePessoas() {
 export const acharEu = (pessoas: readonly Pessoa[] | undefined, email: string | null) =>
   pessoas?.find((p) => p.ativa && p.email === email?.toLowerCase())
 
+/** O e-mail já está em outra casa. A mensagem fica em src/lib/erros.ts. */
+const deOutraCasa = () =>
+  Object.assign(new Error('Pessoa de outra casa'), { code: 'casa/de-outra-casa' })
+
+/** O convite da pessoa, se ela puder entrar nesta casa. */
+async function lerAcessoLivre(t: Transaction, casa: Casa, email: string) {
+  try {
+    const acesso = await ler(t, RAIZ, 'acessos', email, esquemaAcesso)
+    if (acesso?.casaId && acesso.casaId !== casa.id) throw deOutraCasa()
+    return acesso
+  } catch (erro) {
+    // As regras só escondem o convite de quem já é de outra casa.
+    if (erro instanceof FirebaseError && erro.code === 'permission-denied') throw deOutraCasa()
+    throw erro
+  }
+}
+
+/** Entrar na casa é também ganhar acesso ao app; sair dela deixa a pessoa com o painel dela. */
+function ligarAcesso(
+  t: Transaction,
+  atual: Acesso | undefined,
+  { email, nome }: Pick<Pessoa, 'email' | 'nome'>,
+  casaId: string | null,
+) {
+  if (!atual) {
+    criarNovo(t, RAIZ, { nome: 'acessos', id: email, campos: { email, nome, casaId, ativo: true } })
+  } else if (atual.casaId !== casaId) {
+    editar(t, RAIZ, { nome: 'acessos', id: email, campos: { casaId } })
+  }
+}
+
 export function useSalvarPessoa() {
   const cliente = useQueryClient()
+  const casa = useCasaAtual()
   return useMutation({
     mutationFn: (alvo: {
       pessoaId: string
@@ -82,29 +129,47 @@ export function useSalvarPessoa() {
       gravar(async (t) => {
         const { pessoaId, anterior, administra, dados } = alvo
         if (anterior?.email === dados.email) {
-          editar(t, CASA, { nome: 'pessoas', id: anterior.id, campos: dados })
+          editar(t, casa, { nome: 'pessoas', id: anterior.id, campos: dados })
           return
         }
+        // O dono do app está nas regras e não precisa de convite.
+        const semConvite = administra && casa.id === CASA_DO_DONO
+        // Na transação, tudo que se lê vem antes do que se grava.
+        const acesso = semConvite ? undefined : await lerAcessoLivre(t, casa, dados.email)
+        const acessoAntigo =
+          anterior && (await ler(t, RAIZ, 'acessos', anterior.email, esquemaAcesso))
+        const ativa = anterior?.ativa ?? true
         // O id é o e-mail. Trocar o e-mail muda o documento, mas a pessoa continua a mesma.
-        await criar(t, CASA, [
-          {
-            nome: 'pessoas',
-            id: dados.email,
-            campos: { ...dados, pessoaId, administra, ativa: anterior?.ativa ?? true },
-          },
+        await criar(t, casa, [
+          { nome: 'pessoas', id: dados.email, campos: { ...dados, pessoaId, administra, ativa } },
         ])
-        if (anterior) apagar(t, CASA, 'pessoas', anterior.id)
+        if (!semConvite) ligarAcesso(t, acesso, dados, ativa ? casa.id : null)
+        if (anterior) {
+          apagar(t, casa, 'pessoas', anterior.id)
+          if (acessoAntigo?.casaId === casa.id) ligarAcesso(t, acessoAntigo, anterior, null)
+        }
       }),
-    onSettled: () => cliente.invalidateQueries({ queryKey: ['casa', 'pessoas'] }),
+    onSettled: () => {
+      cliente.invalidateQueries({ queryKey: ['casa'] })
+      cliente.invalidateQueries({ queryKey: ['acesso'] })
+    },
   })
 }
 
 export function useMudarAcesso() {
   const cliente = useQueryClient()
+  const casa = useCasaAtual()
   return useMutation({
-    mutationFn: ({ id, ativa }: { id: string; ativa: boolean }) =>
-      gravar(async (t) => editar(t, CASA, { nome: 'pessoas', id, campos: { ativa } })),
-    onSettled: () => cliente.invalidateQueries({ queryKey: ['casa', 'pessoas'] }),
+    mutationFn: ({ pessoa, ativa }: { pessoa: Pessoa; ativa: boolean }) =>
+      gravar(async (t) => {
+        const acesso = await lerAcessoLivre(t, casa, pessoa.email)
+        editar(t, casa, { nome: 'pessoas', id: pessoa.id, campos: { ativa } })
+        ligarAcesso(t, acesso, pessoa, ativa ? casa.id : null)
+      }),
+    onSettled: () => {
+      cliente.invalidateQueries({ queryKey: ['casa'] })
+      cliente.invalidateQueries({ queryKey: ['acesso'] })
+    },
   })
 }
 
@@ -112,12 +177,13 @@ export function useMudarAcesso() {
 
 /** As últimas 36: um ano com três cartões. */
 export function useFaturas(ligada = true) {
+  const casa = useCasaAtual()
   return useQuery({
-    queryKey: ['casa', 'faturas'],
+    queryKey: ['casa', casa.id, 'faturas'],
     enabled: ligada,
     queryFn: async (): Promise<Fatura[]> => {
       const resposta = await getDocs(
-        query(colecao(CASA, 'faturas', esquemaFatura), orderBy('mes', 'desc'), limit(36)),
+        query(colecao(casa, 'faturas', esquemaFatura), orderBy('mes', 'desc'), limit(36)),
       )
       return resposta.docs
         .map((d) => d.data())
@@ -126,17 +192,21 @@ export function useFaturas(ligada = true) {
   })
 }
 
-export const chaveDosItens = (faturaId: string) => ['casa', 'itens', faturaId]
+export const chaveDosItens = (casa: Casa, faturaId: string) => ['casa', casa.id, 'itens', faturaId]
 
-async function lerItens(faturaId: string): Promise<Item[]> {
-  const resposta = await getDocs(colecao(CASA, `faturas/${faturaId}/itens`, esquemaItem))
+async function lerItens(casa: Casa, faturaId: string): Promise<Item[]> {
+  const resposta = await getDocs(colecao(casa, `faturas/${faturaId}/itens`, esquemaItem))
   return resposta.docs
     .map((d) => d.data())
     .sort((a, b) => a.ordem - b.ordem || a.criadoEm - b.criadoEm)
 }
 
 export function useItens(faturaId: string) {
-  return useQuery({ queryKey: chaveDosItens(faturaId), queryFn: () => lerItens(faturaId) })
+  const casa = useCasaAtual()
+  return useQuery({
+    queryKey: chaveDosItens(casa, faturaId),
+    queryFn: () => lerItens(casa, faturaId),
+  })
 }
 
 export const idDaFatura = ({ cartao, vencimento }: Pick<DadosFatura, 'cartao' | 'vencimento'>) =>
@@ -145,6 +215,7 @@ export const idDaFatura = ({ cartao, vencimento }: Pick<DadosFatura, 'cartao' | 
 const FATURAS_PARA_SUGERIR = 6
 
 export function useCriarFatura() {
+  const casa = useCasaAtual()
   const cliente = useQueryClient()
   return useMutation({
     mutationFn: async (nova: {
@@ -160,7 +231,7 @@ export function useCriarFatura() {
       const anteriores = nova.faturas
         .filter((f) => f.id !== id && f.mes <= mes)
         .slice(0, itens.length > 0 ? FATURAS_PARA_SUGERIR : 0)
-      const antigos = (await Promise.all(anteriores.map((f) => lerItens(f.id)))).flat()
+      const antigos = (await Promise.all(anteriores.map((f) => lerItens(casa, f.id)))).flat()
       const divisoes = sugerirDivisoes(itens, antigos, nova.ativas)
       const ids = await idsDosItens(itens)
 
@@ -184,16 +255,16 @@ export function useCriarFatura() {
       const jaExiste = nova.faturas.some((f) => f.id === id)
       await gravar(async (t) => {
         if (jaExiste) {
-          await criar(t, CASA, novosItens)
+          await criar(t, casa, novosItens)
           // Quem paga e o total já informado continuam valendo: o arquivo do C6 não traz nenhum.
           const { vencimento } = dados
-          editar(t, CASA, {
+          editar(t, casa, {
             nome: 'faturas',
             id,
             campos: total === null ? { vencimento } : { vencimento, totalInformadoCentavos: total },
           })
         } else {
-          await criar(t, CASA, [
+          await criar(t, casa, [
             {
               nome: 'faturas',
               id,
@@ -229,7 +300,7 @@ const filas = new Map<string, Fila>()
 /** Toda gravação de itens passa pela mesma fila, na ordem dos toques. */
 function useFila(faturaId: string) {
   const cliente = useQueryClient()
-  const chave = chaveDosItens(faturaId)
+  const chave = chaveDosItens(useCasaAtual(), faturaId)
   const mudarItens = (itens: Item[] | undefined, mudancas: MudancaDeDivisao[]) => {
     const novas = new Map(mudancas.map((m) => [m.id, m]))
     return itens?.map((item) => ({ ...item, ...novas.get(item.id) }))
@@ -271,13 +342,14 @@ type MudancaDeDivisao = Pick<Item, 'id' | 'divisao' | 'sugerida'>
 
 /** A tela muda no toque e a gravação vai atrás. Se falhar, volta ao que o banco confirmou. */
 export function useDividir(faturaId: string, aoFalhar: (erro: unknown) => void) {
+  const casa = useCasaAtual()
   const fila = useFila(faturaId)
   return useMutation({
     ...fila.opcoes,
     mutationFn: (mudancas: MudancaDeDivisao[]) =>
       gravar(async (t) => {
         for (const { id, ...campos } of mudancas) {
-          editar(t, CASA, { nome: `faturas/${faturaId}/itens`, id, campos })
+          editar(t, casa, { nome: `faturas/${faturaId}/itens`, id, campos })
         }
       }),
     onMutate: fila.entrar,
@@ -305,6 +377,7 @@ function useMudarItens<T>(faturaId: string, mutationFn: (alvo: T) => Promise<voi
 }
 
 export function useSalvarItem(faturaId: string) {
+  const casa = useCasaAtual()
   return useMudarItens(
     faturaId,
     (alvo: {
@@ -317,28 +390,30 @@ export function useSalvarItem(faturaId: string) {
         const nome = `faturas/${faturaId}/itens` as const
         const campos = { ...alvo.dados, divisao: alvo.divisao, sugerida: false }
         if (alvo.novo) {
-          await criar(t, CASA, [
+          await criar(t, casa, [
             { nome, id: alvo.id, campos: { ...campos, finalCartao: null, ordem: alvo.novo.ordem } },
           ])
         } else {
-          editar(t, CASA, { nome, id: alvo.id, campos })
+          editar(t, casa, { nome, id: alvo.id, campos })
         }
       }),
   )
 }
 
 export function useExcluirItem(faturaId: string) {
+  const casa = useCasaAtual()
   return useMudarItens(faturaId, (id: string) =>
-    gravar(async (t) => apagar(t, CASA, `faturas/${faturaId}/itens`, id)),
+    gravar(async (t) => apagar(t, casa, `faturas/${faturaId}/itens`, id)),
   )
 }
 
 export function useRestaurarItem(faturaId: string) {
+  const casa = useCasaAtual()
   return useMudarItens(
     faturaId,
     ({ id, criadoEm: _criado, atualizadoEm: _atualizado, ...campos }: Item) =>
       gravar((t) =>
-        criar(t, CASA, [{ nome: `faturas/${faturaId}/itens`, id, campos, seExistir: 'manter' }]),
+        criar(t, casa, [{ nome: `faturas/${faturaId}/itens`, id, campos, seExistir: 'manter' }]),
       ),
   )
 }
@@ -347,20 +422,21 @@ export class FaltaDividir extends Error {}
 
 /** Fecha a conta com os itens que estão no banco, e não com os da tela. */
 export function useConcluirFatura(faturaId: string) {
+  const casa = useCasaAtual()
   const cliente = useQueryClient()
   return useMutation({
     mutationFn: async (ativas: string[]) => {
       const mudar = (campos: MudancaDaFatura) =>
-        gravar(async (t) => editar(t, CASA, { nome: 'faturas', id: faturaId, campos }))
+        gravar(async (t) => editar(t, casa, { nome: 'faturas', id: faturaId, campos }))
       const incompleta = (itens: Item[]) => itens.length === 0 || semDivisao(itens).length > 0
 
-      const itens = await lerItens(faturaId)
+      const itens = await lerItens(casa, faturaId)
       if (incompleta(itens)) throw new FaltaDividir()
       const partes = calcularPartes(itens, ativas)
       await mudar({ situacao: 'fechada', partes })
 
       // Fechada, ninguém mexe mais nos itens. Se outro aparelho mexeu no meio, refaz a conta.
-      const finais = await lerItens(faturaId)
+      const finais = await lerItens(casa, faturaId)
       if (incompleta(finais)) {
         await mudar({ situacao: 'aberta' })
         throw new FaltaDividir()
@@ -381,41 +457,44 @@ type MudancaDaFatura = Partial<
 >
 
 export function useEditarFatura(faturaId: string) {
+  const casa = useCasaAtual()
   const cliente = useQueryClient()
   return useMutation({
     mutationFn: (campos: MudancaDaFatura) =>
-      gravar(async (t) => editar(t, CASA, { nome: 'faturas', id: faturaId, campos })),
-    onSettled: () => cliente.invalidateQueries({ queryKey: ['casa', 'faturas'] }),
+      gravar(async (t) => editar(t, casa, { nome: 'faturas', id: faturaId, campos })),
+    onSettled: () => cliente.invalidateQueries({ queryKey: ['casa', casa.id, 'faturas'] }),
   })
 }
 
 /** Muda só o campo da pessoa: marcar em outro aparelho não apaga o que foi marcado neste. */
 export function useMarcarRecebido(faturaId: string) {
+  const casa = useCasaAtual()
   const cliente = useQueryClient()
   return useMutation({
     mutationFn: ({ pessoaId, centavos }: { pessoaId: string; centavos: number | null }) =>
       gravar(async (t) =>
-        editar(t, CASA, {
+        editar(t, casa, {
           nome: 'faturas',
           id: faturaId,
           campos: { [`recebidos.${pessoaId}`]: centavos ?? deleteField() },
         }),
       ),
-    onSettled: () => cliente.invalidateQueries({ queryKey: ['casa', 'faturas'] }),
+    onSettled: () => cliente.invalidateQueries({ queryKey: ['casa', casa.id, 'faturas'] }),
   })
 }
 
 export function useExcluirFatura(faturaId: string) {
+  const casa = useCasaAtual()
   const cliente = useQueryClient()
   return useMutation({
     mutationFn: async () => {
-      const itens = await lerItens(faturaId)
+      const itens = await lerItens(casa, faturaId)
       await gravar(async (t) => {
-        for (const { id } of itens) apagar(t, CASA, `faturas/${faturaId}/itens`, id)
-        apagar(t, CASA, 'faturas', faturaId)
+        for (const { id } of itens) apagar(t, casa, `faturas/${faturaId}/itens`, id)
+        apagar(t, casa, 'faturas', faturaId)
       })
     },
-    onSettled: () => cliente.invalidateQueries({ queryKey: ['casa', 'faturas'] }),
+    onSettled: () => cliente.invalidateQueries({ queryKey: ['casa', casa.id, 'faturas'] }),
   })
 }
 
@@ -423,13 +502,14 @@ export function useExcluirFatura(faturaId: string) {
 
 /** As de um mês, para a tela, ou todas desde um mês, para levar ao painel. */
 function useDespesas(chave: string, de: string, ate: string, ligada: boolean) {
+  const casa = useCasaAtual()
   return useQuery({
-    queryKey: ['casa', 'despesas', chave],
+    queryKey: ['casa', casa.id, 'despesas', chave],
     enabled: ligada,
     queryFn: async (): Promise<Despesa[]> => {
       const resposta = await getDocs(
         query(
-          colecao(CASA, 'despesas', esquemaDespesa),
+          colecao(casa, 'despesas', esquemaDespesa),
           where('data', '>=', `${de}-01`),
           where('data', '<=', `${ate}-31`),
           orderBy('data', 'desc'),
@@ -450,6 +530,7 @@ export function useDespesasRecentes(hoje: string, ligada: boolean) {
 }
 
 export function useSalvarDespesa() {
+  const casa = useCasaAtual()
   const cliente = useQueryClient()
   return useMutation({
     mutationFn: (alvo: {
@@ -463,29 +544,31 @@ export function useSalvarDespesa() {
         const { id, lancadoPorId, dados, divisao } = alvo
         const campos = { ...dados, divisao }
         if (lancadoPorId) {
-          await criar(t, CASA, [{ nome: 'despesas', id, campos: { ...campos, lancadoPorId } }])
-        } else editar(t, CASA, { nome: 'despesas', id, campos })
+          await criar(t, casa, [{ nome: 'despesas', id, campos: { ...campos, lancadoPorId } }])
+        } else editar(t, casa, { nome: 'despesas', id, campos })
       }),
-    onSettled: () => cliente.invalidateQueries({ queryKey: ['casa', 'despesas'] }),
+    onSettled: () => cliente.invalidateQueries({ queryKey: ['casa', casa.id, 'despesas'] }),
   })
 }
 
 export function useExcluirDespesa() {
+  const casa = useCasaAtual()
   const cliente = useQueryClient()
   return useMutation({
-    mutationFn: (id: string) => gravar(async (t) => apagar(t, CASA, 'despesas', id)),
-    onSettled: () => cliente.invalidateQueries({ queryKey: ['casa', 'despesas'] }),
+    mutationFn: (id: string) => gravar(async (t) => apagar(t, casa, 'despesas', id)),
+    onSettled: () => cliente.invalidateQueries({ queryKey: ['casa', casa.id, 'despesas'] }),
   })
 }
 
 // ---------- Caixinha ----------
 
 export function useCaixinha(ligada = true) {
+  const casa = useCasaAtual()
   return useQuery({
-    queryKey: ['casa', 'caixinha'],
+    queryKey: ['casa', casa.id, 'caixinha'],
     enabled: ligada,
     queryFn: async (): Promise<{ saldoCentavos: number; movimentos: Movimento[] }> => {
-      const caixinha = colecao(CASA, 'caixinha', esquemaMovimento)
+      const caixinha = colecao(casa, 'caixinha', esquemaMovimento)
       // O servidor soma tudo; a lista traz só os últimos.
       const [soma, resposta] = await Promise.all([
         getAggregate(caixinha, { saldo: sum('valorCentavos') }),
@@ -502,11 +585,12 @@ export function useCaixinha(ligada = true) {
 }
 
 export function useSalvarMovimento() {
+  const casa = useCasaAtual()
   const cliente = useQueryClient()
   return useMutation({
     mutationFn: ({ id, retirar, dados }: { id: string; retirar: boolean; dados: DadosMovimento }) =>
       gravar((t) =>
-        criar(t, CASA, [
+        criar(t, casa, [
           {
             nome: 'caixinha',
             id,
@@ -519,15 +603,16 @@ export function useSalvarMovimento() {
           },
         ]),
       ),
-    onSettled: () => cliente.invalidateQueries({ queryKey: ['casa', 'caixinha'] }),
+    onSettled: () => cliente.invalidateQueries({ queryKey: ['casa', casa.id, 'caixinha'] }),
   })
 }
 
 export function useExcluirMovimento() {
+  const casa = useCasaAtual()
   const cliente = useQueryClient()
   return useMutation({
-    mutationFn: (id: string) => gravar(async (t) => apagar(t, CASA, 'caixinha', id)),
-    onSettled: () => cliente.invalidateQueries({ queryKey: ['casa', 'caixinha'] }),
+    mutationFn: (id: string) => gravar(async (t) => apagar(t, casa, 'caixinha', id)),
+    onSettled: () => cliente.invalidateQueries({ queryKey: ['casa', casa.id, 'caixinha'] }),
   })
 }
 
@@ -568,8 +653,8 @@ interface ParteNoPainel {
   categoria: string | null
 }
 
-const daDespesa = (despesa: Despesa, pessoaId: string): ParteNoPainel => ({
-  id: idDaDespesaNoPainel(despesa.id),
+const daDespesa = (despesa: Despesa, pessoaId: string, casa: Casa): ParteNoPainel => ({
+  id: idDaDespesaNoPainel(despesa.id, casa.id),
   parte: partesDaDespesa(despesa)[pessoaId] ?? 0,
   descricao: despesa.nome,
   data: despesa.data,
@@ -592,13 +677,14 @@ export function useLevarAoPainel(alvo: {
   categorias: string[]
 }) {
   const cliente = useQueryClient()
+  const casa = useCasaAtual()
   const { uid, hoje, pessoaId = '', faturas, despesas, destino, categorias } = alvo
   const partes: ParteNoPainel[] = [
     ...(faturas ?? []).flatMap((f) =>
       f.situacao === 'fechada' && f.partes && aindaVaiAoPainel(f.mes, hoje)
         ? [
             {
-              id: idDoLancamentoDaCasa(f.id),
+              id: idDoLancamentoDaCasa(f.id, casa.id),
               parte: f.partes[pessoaId] ?? 0,
               descricao: `Minha parte: fatura ${nomeDoCartao(f.cartao)}`,
               data: f.vencimento,
@@ -607,7 +693,7 @@ export function useLevarAoPainel(alvo: {
           ]
         : [],
     ),
-    ...(despesas ?? []).map((d) => daDespesa(d, pessoaId)),
+    ...(despesas ?? []).map((d) => daDespesa(d, pessoaId, casa)),
   ]
   // Voltar a um valor antigo também é uma mudança a levar.
   const versoes = [...(faturas ?? []), ...(despesas ?? [])].map((d) => d.atualizadoEm)
@@ -624,7 +710,10 @@ export function useLevarAoPainel(alvo: {
       )
       const lancados = new Map(noPainel.docs.map((d) => [d.id, d.data()]))
       let mudou = 0
-      for (const parte of [...partes, ...(await semDespesa(lancados, partes, pessoaId, hoje))]) {
+      for (const parte of [
+        ...partes,
+        ...(await semDespesa(casa, lancados, partes, pessoaId, hoje)),
+      ]) {
         const categoriaId =
           parte.categoria && categorias.includes(parte.categoria)
             ? parte.categoria
@@ -646,6 +735,7 @@ export function useLevarAoPainel(alvo: {
  * Só sai do painel depois de confirmar que ela não existe mais.
  */
 async function semDespesa(
+  casa: Casa,
   lancados: ReadonlyMap<string, Lancado>,
   partes: readonly ParteNoPainel[],
   pessoaId: string,
@@ -654,12 +744,12 @@ async function semDespesa(
   const naLista = new Set(partes.map((p) => p.id))
   const sobras: ParteNoPainel[] = []
   for (const [id, { data }] of lancados) {
-    const despesaId = despesaDoLancamento(id)
+    const despesaId = despesaDoLancamento(id, casa.id)
     if (!despesaId || naLista.has(id) || !aindaVaiAoPainel(mesDaData(data), hoje)) continue
-    const despesa = (await getDoc(doc(colecao(CASA, 'despesas', esquemaDespesa), despesaId))).data()
+    const despesa = (await getDoc(doc(colecao(casa, 'despesas', esquemaDespesa), despesaId))).data()
     sobras.push(
       despesa
-        ? daDespesa(despesa, pessoaId)
+        ? daDespesa(despesa, pessoaId, casa)
         : { id, parte: 0, descricao: '', data, categoria: null },
     )
   }

@@ -2,7 +2,6 @@ import {
   createRootRoute,
   type ErrorComponentProps,
   Link,
-  Navigate,
   Outlet,
   useLocation,
   useNavigate,
@@ -73,12 +72,11 @@ function App() {
     )
   }
   const semConta = contas.data.length === 0
-  // Quem foi convidado usa a casa sem precisar criar uma conta, e cai direto nela.
+  // Quem foi convidado pode usar a casa sem criar conta, mas abre no próprio painel, como todos.
   const soCasa = semConta && eu !== undefined
-  if (soCasa && !eu.administra && pathname === '/') return <Navigate to="/casa" replace />
   if (
     semConta &&
-    !['/casa', '/configuracoes', '/dados'].some((inicio) => pathname.startsWith(inicio))
+    !['/casa', '/configuracoes', '/dados', '/acessos'].some((inicio) => pathname.startsWith(inicio))
   ) {
     return (
       <PrimeiroAcesso

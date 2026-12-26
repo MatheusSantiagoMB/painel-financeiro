@@ -140,13 +140,28 @@ export function quantoFalta(
   return (fatura.partes[pessoa] ?? 0) - (fatura.recebidos[pessoa] ?? 0)
 }
 
-export const idDoLancamentoDaCasa = (faturaId: string) => `casa_${faturaId}`
+/**
+ * Fora da primeira casa, o id leva a casa junto: duas casas têm fatura do mesmo cartão e mês, e
+ * quem muda de casa não pode perder o que já entrou no painel.
+ */
+const naCasa = (casaId: string, id: string) => (casaId === 'casa' ? id : `${casaId}~${id}`)
+
+export const idDoLancamentoDaCasa = (faturaId: string, casaId: string) =>
+  `casa_${naCasa(casaId, faturaId)}`
 
 /** O id de uma fatura começa pelo cartão, então nunca se confunde com este. */
 const PREFIXO_DA_DESPESA = 'casa_d_'
-export const idDaDespesaNoPainel = (despesaId: string) => `${PREFIXO_DA_DESPESA}${despesaId}`
-export const despesaDoLancamento = (lancamentoId: string) =>
-  lancamentoId.startsWith(PREFIXO_DA_DESPESA) ? lancamentoId.slice(PREFIXO_DA_DESPESA.length) : null
+export const idDaDespesaNoPainel = (despesaId: string, casaId: string) =>
+  `${PREFIXO_DA_DESPESA}${naCasa(casaId, despesaId)}`
+
+/** A despesa desta casa que gerou o lançamento. Nulo se ele veio de outro lugar ou outra casa. */
+export function despesaDoLancamento(lancamentoId: string, casaId: string): string | null {
+  if (!lancamentoId.startsWith(PREFIXO_DA_DESPESA)) return null
+  const resto = lancamentoId.slice(PREFIXO_DA_DESPESA.length)
+  const corte = resto.indexOf('~')
+  const daCasa = corte < 0 ? 'casa' : resto.slice(0, corte)
+  return daCasa === casaId ? resto.slice(corte + 1) : null
+}
 
 /** Quanto cabe a cada responsável por uma despesa. A sobra de centavos varia com o dia. */
 export const partesDaDespesa = (despesa: {

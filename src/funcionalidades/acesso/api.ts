@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FirebaseError } from 'firebase/app'
 import {
   GoogleAuthProvider,
@@ -7,10 +7,11 @@ import {
   signInWithPopup,
   signOut,
 } from 'firebase/auth'
-import { collection, getDocs, limit, query } from 'firebase/firestore/lite'
+import { collection, doc, getDoc, getDocs, limit, query } from 'firebase/firestore/lite'
 import { useEffect, useRef, useState } from 'react'
-import { firebase } from '@/lib/firebase'
-import { esquemaUsuario, type Usuario } from './esquema'
+import { type Acesso, CASA_DO_DONO, esquemaAcesso } from '@/lib/acessos'
+import { casaDe, colecao, criarNovo, editar, firebase, gravar, ler, RAIZ } from '@/lib/firebase'
+import { type DadosConvite, esquemaUsuario, type Usuario } from './esquema'
 
 export type Sessao =
   | { estado: 'carregando' }
@@ -49,24 +50,76 @@ export function useSessao(): Sessao {
   return sessao
 }
 
-/** Quem não está na lista de `firestore.rules` recebe "negado" na primeira leitura. */
-async function testarAcesso(uid: string): Promise<'liberado' | 'negado'> {
+type Entrada = { estado: 'negado' } | { estado: 'liberado'; convite: Acesso | null }
+
+/** Quem não foi convidado nem está em `firestore.rules` recebe "negado" na primeira leitura. */
+async function testarAcesso({ uid, email }: Usuario): Promise<Entrada> {
   try {
     await getDocs(query(collection(firebase().db, `usuarios/${uid}/contas`), limit(1)))
-    return 'liberado'
   } catch (erro) {
-    if (erro instanceof FirebaseError && erro.code === 'permission-denied') return 'negado'
+    if (erro instanceof FirebaseError && erro.code === 'permission-denied') {
+      return { estado: 'negado' }
+    }
     throw erro
   }
+  if (!email) return { estado: 'liberado', convite: null }
+  const convite = await getDoc(doc(colecao(RAIZ, 'acessos', esquemaAcesso), email.toLowerCase()))
+  return { estado: 'liberado', convite: convite.data() ?? null }
 }
 
-export function useAcesso(uid: string) {
+export function useAcesso(usuario: Usuario) {
   return useQuery({
-    queryKey: ['acesso', uid],
-    queryFn: () => testarAcesso(uid),
+    queryKey: ['acesso', usuario.uid],
+    queryFn: () => testarAcesso(usuario),
     staleTime: Number.POSITIVE_INFINITY,
     // Só relê se a primeira vez falhou: com o acesso liberado, o dado nunca fica velho.
     refetchOnReconnect: true,
+  })
+}
+
+// ---------- Convites para o app ----------
+
+/** Só o dono do app pode ler a lista. */
+export function useAcessos() {
+  return useQuery({
+    queryKey: ['acessos'],
+    queryFn: async (): Promise<Acesso[]> => {
+      const resposta = await getDocs(colecao(RAIZ, 'acessos', esquemaAcesso))
+      return resposta.docs.map((d) => d.data()).sort((a, b) => a.nome.localeCompare(b.nome))
+    },
+  })
+}
+
+export class JaUsaOApp extends Error {}
+
+/** Convida só para o painel individual. A pessoa pode criar a casa dela depois. */
+export function useConvidar() {
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: ({ nome, email }: DadosConvite) =>
+      gravar(async (t) => {
+        const [convite, daCasa] = await Promise.all([
+          ler(t, RAIZ, 'acessos', email, esquemaAcesso),
+          // Quem entrou pela casa antes dos convites não tem um, mas já usa o app.
+          t.get(doc(firebase().db, `${casaDe(CASA_DO_DONO).compartilhado}/pessoas`, email)),
+        ])
+        if (convite || daCasa.exists()) throw new JaUsaOApp()
+        criarNovo(t, RAIZ, {
+          nome: 'acessos',
+          id: email,
+          campos: { nome, email, casaId: null, ativo: true },
+        })
+      }),
+    onSettled: () => cliente.invalidateQueries({ queryKey: ['acessos'] }),
+  })
+}
+
+export function useBloquear() {
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ativo }: { id: string; ativo: boolean }) =>
+      gravar(async (t) => editar(t, RAIZ, { nome: 'acessos', id, campos: { ativo } })),
+    onSettled: () => cliente.invalidateQueries({ queryKey: ['acessos'] }),
   })
 }
 
