@@ -65,6 +65,8 @@ export function useAcesso(uid: string) {
     queryKey: ['acesso', uid],
     queryFn: () => testarAcesso(uid),
     staleTime: Number.POSITIVE_INFINITY,
+    // Só relê se a primeira vez falhou: com o acesso liberado, o dado nunca fica velho.
+    refetchOnReconnect: true,
   })
 }
 

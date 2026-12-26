@@ -14,7 +14,7 @@ export default defineConfig({
     locale: 'pt-BR',
   },
   projects: [
-    { name: 'computador', use: { ...devices['Desktop Chrome'] } },
+    { name: 'computador', testIgnore: 'pwa.spec.ts', use: { ...devices['Desktop Chrome'] } },
     { name: 'celular', use: { ...devices['Pixel 7'], viewport: { width: 375, height: 812 } } },
   ],
   webServer: [
@@ -28,6 +28,14 @@ export default defineConfig({
       command: 'npm run dev -- --port 5175 --strictPort',
       url: 'http://localhost:5175',
       env: { VITE_USAR_EMULADORES: 'true' },
+      reuseExistingServer: true,
+    },
+    // O service worker só existe no app compilado, no mesmo tipo de endereço do GitHub Pages.
+    {
+      command:
+        'npx vite build --logLevel error --outDir node_modules/.tmp/pwa && npx vite preview --outDir node_modules/.tmp/pwa --port 4175 --strictPort',
+      url: 'http://localhost:4175/painel/',
+      env: { VITE_USAR_EMULADORES: 'true', BASE_PATH: '/painel' },
       reuseExistingServer: true,
     },
   ],

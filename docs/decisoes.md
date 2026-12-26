@@ -2,6 +2,10 @@
 
 Formato: data, decisão, motivo. A mais nova em cima.
 
+## 2026-12-26 (PWA)
+
+- **Service worker próprio, sem biblioteca** (`public/sw.js`), a pedido do dono. Guarda só os arquivos do site; dado do banco nunca fica no aparelho por aqui. A página vem sempre da rede primeiro, para ninguém ficar preso em versão velha. Substitui a decisão de 2026-12-25.
+
 ## 2026-12-26 (reformulação)
 
 - **Cinco telas em vez de onze.** O dono achou o app confuso. O dia a dia ficou no menu; gráficos, patrimônio, teto e outras metas foram para Configurações, sem apagar nada.

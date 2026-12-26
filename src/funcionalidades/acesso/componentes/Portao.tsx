@@ -39,6 +39,18 @@ function PortaoComAcesso({ usuario, children }: { usuario: Usuario; children: Re
   }
   if (acesso.data === 'negado') return <TelaSemAcesso usuario={usuario} />
   if (acesso.isFetching) return <Carregando />
+  if (!navigator.onLine) {
+    return (
+      <TelaDeAviso titulo="Você está sem internet">
+        <p className="text-muted-foreground">
+          Seus dados estão guardados. O app volta sozinho quando a conexão voltar.
+        </p>
+        <Button className="self-start" onClick={() => acesso.refetch()}>
+          Tentar de novo
+        </Button>
+      </TelaDeAviso>
+    )
+  }
   return (
     <TelaDeAviso titulo="Não consegui falar com o banco">
       <p className="text-muted-foreground">

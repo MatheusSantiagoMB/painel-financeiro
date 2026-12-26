@@ -127,8 +127,8 @@ function Instalar() {
         Instalar no celular
       </h2>
       <p className="text-muted-foreground">
-        O app ganha um ícone na tela inicial e abre em tela cheia. Precisa de internet para
-        funcionar.
+        O app ganha um ícone na tela inicial e abre em tela cheia. Precisa de internet para mostrar
+        e guardar seus dados.
       </p>
       {situacao === 'pronto' ? (
         <Button onClick={() => void instalar()}>Instalar aplicativo</Button>

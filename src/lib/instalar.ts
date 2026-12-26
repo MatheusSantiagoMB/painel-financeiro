@@ -33,6 +33,14 @@ export function iniciarInstalacao() {
   })
 }
 
+/** Deixa o app abrir sem internet. Sem suporte ou com falha, ele segue como um site comum. */
+export function iniciarServiceWorker() {
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {})
+  })
+}
+
 /** O convite só vale uma vez. Se a pessoa recusar, sobra o caminho pelo menu do navegador. */
 export async function instalar() {
   const atual = convite

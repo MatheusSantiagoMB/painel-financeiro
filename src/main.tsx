@@ -3,7 +3,7 @@ import { createHashHistory, createRouter, RouterProvider } from '@tanstack/react
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import { iniciarInstalacao } from './lib/instalar'
+import { iniciarInstalacao, iniciarServiceWorker } from './lib/instalar'
 import { queryClient } from './lib/queryClient'
 import { iniciarTema } from './lib/tema'
 import { routeTree } from './routeTree.gen'
@@ -18,6 +18,7 @@ declare module '@tanstack/react-router' {
 
 iniciarTema()
 iniciarInstalacao()
+iniciarServiceWorker()
 
 const raiz = document.getElementById('root')
 if (!raiz) throw new Error('index.html está sem o elemento #root')
