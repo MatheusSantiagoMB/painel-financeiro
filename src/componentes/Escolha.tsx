@@ -1,8 +1,9 @@
+import type { LucideIcon } from 'lucide-react'
 import type { UseFormRegisterReturn } from 'react-hook-form'
 
 interface Props<T extends string> {
   legenda: string
-  opcoes: readonly { valor: T; nome: string; desabilitada?: boolean }[]
+  opcoes: readonly { valor: T; nome: string; desabilitada?: boolean; Icone?: LucideIcon }[]
   registro: Pick<UseFormRegisterReturn, 'name' | 'onChange'> & Partial<UseFormRegisterReturn>
   /** Fora de um formulário, quem usa diz qual está marcada. */
   marcada?: T
@@ -13,11 +14,11 @@ export function Escolha<T extends string>({ legenda, opcoes, registro, marcada }
   return (
     <fieldset>
       <legend className="sr-only">{legenda}</legend>
-      <div className="flex rounded-full bg-muted p-1">
-        {opcoes.map(({ valor, nome, desabilitada }) => (
+      <div className="flex rounded-3xl bg-muted p-1">
+        {opcoes.map(({ valor, nome, desabilitada, Icone }) => (
           <label
             key={valor}
-            className="relative grid min-h-11 flex-1 cursor-pointer place-items-center rounded-full px-2 text-center text-sm text-muted-foreground has-checked:bg-primary has-checked:font-semibold has-checked:text-primary-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring has-disabled:cursor-not-allowed has-disabled:opacity-50"
+            className="relative flex min-h-12 flex-auto cursor-pointer flex-col items-center justify-center gap-1 rounded-[1.25rem] px-1.5 py-1.5 text-center text-sm text-muted-foreground has-checked:bg-primary has-checked:font-semibold has-checked:text-primary-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring has-disabled:cursor-not-allowed has-disabled:opacity-50"
           >
             <input
               type="radio"
@@ -27,6 +28,7 @@ export function Escolha<T extends string>({ legenda, opcoes, registro, marcada }
               {...(marcada !== undefined && { checked: marcada === valor })}
               {...registro}
             />
+            {Icone && <Icone aria-hidden="true" className="size-6" />}
             {nome}
           </label>
         ))}

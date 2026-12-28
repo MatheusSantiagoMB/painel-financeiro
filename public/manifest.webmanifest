@@ -7,12 +7,88 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "categories": ["finance"],
+  "categories": [
+    "finance"
+  ],
   "background_color": "#12262d",
   "theme_color": "#12262d",
   "icons": [
-    { "src": "icone-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icone-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icone-recortavel-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icone-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icone-recortavel-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "orientation": "any",
+  "shortcuts": [
+    {
+      "name": "Anotar um gasto",
+      "short_name": "Gastei",
+      "url": "./#/?anotar=saida",
+      "icons": [
+        {
+          "src": "icone-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Anotar uma entrada",
+      "short_name": "Recebi",
+      "url": "./#/?anotar=entrada",
+      "icons": [
+        {
+          "src": "icone-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Cartões",
+      "url": "./#/cartoes",
+      "icons": [
+        {
+          "src": "icone-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "tela-inicio.png",
+      "sizes": "824x1830",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Quanto ainda dá para gastar no mês"
+    },
+    {
+      "src": "tela-anotar.png",
+      "sizes": "824x1830",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Anotar um gasto pelo desenho"
+    },
+    {
+      "src": "tela-computador.png",
+      "sizes": "1280x900",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "No computador"
+    }
   ]
 }

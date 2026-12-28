@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   acharReserva,
+  climaDoMes,
   type FixoDoResumo,
   guardadoDoSalario,
   type LancamentoDoResumo,
@@ -274,5 +275,14 @@ describe('ondeMaisGasto', () => {
   })
   it('mês sem despesa não mostra nada', () => {
     expect(ondeMaisGasto({ ...vazio, fixos: [] })).toEqual([])
+  })
+})
+
+describe('climaDoMes', () => {
+  it('folgado até 79%, apertado de 80% em diante e passou só quando falta dinheiro', () => {
+    expect(climaDoMes({ disponivelCentavos: 2100, percentual: 79 })).toBe('folgado')
+    expect(climaDoMes({ disponivelCentavos: 2000, percentual: 80 })).toBe('apertado')
+    expect(climaDoMes({ disponivelCentavos: 0, percentual: 100 })).toBe('apertado')
+    expect(climaDoMes({ disponivelCentavos: -1, percentual: 100 })).toBe('passou')
   })
 })

@@ -77,8 +77,11 @@ export function FichaDoDevedor({ uid, hoje, devedor, pessoas, contas, categorias
   }
 
   return (
-    <article aria-label={devedor.nome} className="flex flex-col gap-5 rounded-3xl bg-card p-5">
-      <div className="flex items-center gap-3">
+    <article
+      aria-label={devedor.nome}
+      className="flex flex-col gap-5 rounded-3xl border bg-card p-5"
+    >
+      <div className="flex flex-wrap items-center gap-3">
         <h2 className="min-w-0 text-xl font-semibold break-words">{devedor.nome}</h2>
         {atrasadoCentavos > 0 ? (
           <Selo tom="atrasado">Atrasado</Selo>
@@ -87,7 +90,7 @@ export function FichaDoDevedor({ uid, hoje, devedor, pessoas, contas, categorias
         ) : (
           devedor.dividas.length > 0 && <Selo tom="recebido">Recebido</Selo>
         )}
-        <Button variant="ghost" className="-mr-3 ml-auto" onClick={() => setFolha('pessoa')}>
+        <Button variant="outline" className="ml-auto" onClick={() => setFolha('pessoa')}>
           Editar
         </Button>
       </div>
@@ -133,7 +136,7 @@ export function FichaDoDevedor({ uid, hoje, devedor, pessoas, contas, categorias
             </Button>
           </>
         )}
-        <Button variant={proximo ? 'ghost' : 'default'} onClick={() => setFolha('compra')}>
+        <Button variant={proximo ? 'outline' : 'default'} onClick={() => setFolha('compra')}>
           Anotar compra
         </Button>
       </div>
@@ -206,7 +209,7 @@ export function FichaDoDevedor({ uid, hoje, devedor, pessoas, contas, categorias
           </summary>
           <ul>
             {devedor.recebimentos.map((r) => (
-              <li key={r.id} className="flex min-h-12 items-center gap-3">
+              <li key={r.id} className="flex min-h-12 flex-wrap items-center gap-x-3">
                 <span className="flex-1">{formatarData(r.data)}</span>
                 <Dinheiro centavos={r.valorCentavos} />
                 {apagando === r.id ? (

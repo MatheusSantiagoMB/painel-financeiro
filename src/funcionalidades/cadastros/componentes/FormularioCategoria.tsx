@@ -95,7 +95,7 @@ export function FormularioCategoria({ categoria, tipoInicial, aoSalvar }: Props)
         </div>
       </fieldset>
       <ErroAoSalvar erro={erro} />
-      <Button type="submit" size="lg" className="text-base" disabled={isSubmitting}>
+      <Button type="submit" size="lg" disabled={isSubmitting}>
         {isSubmitting ? 'Salvando…' : 'Salvar categoria'}
       </Button>
     </form>

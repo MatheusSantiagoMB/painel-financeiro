@@ -5,11 +5,11 @@ import { toast } from 'sonner'
 import type { z } from 'zod'
 import { Campo } from '@/componentes/Campo'
 import { Dinheiro } from '@/componentes/Dinheiro'
+import { EscolhaCategoria } from '@/componentes/EscolhaCategoria'
 import { ErroAoSalvar } from '@/componentes/Estados'
 import { Folha } from '@/componentes/Folha'
 import { Button } from '@/componentes/ui/button'
 import { Input } from '@/componentes/ui/input'
-import { NativeSelect, NativeSelectOption } from '@/componentes/ui/native-select'
 import { partesDaDespesa } from '@/dominio/casa'
 import { dataValida, mesDaData } from '@/dominio/datas'
 import { centavosParaCampo, lerDinheiro } from '@/dominio/dinheiro'
@@ -130,17 +130,11 @@ export function FolhaDespesa({ hoje, eu, pessoas, atual, aoFechar }: Props) {
             de cada um.
           </p>
         )}
-        <Campo rotulo="Categoria" erro={errors.categoria?.message}>
-          {(controle) => (
-            <NativeSelect {...controle} {...register('categoria')}>
-              {CATEGORIAS_DA_CASA.map((c) => (
-                <NativeSelectOption key={c.id} value={c.id}>
-                  {c.nome}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          )}
-        </Campo>
+        <EscolhaCategoria
+          categorias={CATEGORIAS_DA_CASA}
+          registro={register('categoria')}
+          erro={errors.categoria?.message}
+        />
         <div className="flex flex-col gap-2">
           <p aria-hidden="true" className="text-sm font-semibold">
             Quem paga
@@ -173,7 +167,7 @@ export function FolhaDespesa({ hoje, eu, pessoas, atual, aoFechar }: Props) {
           )}
         </div>
         <ErroAoSalvar erro={erro} />
-        <Button type="submit" size="lg" className="text-base" disabled={ocupada}>
+        <Button type="submit" size="lg" disabled={ocupada}>
           {isSubmitting ? 'Salvando…' : 'Salvar despesa'}
         </Button>
         {atual && (

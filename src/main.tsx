@@ -6,6 +6,7 @@ import './index.css'
 import { iniciarInstalacao, iniciarServiceWorker } from './lib/instalar'
 import { queryClient } from './lib/queryClient'
 import { iniciarTema } from './lib/tema'
+import { iniciarTexto } from './lib/texto'
 import { routeTree } from './routeTree.gen'
 
 const router = createRouter({ routeTree, history: createHashHistory() })
@@ -17,6 +18,7 @@ declare module '@tanstack/react-router' {
 }
 
 iniciarTema()
+iniciarTexto()
 iniciarInstalacao()
 iniciarServiceWorker()
 

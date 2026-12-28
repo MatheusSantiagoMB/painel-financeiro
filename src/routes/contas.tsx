@@ -1,9 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { Banknote, ChartLine, CreditCard, Landmark, type LucideIcon, PiggyBank } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { toast } from 'sonner'
 import { BotaoOlho } from '@/componentes/BotaoOlho'
 import { Dinheiro } from '@/componentes/Dinheiro'
 import { EstadoErro } from '@/componentes/Estados'
+import { Figura } from '@/componentes/Figura'
 import { Folha } from '@/componentes/Folha'
 import { Button } from '@/componentes/ui/button'
 import { somarCentavos } from '@/dominio/dinheiro'
@@ -12,6 +14,7 @@ import { useArquivar, useContas, useSaldos, useSalvarConta } from '@/funcionalid
 import { FormularioConta } from '@/funcionalidades/cadastros/componentes/FormularioConta'
 import { type Conta, TIPOS_DE_CONTA } from '@/funcionalidades/cadastros/esquema'
 import { dataDeHoje } from '@/lib/agora'
+import type { Cor } from '@/lib/aparencia'
 import { mensagemDoErro } from '@/lib/erros'
 
 export const Route = createFileRoute('/contas')({ component: Contas })
@@ -137,7 +140,7 @@ function Contas() {
           />
           {editada && (ehCartao || ativas.length > 1) && (
             <Button
-              variant="ghost"
+              variant="outline"
               disabled={arquivar.isPending}
               onClick={() => mudarArquivo(editada)}
             >
@@ -150,6 +153,14 @@ function Contas() {
   )
 }
 
+const DESENHOS: Record<Conta['tipo'], { Icone: LucideIcon; cor: Cor }> = {
+  corrente: { Icone: Landmark, cor: 'azul' },
+  poupanca: { Icone: PiggyBank, cor: 'petroleo' },
+  dinheiro: { Icone: Banknote, cor: 'verde' },
+  cartao: { Icone: CreditCard, cor: 'roxo' },
+  investimento: { Icone: ChartLine, cor: 'ocre' },
+}
+
 interface PropsDaLista {
   contas: Conta[]
   saldoDe: (conta: Conta) => ReactNode
@@ -158,16 +169,17 @@ interface PropsDaLista {
 
 function Lista({ contas, saldoDe, aoAbrir }: PropsDaLista) {
   return (
-    <ul className="flex flex-col">
+    <ul className="divide-y overflow-hidden rounded-3xl border bg-card empty:hidden">
       {contas.map((conta) => (
         <li key={conta.id}>
           <button
             type="button"
             onClick={() => aoAbrir(conta)}
-            className="-mx-2 flex min-h-16 w-[calc(100%+1rem)] items-center justify-between gap-4 rounded-2xl px-2 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring"
+            className="flex min-h-20 w-full items-center gap-3 px-4 py-3 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset"
           >
-            <span className="min-w-0">
-              <span className="block truncate font-semibold">{conta.nome}</span>
+            <Figura {...DESENHOS[conta.tipo]} />
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold break-words">{conta.nome}</span>
               <span className="text-sm text-muted-foreground">
                 {conta.tipo === 'cartao'
                   ? `Fecha dia ${conta.diaFechamento}, vence dia ${conta.diaVencimento}`

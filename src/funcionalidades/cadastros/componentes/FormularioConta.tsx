@@ -142,7 +142,7 @@ export function FormularioConta({ cartao = false, conta, textoDoBotao, aoSalvar 
         </>
       )}
       <ErroAoSalvar erro={erro} />
-      <Button type="submit" size="lg" className="text-base" disabled={isSubmitting}>
+      <Button type="submit" size="lg" disabled={isSubmitting}>
         {isSubmitting ? 'Salvando…' : textoDoBotao}
       </Button>
     </form>

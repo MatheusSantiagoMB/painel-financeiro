@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { BotaoOlho } from '@/componentes/BotaoOlho'
 import { Dinheiro } from '@/componentes/Dinheiro'
 import { EstadoCarregando, EstadoErro } from '@/componentes/Estados'
+import { fundoDaCor } from '@/componentes/Figura'
 import { IconeCategoria } from '@/componentes/IconeCategoria'
 import { SeletorMes } from '@/componentes/SeletorMes'
 import { ateOMesmoDia, gastosPorCategoria, mudanca } from '@/dominio/analise'
@@ -65,7 +66,7 @@ function Graficos() {
   return (
     <div className="flex max-w-2xl flex-col gap-8">
       <h1 className="sr-only">Gráficos</h1>
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <SeletorMes
           mes={mes}
           aoMudar={(novo) => navegar({ search: { mes: novo }, replace: true })}
@@ -123,7 +124,7 @@ function Graficos() {
                           </span>
                           <span
                             aria-hidden="true"
-                            className="mt-1 block h-2 rounded-r-sm bg-ring"
+                            className={`mt-1.5 block h-3 rounded-full ${fundoDaCor(categoria?.cor ?? 'cinza')}`}
                             style={{ width: `${gasto.tamanho}%` }}
                           />
                           {diferenca !== 0 && (
@@ -172,7 +173,7 @@ function Graficos() {
                           </span>
                           <span
                             aria-hidden="true"
-                            className={`mt-0.5 block h-2 rounded-r-sm ${cor}`}
+                            className={`mt-1 block h-3 rounded-full ${cor}`}
                             style={{ width: largura(centavos) }}
                           />
                         </div>

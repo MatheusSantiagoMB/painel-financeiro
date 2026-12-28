@@ -13,27 +13,30 @@ interface Props {
 
 export function SeletorMes({ mes, aoMudar }: Props) {
   return (
-    <div className="-ml-3 flex items-center">
+    <div className="flex flex-1 items-center justify-between gap-1 sm:max-w-sm sm:flex-none">
       <Button
-        variant="ghost"
+        variant="outline"
         size="icon"
         aria-label="Mês anterior"
         disabled={mes <= PRIMEIRO_MES}
         onClick={() => aoMudar(somarMesesAoMes(mes, -1))}
       >
-        <ChevronLeft className="size-5" />
+        <ChevronLeft className="size-7" />
       </Button>
-      <span aria-live="polite" className="min-w-44 text-center text-lg font-semibold">
+      <span
+        aria-live="polite"
+        className="text-center leading-tight sm:min-w-48 text-lg font-semibold"
+      >
         {formatarMes(mes)}
       </span>
       <Button
-        variant="ghost"
+        variant="outline"
         size="icon"
         aria-label="Próximo mês"
         disabled={mes >= ULTIMO_MES}
         onClick={() => aoMudar(somarMesesAoMes(mes, 1))}
       >
-        <ChevronRight className="size-5" />
+        <ChevronRight className="size-7" />
       </Button>
     </div>
   )

@@ -100,7 +100,7 @@ export function FolhaTeto({ uid, mes, teto, categorias, aoFechar }: Props) {
           </div>
         </fieldset>
         <ErroAoSalvar erro={erro} />
-        <Button type="submit" size="lg" className="text-base" disabled={isSubmitting}>
+        <Button type="submit" size="lg" disabled={isSubmitting}>
           {isSubmitting ? 'Salvando…' : 'Salvar teto'}
         </Button>
       </form>

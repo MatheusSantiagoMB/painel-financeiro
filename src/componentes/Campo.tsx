@@ -19,7 +19,7 @@ export function Campo({ rotulo, erro, ajuda, children }: Props) {
   const idTexto = `${id}-texto`
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-semibold">
+      <label htmlFor={id} className="font-semibold">
         {rotulo}
       </label>
       {children({
@@ -28,7 +28,7 @@ export function Campo({ rotulo, erro, ajuda, children }: Props) {
         'aria-describedby': erro || ajuda ? idTexto : undefined,
       })}
       {erro ? (
-        <p id={idTexto} className="text-sm text-destructive">
+        <p id={idTexto} className="text-destructive">
           {erro}
         </p>
       ) : (

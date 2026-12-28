@@ -7,12 +7,12 @@ export function BotaoOlho() {
   const Desenho = ocultos ? EyeOff : Eye
   return (
     <Button
-      variant="ghost"
+      variant="outline"
       size="icon"
       aria-label={ocultos ? 'Mostrar valores' : 'Esconder valores'}
       onClick={alternarValores}
     >
-      <Desenho className="size-5" />
+      <Desenho className="size-6" />
     </Button>
   )
 }

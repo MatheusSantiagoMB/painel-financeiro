@@ -14,6 +14,14 @@ Formato: data, decisão, motivo. A mais nova em cima.
 
 - **Quem é convidado abre no próprio painel, e não na casa.** Pedido do dono: a mãe também vai controlar o dinheiro dela, e cada pessoa precisa da sua visão. As regras do banco já separavam os dados; só a tela escondia o painel. A casa continua a um toque, sem exigir conta.
 
+## 2026-12-28 (visual e PWA)
+
+- **Visual para quem tem mais de 60 anos**, a pedido do dono: texto Grande como padrão para todos, e não uma "versão simples" à parte. Duas interfaces dobrariam as telas e os testes.
+- **Aumentar pelo tamanho da raiz (`rem`), e não pelo zoom.** Tudo cresce junto e soma com o tamanho escolhido no aparelho.
+- **"Anotar" no lugar de "Lançar"** nos botões. Lançamento segue como nome no código.
+- **Versão nova é avisada, nunca aplicada sozinha.** Recarregar por conta própria apagaria o que a pessoa estivesse digitando.
+- **Atalhos do ícone abrem `#/?anotar=saida` ou `entrada`**, o mesmo caminho dos botões do Início.
+
 ## 2026-12-26 (PWA)
 
 - **Service worker próprio, sem biblioteca** (`public/sw.js`), a pedido do dono. Guarda só os arquivos do site; dado do banco nunca fica no aparelho por aqui. A página vem sempre da rede primeiro, para ninguém ficar preso em versão velha. Substitui a decisão de 2026-12-25.

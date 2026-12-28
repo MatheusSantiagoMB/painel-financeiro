@@ -159,7 +159,7 @@ function Fatura({ uid, cartao, mes }: { uid: string; cartao: CartaoEmUso; mes: s
         <>
           <section
             aria-label={`Fatura de ${formatarMes(mes)}`}
-            className="flex flex-col gap-4 rounded-3xl bg-card p-5"
+            className="flex flex-col gap-4 rounded-3xl border bg-card p-5"
           >
             <div>
               <p className="text-muted-foreground">Total da fatura</p>

@@ -46,12 +46,12 @@ export function CartaoDaMeta({ uid, hoje, meta, reserva = false }: Props) {
   const andamento = andamentoDaMeta(meta, guardadoCentavos, mes)
 
   return (
-    <article aria-label={meta.nome} className="flex flex-col gap-4 rounded-3xl bg-card p-5">
-      <div className="flex items-start justify-between gap-4">
+    <article aria-label={meta.nome} className="flex flex-col gap-4 rounded-3xl border bg-card p-5">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <h2 className="text-lg font-semibold break-words">
           {reserva ? 'Quanto você já tem' : meta.nome}
         </h2>
-        <Button variant="ghost" className="-mr-3" onClick={() => setFolha('editar')}>
+        <Button variant="outline" onClick={() => setFolha('editar')}>
           {reserva ? 'Mudar meta' : 'Editar'}
         </Button>
       </div>
@@ -86,7 +86,7 @@ export function CartaoDaMeta({ uid, hoje, meta, reserva = false }: Props) {
           </>
         )}
       </p>
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
         <Button onClick={() => setFolha('guardar')}>Depositar</Button>
         <Button
           variant="outline"
@@ -101,7 +101,7 @@ export function CartaoDaMeta({ uid, hoje, meta, reserva = false }: Props) {
           <summary className="min-h-11 cursor-pointer py-2.5 font-semibold">Histórico</summary>
           <ul>
             {movimentos.map((m) => (
-              <li key={m.id} className="flex min-h-12 items-center gap-3">
+              <li key={m.id} className="flex min-h-12 flex-wrap items-center gap-x-3">
                 <span className="flex-1">{formatarData(m.data)}</span>
                 <Dinheiro centavos={m.valorCentavos} comSinal />
                 {apagando === m.id ? (

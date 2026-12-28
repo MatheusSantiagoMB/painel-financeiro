@@ -159,7 +159,10 @@ function Fixas() {
 
 function Secao(props: { id: string; titulo: string; acao: ReactNode; children: ReactNode }) {
   return (
-    <section aria-labelledby={props.id} className="flex flex-col gap-3 rounded-3xl bg-card p-5">
+    <section
+      aria-labelledby={props.id}
+      className="flex flex-col gap-3 rounded-3xl border bg-card p-5"
+    >
       <div className="flex min-h-11 flex-wrap items-center justify-between gap-3">
         <h2 id={props.id} className="text-lg font-semibold">
           {props.titulo}

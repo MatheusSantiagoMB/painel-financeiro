@@ -55,7 +55,7 @@ function Caixinha() {
             />
           </p>
           <div className="flex gap-3">
-            <Button size="lg" className="text-base" onClick={() => setAberta('guardar')}>
+            <Button size="lg" onClick={() => setAberta('guardar')}>
               Guardar
             </Button>
             <Button
@@ -133,7 +133,6 @@ function Caixinha() {
           <Button
             variant="destructive"
             size="lg"
-            className="text-base"
             disabled={excluir.isPending}
             onClick={() => confirmarExclusao(apagando)}
           >

@@ -63,7 +63,7 @@ export function FolhaItem(props: Props) {
         return
       }
       // Quem copia a fatura impressa lança várias seguidas: a folha continua aberta.
-      toast.success(`${dados.descricao} salva. Pode lançar a próxima.`)
+      toast.success(`${dados.descricao} salva. Pode anotar a próxima.`)
       setId(novoId())
       setOrdem((o) => o + 1)
       setDivisao(null)
@@ -102,7 +102,7 @@ export function FolhaItem(props: Props) {
 
   return (
     <Folha
-      titulo={item ? 'Editar compra' : 'Lançar compra'}
+      titulo={item ? 'Editar compra' : 'Anotar compra'}
       aoFechar={aoFechar}
       ocupada={ocupada}
       aoAbrir={() => setFocus('descricao')}
@@ -153,14 +153,13 @@ export function FolhaItem(props: Props) {
               type="button"
               variant="destructive"
               size="lg"
-              className="text-base"
               disabled={ocupada}
               onClick={() => aoExcluir(item)}
             >
               Excluir
             </Button>
           )}
-          <Button type="submit" size="lg" className="flex-1 text-base" disabled={ocupada}>
+          <Button type="submit" size="lg" className="flex-1" disabled={ocupada}>
             {isSubmitting ? 'Salvando…' : 'Salvar compra'}
           </Button>
         </div>

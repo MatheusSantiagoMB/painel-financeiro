@@ -38,7 +38,7 @@ function Categorias() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 gap-4">
         <h1 className="text-3xl font-semibold tracking-tight">Categorias</h1>
         <Button onClick={() => setAberta({})}>Nova categoria</Button>
       </div>
@@ -109,7 +109,7 @@ function Categorias() {
           />
           {aberta.categoria && (
             <Button
-              variant="ghost"
+              variant="outline"
               disabled={arquivar.isPending}
               onClick={() => aberta.categoria && mudarArquivo(aberta.categoria)}
             >

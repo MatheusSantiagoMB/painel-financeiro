@@ -69,7 +69,7 @@ export function FolhaDevedor({ uid, atual, aoFechar }: Props) {
           {(controle) => <Input {...controle} {...register('nome')} autoComplete="off" />}
         </Campo>
         <ErroAoSalvar erro={erro} />
-        <Button type="submit" size="lg" className="text-base" disabled={ocupada}>
+        <Button type="submit" size="lg" disabled={ocupada}>
           {isSubmitting ? 'Salvando…' : 'Salvar pessoa'}
         </Button>
         {atual && (

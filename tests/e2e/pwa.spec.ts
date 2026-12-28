@@ -67,3 +67,47 @@ test('o manifesto tem o que Android e iPhone pedem para instalar', async ({ page
     expect(icone.headers()['content-type']).toBe('image/png')
   }
 })
+
+test('os atalhos do ícone abrem o app já anotando', async ({ page, request }) => {
+  const { shortcuts, screenshots } = z
+    .object({
+      shortcuts: z.array(z.object({ url: z.string() })),
+      screenshots: z.array(z.object({ src: z.string() })),
+    })
+    .parse(await (await request.get('/painel/manifest.webmanifest')).json())
+  for (const { src } of screenshots) {
+    expect((await request.get(`/painel/${src}`)).headers()['content-type']).toBe('image/png')
+  }
+  await page.goto('/painel/')
+  await page.getByRole('button', { name: 'Entrar como usuário local' }).click()
+  await criarPrimeiraConta(page, 'Banco Azul', '100')
+  await page.goto(`/painel/${shortcuts[0]?.url}`)
+  await page.reload()
+  await expect(page.getByRole('dialog', { name: 'Quanto você gastou?' })).toBeVisible()
+})
+
+test('com o app aberto: avisa sem conexão e oferece a versão nova', async ({ page, context }) => {
+  await page.goto('/painel/')
+  await page.getByRole('button', { name: 'Entrar como usuário local' }).click()
+  await criarPrimeiraConta(page, 'Banco Azul', '100')
+  const aviso = page.getByText('Sem conexão. Você pode olhar, mas não salvar.')
+  await expect(aviso).toBeHidden()
+  await context.setOffline(true)
+  await expect(aviso).toBeVisible()
+  await context.setOffline(false)
+  await expect(aviso).toBeHidden()
+
+  // Publicaram outra versão enquanto o app estava aberto.
+  await page.route('**/painel/', (rota) =>
+    rota.fulfill({
+      contentType: 'text/html',
+      body: '<script type="module" src="/painel/assets/index-outra.js"></script>',
+    }),
+  )
+  await page.evaluate(`void document.dispatchEvent(new Event('visibilitychange'))`)
+  await expect(page.getByText('Saiu uma versão nova do app')).toBeVisible()
+  await page.unroute('**/painel/')
+  await page.getByRole('button', { name: 'Atualizar' }).click()
+  await expect(page.getByText('Nada registrado em')).toBeVisible()
+  await expect(page.getByText('Saiu uma versão nova do app')).toBeHidden()
+})

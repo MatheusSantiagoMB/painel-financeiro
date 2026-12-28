@@ -1,22 +1,45 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
-import { useState } from 'react'
+import { createFileRoute } from '@tanstack/react-router'
+import {
+  Archive,
+  ChartColumn,
+  FileUp,
+  Gem,
+  Landmark,
+  type LucideIcon,
+  Moon,
+  Smartphone,
+  Sun,
+  Tag,
+  Target,
+  Users,
+} from 'lucide-react'
+import { type ReactNode, useId, useState } from 'react'
+import { Escolha } from '@/componentes/Escolha'
+import { Instalar } from '@/componentes/Instalar'
+import { LinhaDeMenu } from '@/componentes/LinhaDeMenu'
 import { Button } from '@/componentes/ui/button'
 import { sair } from '@/funcionalidades/acesso/api'
 import { useUsuario } from '@/funcionalidades/acesso/contexto'
 import { acharEu, usePessoas } from '@/funcionalidades/casa/api'
-import { instalar, useInstalacao } from '@/lib/instalar'
 import { mudarTema, type Tema, useTema } from '@/lib/tema'
+import { mudarTexto, type TamanhoDoTexto, useTexto } from '@/lib/texto'
 
 export const Route = createFileRoute('/configuracoes')({ component: Configuracoes })
 
-const TEMAS: { valor: Tema; nome: string }[] = [
-  { valor: 'claro', nome: 'Claro' },
-  { valor: 'escuro', nome: 'Escuro' },
-  { valor: 'sistema', nome: 'Igual ao aparelho' },
+const TEMAS: { valor: Tema; nome: string; Icone: LucideIcon }[] = [
+  { valor: 'claro', nome: 'Claro', Icone: Sun },
+  { valor: 'escuro', nome: 'Escuro', Icone: Moon },
+  { valor: 'sistema', nome: 'Automático', Icone: Smartphone },
+]
+const TEXTOS: { valor: TamanhoDoTexto; nome: string }[] = [
+  { valor: 'normal', nome: 'Normal' },
+  { valor: 'grande', nome: 'Grande' },
+  { valor: 'enorme', nome: 'Muito grande' },
 ]
 
 function Configuracoes() {
   const tema = useTema()
+  const texto = useTexto()
   const usuario = useUsuario()
   const pessoas = usePessoas()
   const eu = acharEu(pessoas.data, usuario.email)
@@ -25,96 +48,99 @@ function Configuracoes() {
   const [saiuComErro, setSaiuComErro] = useState(false)
 
   return (
-    <div className="flex max-w-prose flex-col gap-10">
+    <div className="flex max-w-2xl flex-col gap-8">
       <h1 className="text-3xl font-semibold tracking-tight">Configurações</h1>
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-lg font-semibold">Tema</legend>
-        {TEMAS.map(({ valor, nome }) => (
-          <label key={valor} className="flex min-h-11 cursor-pointer items-center gap-3">
-            <input
-              type="radio"
-              name="tema"
-              value={valor}
-              checked={tema === valor}
-              onChange={() => mudarTema(valor)}
-              className="size-5 accent-ring"
-            />
-            {nome}
-          </label>
-        ))}
-      </fieldset>
+      <section aria-labelledby="titulo-aparencia" className="flex flex-col gap-3">
+        <h2 id="titulo-aparencia" className="text-lg font-semibold">
+          Tamanho do texto
+        </h2>
+        <Escolha
+          legenda="Tamanho do texto"
+          marcada={texto}
+          registro={{
+            name: 'texto',
+            onChange: async (evento) => mudarTexto(evento.target.value),
+          }}
+          opcoes={TEXTOS}
+        />
+        <h2 className="mt-3 text-lg font-semibold">Cores</h2>
+        <Escolha
+          legenda="Cores"
+          marcada={tema}
+          registro={{ name: 'tema', onChange: async (evento) => mudarTema(evento.target.value) }}
+          opcoes={TEMAS}
+        />
+      </section>
 
       <Instalar />
 
-      <section aria-labelledby="titulo-contas" className="flex flex-col items-start gap-3">
-        <h2 id="titulo-contas" className="text-lg font-semibold">
-          Contas e cartões
-        </h2>
-        <p className="text-muted-foreground">Onde está o seu dinheiro e quanto há em cada uma.</p>
-        <Button asChild variant="outline">
-          <Link to="/contas">Abrir contas</Link>
-        </Button>
-      </section>
+      <Grupo titulo="Seu dinheiro">
+        <LinhaDeMenu
+          para="/contas"
+          Icone={Landmark}
+          cor="azul"
+          titulo="Contas e cartões"
+          apoio="Onde está o seu dinheiro"
+        />
+        <LinhaDeMenu
+          para="/categorias"
+          Icone={Tag}
+          cor="laranja"
+          titulo="Categorias"
+          apoio="Nomes, desenhos e cores"
+        />
+        <LinhaDeMenu
+          para="/plano"
+          Icone={Target}
+          cor="verde"
+          titulo="Teto e outras metas"
+          apoio="Quanto quer gastar e juntar"
+        />
+      </Grupo>
 
-      <section aria-labelledby="titulo-categorias" className="flex flex-col items-start gap-3">
-        <h2 id="titulo-categorias" className="text-lg font-semibold">
-          Categorias
-        </h2>
-        <p className="text-muted-foreground">Nomes, ícones e cores dos seus gastos e entradas.</p>
-        <Button asChild variant="outline">
-          <Link to="/categorias">Abrir categorias</Link>
-        </Button>
-      </section>
+      <Grupo titulo="Para olhar com calma">
+        <LinhaDeMenu
+          para="/graficos"
+          Icone={ChartColumn}
+          cor="roxo"
+          titulo="Gráficos"
+          apoio="Para onde foi o dinheiro"
+        />
+        <LinhaDeMenu
+          para="/patrimonio"
+          Icone={Gem}
+          cor="petroleo"
+          titulo="Patrimônio"
+          apoio="Tudo o que você tem"
+        />
+      </Grupo>
 
-      <section aria-labelledby="titulo-dados" className="flex flex-col items-start gap-3">
-        <h2 id="titulo-dados" className="text-lg font-semibold">
-          Dados
-        </h2>
-        <p className="text-muted-foreground">
-          Traga a fatura ou o extrato do banco, guarde uma cópia de tudo ou recomece do zero.
-        </p>
-        <div className="flex flex-wrap gap-3">
-          <Button asChild variant="outline">
-            <Link to="/importar">Trazer do banco</Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link to="/dados">Seus dados</Link>
-          </Button>
-        </div>
-      </section>
-
-      <section aria-labelledby="titulo-mais" className="flex flex-col items-start gap-3">
-        <h2 id="titulo-mais" className="text-lg font-semibold">
-          Análises
-        </h2>
-        <p className="text-muted-foreground">Para olhar com calma, fora do dia a dia.</p>
-        <div className="flex flex-wrap gap-3">
-          <Button asChild variant="outline">
-            <Link to="/graficos">Gráficos</Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link to="/patrimonio">Patrimônio</Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link to="/plano">Teto e outras metas</Link>
-          </Button>
-        </div>
-      </section>
-
-      {convida && (
-        <section aria-labelledby="titulo-acessos" className="flex flex-col items-start gap-3">
-          <h2 id="titulo-acessos" className="text-lg font-semibold">
-            Quem usa o app
-          </h2>
-          <p className="text-muted-foreground">
-            Convide quem não é da sua casa, ou bloqueie o acesso de alguém.
-          </p>
-          <Button asChild variant="outline">
-            <Link to="/acessos">Abrir convites</Link>
-          </Button>
-        </section>
-      )}
+      <Grupo titulo="Dados">
+        <LinhaDeMenu
+          para="/importar"
+          Icone={FileUp}
+          cor="ocre"
+          titulo="Trazer do banco"
+          apoio="Fatura ou extrato em arquivo"
+        />
+        <LinhaDeMenu
+          para="/dados"
+          Icone={Archive}
+          cor="cinza"
+          titulo="Seus dados"
+          apoio="Guardar uma cópia ou recomeçar"
+        />
+        {convida && (
+          <LinhaDeMenu
+            para="/acessos"
+            Icone={Users}
+            cor="rosa"
+            titulo="Quem usa o app"
+            apoio="Convidar ou bloquear alguém"
+          />
+        )}
+      </Grupo>
 
       <section aria-labelledby="titulo-conta" className="flex flex-col items-start gap-3">
         <h2 id="titulo-conta" className="text-lg font-semibold">
@@ -136,33 +162,14 @@ function Configuracoes() {
   )
 }
 
-function Instalar() {
-  const situacao = useInstalacao()
-  if (situacao === 'instalado') return null
-
+function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
+  const id = useId()
   return (
-    <section aria-labelledby="titulo-instalar" className="flex flex-col items-start gap-3">
-      <h2 id="titulo-instalar" className="text-lg font-semibold">
-        Instalar no celular
+    <section aria-labelledby={id} className="flex flex-col gap-3">
+      <h2 id={id} className="text-lg font-semibold">
+        {titulo}
       </h2>
-      <p className="text-muted-foreground">
-        O app ganha um ícone na tela inicial e abre em tela cheia. Precisa de internet para mostrar
-        e guardar seus dados.
-      </p>
-      {situacao === 'pronto' ? (
-        <Button onClick={() => void instalar()}>Instalar aplicativo</Button>
-      ) : (
-        <ul className="flex list-disc flex-col gap-2 pl-5">
-          <li>
-            <strong>Android:</strong> no Chrome, toque no menu de três pontos e em “Adicionar à tela
-            inicial” ou “Instalar app”.
-          </li>
-          <li>
-            <strong>iPhone:</strong> no Safari, toque em Compartilhar e em “Adicionar à Tela de
-            Início”.
-          </li>
-        </ul>
-      )}
+      <div className="divide-y overflow-hidden rounded-3xl border bg-card">{children}</div>
     </section>
   )
 }

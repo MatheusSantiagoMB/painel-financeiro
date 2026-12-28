@@ -56,7 +56,7 @@ function InicioDaCasa() {
   return (
     <div className="flex max-w-2xl flex-col gap-6">
       <section aria-label="Despesas da casa" className="flex flex-col gap-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-3">
           <SeletorMes mes={mes} aoMudar={(novo) => mudar({ mes: novo })} />
           <BotaoOlho />
         </div>

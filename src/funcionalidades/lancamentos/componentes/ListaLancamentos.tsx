@@ -32,7 +32,7 @@ export function ListaLancamentos({
     <div className="flex flex-col gap-6">
       {dias.map((dia) => (
         <section key={dia} aria-labelledby={`dia-${dia}`}>
-          <h2 id={`dia-${dia}`} className="mb-1 text-sm font-semibold text-muted-foreground">
+          <h2 id={`dia-${dia}`} className="mb-1 font-semibold text-muted-foreground">
             {dia === hoje ? 'Hoje' : formatarData(dia)}
             {dia > hoje && ' (previsto)'}
           </h2>
@@ -69,8 +69,8 @@ export function ListaLancamentos({
                         />
                       )}
                       <span className="min-w-0 flex-1">
-                        <span className="flex gap-1.5 font-medium">
-                          <span className="truncate">{lancamento.descricao}</span>
+                        <span className="flex flex-wrap gap-x-1.5 font-semibold">
+                          <span className="min-w-0 break-words">{lancamento.descricao}</span>
                           {lancamento.parcelaNumero !== null && (
                             <span className="shrink-0 text-muted-foreground">
                               {lancamento.parcelaNumero}/{lancamento.parcelaTotal}
@@ -78,7 +78,7 @@ export function ListaLancamentos({
                           )}
                           {lancamento.origem === 'casa' && <Selo tom="casa">Casa</Selo>}
                         </span>
-                        <span className="block truncate text-sm text-muted-foreground">
+                        <span className="block text-sm leading-snug text-muted-foreground">
                           {lancamento.tipo === 'transferencia'
                             ? `De ${nomeDaConta(saiuDaqui ? lancamento.contaId : par?.contaId)} para ${nomeDaConta(saiuDaqui ? par?.contaId : lancamento.contaId)}`
                             : `${categoria?.nome ?? 'Sem categoria'}, ${nomeDaConta(lancamento.contaId)}`}

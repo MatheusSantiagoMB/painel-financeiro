@@ -1,5 +1,13 @@
 import { expect, type Page, test } from '@playwright/test'
-import { criarPrimeiraConta, entrar, irPara, limparBanco, vigiarErros } from './apoio.ts'
+import {
+  abrirAnotar,
+  criarPrimeiraConta,
+  entrar,
+  escolherCategoria,
+  irPara,
+  limparBanco,
+  vigiarErros,
+} from './apoio.ts'
 
 test.beforeEach(limparBanco)
 
@@ -14,11 +22,11 @@ interface Lancar {
 }
 
 async function lancar(page: Page, l: Lancar) {
-  await page.getByRole('button', { name: 'Lançar', exact: true }).click()
+  await abrirAnotar(page)
   const folha = page.getByRole('dialog')
   if (l.tipo) await folha.getByText(l.tipo, { exact: true }).click()
   await folha.getByLabel('Valor (R$)').fill(l.valor)
-  if (l.categoria) await folha.getByLabel('Categoria').selectOption({ label: l.categoria })
+  if (l.categoria) await escolherCategoria(folha, l.categoria)
   if (l.para) await folha.getByLabel('Vai para').selectOption({ label: l.para })
   if (l.descricao) await folha.getByLabel('Descrição').fill(l.descricao)
   if (l.data) await folha.getByLabel('Data').fill(l.data)
@@ -153,10 +161,10 @@ test('sem conexão: avisa, guarda o que foi digitado e não duplica ao tentar de
 }) => {
   await entrar(page)
   await criarPrimeiraConta(page, 'Banco Azul', '')
-  await page.getByRole('button', { name: 'Lançar', exact: true }).click()
+  await abrirAnotar(page)
   const folha = page.getByRole('dialog')
   await folha.getByLabel('Valor (R$)').fill('8')
-  await folha.getByLabel('Categoria').selectOption({ label: 'Lazer' })
+  await escolherCategoria(folha, 'Lazer')
 
   await page.route('**/127.0.0.1:8080/**', (rota) => rota.abort())
   await folha.getByRole('button', { name: 'Salvar gasto' }).click()
@@ -175,10 +183,10 @@ test('sem conexão: avisa, guarda o que foi digitado e não duplica ao tentar de
 test('resposta perdida: o valor corrigido na nova tentativa é o que fica', async ({ page }) => {
   await entrar(page)
   await criarPrimeiraConta(page, 'Banco Azul', '')
-  await page.getByRole('button', { name: 'Lançar', exact: true }).click()
+  await abrirAnotar(page)
   const folha = page.getByRole('dialog')
   await folha.getByLabel('Valor (R$)').fill('80')
-  await folha.getByLabel('Categoria').selectOption({ label: 'Lazer' })
+  await escolherCategoria(folha, 'Lazer')
 
   // O servidor grava, mas a resposta não chega. Enquanto isso, a folha não fecha.
   await page.route('**/documents:commit*', async (rota) => {
@@ -205,7 +213,7 @@ test('categorias: criar, editar e arquivar', async ({ page }) => {
   await entrar(page)
   await criarPrimeiraConta(page, 'Banco Azul', '')
   await irPara(page, 'Configurações')
-  await page.getByRole('link', { name: 'Abrir categorias' }).click()
+  await page.getByRole('link', { name: 'Categorias' }).click()
   await page.getByRole('button', { name: 'Nova categoria' }).click()
   await page.getByRole('button', { name: 'Salvar categoria' }).click()
   await expect(page.getByText('Dê um nome')).toBeVisible()
@@ -221,6 +229,7 @@ test('categorias: criar, editar e arquivar', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Reativar Pets' })).toBeVisible()
 
   await irPara(page, 'Início')
-  await page.getByRole('button', { name: 'Lançar', exact: true }).click()
-  await expect(page.getByLabel('Categoria').getByRole('option', { name: 'Pets' })).toHaveCount(0)
+  await abrirAnotar(page)
+  await expect(page.getByRole('dialog').getByRole('radio', { name: 'Mercado' })).toBeAttached()
+  await expect(page.getByRole('dialog').getByRole('radio', { name: 'Pets' })).toHaveCount(0)
 })

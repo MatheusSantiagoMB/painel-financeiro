@@ -5,6 +5,7 @@ import {
   Outlet,
   useLocation,
   useNavigate,
+  useSearch,
 } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
@@ -22,6 +23,7 @@ import type { Conta } from '@/funcionalidades/cadastros/esquema'
 import { FolhaLancamento } from '@/funcionalidades/lancamentos/componentes/FolhaLancamento'
 import { useFixos, useLancarFixos } from '@/funcionalidades/plano/api'
 import { dataDeHoje } from '@/lib/agora'
+import { vigiarVersao } from '@/lib/versao'
 import { useDono } from './-dono'
 import { useParteDaCasa } from './-parteDaCasa'
 
@@ -48,6 +50,8 @@ function App() {
   const [lancando, setLancando] = useState(false)
   const { pathname } = useLocation()
   const navegar = useNavigate()
+  // Os botões do Início e os atalhos do ícone instalado abrem o app já anotando.
+  const { anotar } = useSearch({ strict: false })
   const dono = useDono(uid)
   const { eu, falha } = useParteDaCasa()
   useEffect(() => {
@@ -55,6 +59,17 @@ function App() {
       toast.error('Sua parte das despesas da casa não entrou no painel. Abra o app de novo.')
   }, [falha])
   useFixosVencidos(uid, contas.data)
+  useEffect(
+    () =>
+      vigiarVersao(() =>
+        toast('Saiu uma versão nova do app', {
+          id: 'versao',
+          action: { label: 'Atualizar', onClick: () => window.location.reload() },
+          duration: Number.POSITIVE_INFINITY,
+        }),
+      ),
+    [],
+  )
 
   if (!contas.data || !categorias.data) {
     const erro = contas.error ?? categorias.error
@@ -83,11 +98,11 @@ function App() {
         uid={uid}
         alternativa={
           <>
-            <Button asChild variant="outline" size="lg" className="text-base">
+            <Button asChild variant="outline" size="lg">
               <Link to="/dados">Trazer dados de um arquivo</Link>
             </Button>
             {eu && (
-              <Button asChild variant="outline" size="lg" className="text-base">
+              <Button asChild variant="outline" size="lg">
                 <Link to="/casa">Ir para as despesas da casa</Link>
               </Button>
             )}
@@ -107,14 +122,18 @@ function App() {
       }}
     >
       <Outlet />
-      {lancando && (
+      {(lancando || anotar) && (
         <FolhaLancamento
           uid={uid}
           hoje={dataDeHoje()}
           contas={contas.data}
           categorias={categorias.data}
           dono={dono}
-          aoFechar={() => setLancando(false)}
+          {...(anotar && { tipoInicial: anotar })}
+          aoFechar={() => {
+            setLancando(false)
+            if (anotar) navegar({ to: '/', search: ({ mes }) => ({ mes }), replace: true })
+          }}
         />
       )}
     </Casca>

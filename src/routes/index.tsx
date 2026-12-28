@@ -1,27 +1,47 @@
 import { createFileRoute, Link, type LinkProps } from '@tanstack/react-router'
-import { ChevronRight, CreditCard } from 'lucide-react'
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  CalendarSync,
+  ChevronRight,
+  CreditCard,
+  Frown,
+  HandCoins,
+  House,
+  Layers,
+  type LucideIcon,
+  Meh,
+  PiggyBank,
+  ShoppingBasket,
+  Smile,
+} from 'lucide-react'
 import type { ReactNode } from 'react'
 import { z } from 'zod'
+import { Anel } from '@/componentes/Anel'
 import { Barra } from '@/componentes/Barra'
 import { BotaoConfiguracoes } from '@/componentes/BotaoConfiguracoes'
 import { BotaoOlho } from '@/componentes/BotaoOlho'
 import { Dinheiro } from '@/componentes/Dinheiro'
 import { EstadoCarregando, EstadoErro } from '@/componentes/Estados'
+import { Figura, fundoDaCor } from '@/componentes/Figura'
 import { IconeCategoria } from '@/componentes/IconeCategoria'
+import { Instalar } from '@/componentes/Instalar'
 import { ListaDeAvisos } from '@/componentes/ListaDeAvisos'
 import { SeletorMes } from '@/componentes/SeletorMes'
+import { Selo, type TomDoSelo } from '@/componentes/Selo'
 import { Button } from '@/componentes/ui/button'
 import { montarAvisos } from '@/dominio/avisos'
 import type { ResumoDaFatura } from '@/dominio/cartao'
 import { formatarDia, mesDaData, nomeDoMes } from '@/dominio/datas'
 import { faltaAteOMes, resumoDoDevedor } from '@/dominio/devedores'
 import { andamentoDaMeta, proximosFixos } from '@/dominio/plano'
-import type { GastoPorCategoria, ResumoDoMes } from '@/dominio/resumoDoMes'
+import { climaDoMes, type GastoPorCategoria, type ResumoDoMes } from '@/dominio/resumoDoMes'
 import { useUsuario } from '@/funcionalidades/acesso/contexto'
 import { tituloDoPainel } from '@/funcionalidades/acesso/esquema'
 import { useContas } from '@/funcionalidades/cadastros/api'
 import type { Categoria as TipoCategoria } from '@/funcionalidades/cadastros/esquema'
 import { dataDeHoje } from '@/lib/agora'
+import type { Cor } from '@/lib/aparencia'
 import { nomeCurto, useCartoes } from './-cartoes'
 import { usePatrimonio } from './-patrimonio'
 import { type CartaoNoMes, useResumoDoMes } from './-resumo'
@@ -33,6 +53,8 @@ export const Route = createFileRoute('/')({
       .regex(/^20\d{2}-(0[1-9]|1[0-2])$/)
       .optional()
       .catch(undefined),
+    /** Abre o formulário já como gasto ou entrada. */
+    anotar: z.enum(['saida', 'entrada']).optional().catch(undefined),
   }),
   component: Inicio,
 })
@@ -63,19 +85,19 @@ function Inicio() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="-mb-3 text-xl font-semibold tracking-tight">{tituloDoPainel(usuario)}</h1>
-      <div className="flex items-center justify-between">
-        {dados && (
-          <SeletorMes
-            mes={dados.mes}
-            aoMudar={(mes) => navegar({ search: { mes }, replace: true })}
-          />
-        )}
-        <div className="-mr-3 ml-auto flex">
-          <BotaoOlho />
-          <BotaoConfiguracoes />
-        </div>
+      <div className="flex items-center gap-3">
+        <h1 className="min-w-0 flex-1 text-2xl leading-tight font-semibold tracking-tight">
+          {tituloDoPainel(usuario)}
+        </h1>
+        <BotaoOlho />
+        <BotaoConfiguracoes />
       </div>
+      {dados && (
+        <SeletorMes
+          mes={dados.mes}
+          aoMudar={(mes) => navegar({ search: { mes }, replace: true })}
+        />
+      )}
 
       {/* Uma leitura que falhou não pode passar por "nada a mostrar". */}
       {consultas[0] && (
@@ -91,9 +113,11 @@ function Inicio() {
       ) : (
         <>
           <Disponivel mes={dados.mes} resumo={dados.resumo} />
+          <Anotar mes={escolhido} />
           <ListaDeAvisos avisos={avisos} />
+          <Instalar comoConvite />
           <Cartoes mes={dados.mes} cartoes={dados.cartoes} />
-          <div className="grid gap-6 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             <Despesas mes={dados.mes} resumo={dados.resumo} />
             <div className="flex flex-col gap-6">
               <AReceber mes={dados.mes} devedores={dados.devedores} />
@@ -109,20 +133,70 @@ function Inicio() {
   )
 }
 
-/** O salário, quanto dele já tem destino e quanto sobra: a resposta que a pessoa vem buscar. */
+const CLIMAS = {
+  folgado: { Icone: Smile, frase: 'O mês está tranquilo' },
+  apertado: { Icone: Meh, frase: 'Quase no limite do mês' },
+  passou: { Icone: Frown, frase: 'Passou do que entra no mês' },
+}
+
+/** Quanto sobra, como o mês está e quanto já tem destino: a resposta que a pessoa vem buscar. */
 function Disponivel({ mes, resumo }: { mes: string; resumo: ResumoDoMes }) {
   const { salarioCentavos, outrasEntradasCentavos, comprometidoCentavos, guardadoCentavos } = resumo
   const { disponivelCentavos, percentual } = resumo
   const passou = disponivelCentavos < 0
+  const clima = CLIMAS[climaDoMes(resumo)]
   return (
     <section
       aria-label="Resumo do mês"
-      className="flex flex-col gap-5 rounded-3xl bg-destaque p-5 text-destaque-foreground md:p-7"
+      className="flex flex-col gap-4 rounded-3xl bg-destaque p-5 text-destaque-foreground md:p-7"
     >
-      <div className="flex items-center justify-between gap-4">
+      {percentual === null ? (
+        <p className="text-lg">
+          Com o salário cadastrado, você vê aqui quanto ainda pode gastar em {nomeDoMes(mes)}. Já
+          tem destino:{' '}
+          <Dinheiro centavos={comprometidoCentavos} className="font-semibold text-inherit" />.
+        </p>
+      ) : (
+        <>
+          <div>
+            <p className="text-destaque-apoio md:text-lg">
+              {passou ? 'Passou do que entra em' : 'Ainda dá para gastar em'} {nomeDoMes(mes)}
+            </p>
+            <Dinheiro
+              centavos={Math.abs(disponivelCentavos)}
+              className="text-[min(2.6rem,10.5vw)] leading-tight font-semibold tracking-tight text-inherit md:text-6xl"
+            />
+            <p className="mt-1 flex items-center gap-2 font-semibold md:text-lg">
+              <clima.Icone aria-hidden="true" className="size-7 shrink-0 text-primary" />
+              {clima.frase}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-destaque-trilho pt-4">
+            <Anel rotulo="Quanto do mês já tem destino" percentual={percentual} />
+            <p className="flex-1">
+              <span className="block text-destaque-apoio">Já tem destino</span>
+              <Dinheiro
+                centavos={comprometidoCentavos}
+                className="text-xl font-semibold text-inherit md:text-2xl"
+              />
+              <span className="block text-sm text-destaque-apoio">
+                {guardadoCentavos > 0 ? (
+                  <>
+                    Inclui <Dinheiro centavos={guardadoCentavos} className="text-inherit" /> para a
+                    reserva
+                  </>
+                ) : (
+                  'do que entra no mês'
+                )}
+              </span>
+            </p>
+          </div>
+        </>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-destaque-trilho pt-4">
         <span className="text-destaque-apoio">Salário mensal</span>
         {salarioCentavos > 0 ? (
-          <Dinheiro centavos={salarioCentavos} className="text-xl font-semibold text-inherit" />
+          <Dinheiro centavos={salarioCentavos} className="text-lg font-semibold text-inherit" />
         ) : (
           <Button asChild>
             <Link to="/fixas" search={{ salario: true }}>
@@ -130,57 +204,59 @@ function Disponivel({ mes, resumo }: { mes: string; resumo: ResumoDoMes }) {
             </Link>
           </Button>
         )}
-      </div>
-      {percentual === null ? (
-        <p className="text-destaque-apoio">
-          Com o salário cadastrado, você vê aqui quanto ainda pode gastar em {nomeDoMes(mes)}.
-          Comprometido até agora:{' '}
-          <Dinheiro centavos={comprometidoCentavos} className="font-semibold text-inherit" />.
-        </p>
-      ) : (
-        <>
-          <div>
-            <p className="text-destaque-apoio">
-              {passou ? 'Passou do que entra em' : 'Disponível para gastar em'} {nomeDoMes(mes)}
-            </p>
+        {outrasEntradasCentavos > 0 && (
+          <span className="flex w-full items-center justify-between gap-4">
+            <span className="text-destaque-apoio">Outras entradas</span>
             <Dinheiro
-              centavos={Math.abs(disponivelCentavos)}
-              className="text-4xl font-semibold tracking-tight text-inherit md:text-5xl"
+              centavos={outrasEntradasCentavos}
+              className="text-lg font-semibold text-inherit"
             />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Barra rotulo="Comprometido do mês" percentual={percentual} noDestaque />
-            <p className="text-destaque-apoio">
-              <Dinheiro centavos={comprometidoCentavos} className="font-semibold text-white" /> já
-              comprometidos, {percentual}% do que entra.
-              {guardadoCentavos > 0 && (
-                <>
-                  {' '}
-                  Inclui <Dinheiro centavos={guardadoCentavos} className="text-inherit" /> para a
-                  reserva.
-                </>
-              )}
-              {outrasEntradasCentavos > 0 && (
-                <>
-                  {' '}
-                  Além do salário, entraram{' '}
-                  <Dinheiro centavos={outrasEntradasCentavos} className="text-inherit" />.
-                </>
-              )}
-            </p>
-          </div>
-        </>
-      )}
+          </span>
+        )}
+      </div>
     </section>
   )
 }
 
-const SITUACOES: Record<ResumoDaFatura['situacao'], string> = {
-  aberta: 'aberta',
-  fechada: 'fechada',
-  vencida: 'vencida',
-  paga: 'paga',
-  vazia: 'sem compras',
+/** O que se faz todo dia, em dois botões grandes. */
+function Anotar({ mes }: { mes: string | undefined }) {
+  const opcoes = [
+    {
+      anotar: 'saida',
+      nome: 'Gastei',
+      Icone: ArrowUpRight,
+      cor: 'laranja',
+    },
+    {
+      anotar: 'entrada',
+      nome: 'Recebi',
+      Icone: ArrowDownLeft,
+      cor: 'verde',
+    },
+  ] as const
+  return (
+    <nav aria-label="Anotar" className="grid grid-cols-2 gap-3">
+      {opcoes.map(({ anotar, nome, Icone, cor }) => (
+        <Link
+          key={anotar}
+          to="/"
+          search={{ mes, anotar }}
+          className="flex min-h-18 items-center justify-center gap-2.5 rounded-3xl border bg-card px-2 py-2.5 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring"
+        >
+          <Figura Icone={Icone} cor={cor} />
+          <span className="text-[min(1.25rem,5.3vw)] font-semibold">{nome}</span>
+        </Link>
+      ))}
+    </nav>
+  )
+}
+
+const SITUACOES: Record<ResumoDaFatura['situacao'], { nome: string; tom: TomDoSelo }> = {
+  aberta: { nome: 'Aberta', tom: 'pendente' },
+  fechada: { nome: 'A pagar', tom: 'casa' },
+  vencida: { nome: 'Vencida', tom: 'atrasado' },
+  paga: { nome: 'Paga', tom: 'recebido' },
+  vazia: { nome: 'Sem compras', tom: 'pendente' },
 }
 
 function Cartoes({ mes, cartoes }: { mes: string; cartoes: CartaoNoMes[] }) {
@@ -191,26 +267,29 @@ function Cartoes({ mes, cartoes }: { mes: string; cartoes: CartaoNoMes[] }) {
       </h2>
       {cartoes.length === 0 ? (
         <Bloco para="/contas">
-          <CreditCard aria-hidden="true" className="size-6 text-muted-foreground" />
+          <Figura Icone={CreditCard} cor="azul" grande />
           <span className="flex-1">Cadastre seus cartões para acompanhar as faturas</span>
         </Bloco>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {cartoes.map(({ conta, fatura, totalCentavos, minhasCentavos, deOutros }) => (
             <li key={conta.id}>
               <Link
                 to="/cartoes"
                 search={{ cartao: conta.id, mes }}
-                className="flex h-full flex-col gap-1 rounded-3xl bg-card p-5 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring"
+                className="flex h-full flex-col gap-1 rounded-3xl border bg-card p-5 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring"
               >
-                <span className="flex items-center gap-2 font-semibold">
-                  <CreditCard aria-hidden="true" className="size-5 text-muted-foreground" />
+                <span className="flex items-center gap-3 text-lg font-semibold">
+                  <Figura Icone={CreditCard} cor="azul" />
                   <span className="min-w-0 flex-1 truncate">{nomeCurto(conta.nome)}</span>
-                  <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
+                  <Selo tom={SITUACOES[fatura.situacao].tom}>
+                    {SITUACOES[fatura.situacao].nome}
+                  </Selo>
                 </span>
-                <Dinheiro centavos={totalCentavos} className="text-2xl font-semibold" />
-                <span className="text-sm text-muted-foreground">
-                  Vence em {formatarDia(fatura.vence)}, {SITUACOES[fatura.situacao]}
+                <Dinheiro centavos={totalCentavos} className="mt-1 text-3xl font-semibold" />
+                <span className="text-muted-foreground">
+                  {fatura.situacao === 'vencida' ? 'Venceu' : 'Vence'} em{' '}
+                  {formatarDia(fatura.vence)}
                 </span>
                 {deOutros.length > 0 && (
                   <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
@@ -234,8 +313,44 @@ function Cartoes({ mes, cartoes }: { mes: string; cartoes: CartaoNoMes[] }) {
 }
 
 function Despesas({ mes, resumo }: { mes: string; resumo: ResumoDoMes }) {
+  const partes: Parte[] = [
+    {
+      para: '/fixas',
+      nome: 'Fixas',
+      apoio: 'Todo mês',
+      Icone: CalendarSync,
+      cor: 'azul',
+      centavos: resumo.fixasCentavos,
+    },
+    {
+      para: '/fixas',
+      nome: 'Parceladas',
+      apoio: 'Compras em parcelas',
+      Icone: Layers,
+      cor: 'roxo',
+      centavos: resumo.parceladasCentavos,
+    },
+    {
+      para: '/lancamentos',
+      mes,
+      nome: 'Variáveis',
+      apoio: 'Gastos do dia a dia',
+      Icone: ShoppingBasket,
+      cor: 'laranja',
+      centavos: resumo.variaveisCentavos,
+    },
+    {
+      para: '/casa',
+      mes,
+      nome: 'Da casa',
+      apoio: 'Divididas com a família',
+      Icone: House,
+      cor: 'verde',
+      centavos: resumo.daCasaCentavos,
+    },
+  ]
   return (
-    <section aria-labelledby="despesas" className="flex flex-col rounded-3xl bg-card p-5">
+    <section aria-labelledby="despesas" className="flex flex-col rounded-3xl border bg-card p-5">
       <h2 id="despesas" className="text-lg font-semibold">
         Minhas despesas de {nomeDoMes(mes)}
       </h2>
@@ -243,25 +358,51 @@ function Despesas({ mes, resumo }: { mes: string; resumo: ResumoDoMes }) {
         centavos={resumo.despesasCentavos}
         className="text-3xl font-semibold tracking-tight"
       />
-      <p className="mb-2 text-sm text-muted-foreground">Com a minha parte das faturas</p>
-      <Linha para="/fixas" nome="Fixas" centavos={resumo.fixasCentavos} />
-      <Linha para="/fixas" nome="Parceladas" centavos={resumo.parceladasCentavos} />
-      <Linha para="/lancamentos" mes={mes} nome="Variáveis" centavos={resumo.variaveisCentavos} />
-      <Linha para="/casa" mes={mes} nome="Da casa" centavos={resumo.daCasaCentavos} />
+      {/* O tamanho de cada pedaço é o valor escrito na linha da mesma cor. */}
+      <div
+        aria-hidden="true"
+        className="my-3 flex h-5 gap-0.5 overflow-hidden rounded-full bg-muted"
+      >
+        {partes
+          .filter((p) => p.centavos > 0)
+          .map((p) => (
+            <span
+              key={p.nome}
+              className={fundoDaCor(p.cor)}
+              style={{ flex: `${p.centavos} 0 0.375rem` }}
+            />
+          ))}
+      </div>
+      {partes.map((parte) => (
+        <Linha key={parte.nome} {...parte} />
+      ))}
     </section>
   )
 }
 
-function Linha(props: { para: LinkProps['to']; mes?: string; nome: string; centavos: number }) {
+interface Parte {
+  para: LinkProps['to']
+  mes?: string
+  nome: string
+  apoio: string
+  Icone: LucideIcon
+  cor: Cor
+  centavos: number
+}
+
+function Linha({ para, mes, nome, apoio, Icone, cor, centavos }: Parte) {
   return (
     <Link
-      to={props.para}
-      {...(props.mes && { search: { mes: props.mes } as never })}
-      className="-mx-2 flex min-h-12 items-center gap-3 rounded-2xl px-2 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring"
+      to={para}
+      {...(mes && { search: { mes } as never })}
+      className="-mx-2 flex min-h-16 items-center gap-3 rounded-2xl px-2 py-2 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring"
     >
-      <span className="flex-1">{props.nome}</span>
-      <Dinheiro centavos={props.centavos} className="font-semibold" />
-      <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
+      <Figura Icone={Icone} cor={cor} />
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">{nome}</span>
+        <span className="block text-sm leading-tight text-muted-foreground">{apoio}</span>
+      </span>
+      <Dinheiro centavos={centavos} className="font-semibold" />
     </Link>
   )
 }
@@ -285,7 +426,7 @@ function OndeMaisGasto({ mes, gastos, categorias }: PropsOndeMaisGasto) {
   )
   const outras = gastos.slice(5)
   return (
-    <section aria-labelledby="onde" className="rounded-3xl bg-card p-5">
+    <section aria-labelledby="onde" className="rounded-3xl border bg-card p-5">
       <h2 id="onde" className="text-lg font-semibold">
         Onde você mais gasta em {nomeDoMes(mes)}
       </h2>
@@ -321,9 +462,13 @@ function Categoria(props: { gasto: GastoPorCategoria; categoria: TipoCategoria |
           </span>
           <span
             aria-hidden="true"
-            className="mt-1 block h-2 rounded-r-sm bg-ring"
-            style={{ width: `${gasto.percentual}%` }}
-          />
+            className="mt-1.5 block h-3 overflow-hidden rounded-full bg-muted"
+          >
+            <span
+              className={`block h-full rounded-full ${fundoDaCor(categoria?.cor ?? 'cinza')}`}
+              style={{ width: `${gasto.percentual}%` }}
+            />
+          </span>
         </span>
       </summary>
       <ul className="mb-3 pl-13">
@@ -359,6 +504,7 @@ function AReceber({ mes, devedores }: PropsAReceber) {
     .filter((d) => d.falta > 0)
   return (
     <Bloco para="/receber">
+      <Figura Icone={HandCoins} cor="roxo" grande />
       <span className="min-w-0 flex-1">
         <span className="block font-semibold">A receber até {nomeDoMes(mes)}</span>
         {pessoas.length === 0 && (
@@ -379,6 +525,7 @@ function Reserva({ mes, reserva }: { mes: string; reserva: ReservaNoInicio | und
   const andamento = reserva && andamentoDaMeta(reserva.meta, reserva.guardadoCentavos, mes)
   return (
     <Bloco para="/reserva">
+      <Figura Icone={PiggyBank} cor="petroleo" grande />
       <span className="min-w-0 flex-1">
         <span className="block font-semibold">Reserva de emergência</span>
         {reserva && andamento ? (
@@ -408,10 +555,10 @@ function Bloco({ para, children }: { para: LinkProps['to']; children: ReactNode 
   return (
     <Link
       to={para}
-      className="flex min-h-20 items-center gap-3 rounded-3xl bg-card p-5 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring"
+      className="flex min-h-20 items-center gap-3 rounded-3xl border bg-card p-5 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring"
     >
       {children}
-      <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+      <ChevronRight aria-hidden="true" className="size-6 shrink-0 text-muted-foreground" />
     </Link>
   )
 }

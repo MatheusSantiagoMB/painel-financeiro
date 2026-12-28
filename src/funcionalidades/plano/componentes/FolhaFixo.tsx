@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { Campo } from '@/componentes/Campo'
+import { type CategoriaDesenhada, EscolhaCategoria } from '@/componentes/EscolhaCategoria'
 import { ErroAoSalvar } from '@/componentes/Estados'
 import { Folha } from '@/componentes/Folha'
 import { Button } from '@/componentes/ui/button'
@@ -23,7 +24,7 @@ interface Props {
   fixo?: Fixo | undefined
   tipoInicial?: Fixo['tipo']
   contas: { id: string; nome: string; arquivada: boolean }[]
-  categorias: (CategoriaBasica & { arquivada: boolean })[]
+  categorias: (CategoriaBasica & CategoriaDesenhada & { arquivada: boolean })[]
   aoFechar: () => void
 }
 
@@ -150,20 +151,13 @@ export function FolhaFixo({
             )}
           </Campo>
         </div>
-        <Campo rotulo="Categoria" erro={errors.categoriaId?.message}>
-          {(controle) => (
-            <NativeSelect {...controle} {...register('categoriaId')}>
-              <NativeSelectOption value="">Escolha</NativeSelectOption>
-              {categorias
-                .filter((c) => c.tipo === tipo && (!c.arquivada || c.id === fixo?.categoriaId))
-                .map((c) => (
-                  <NativeSelectOption key={c.id} value={c.id}>
-                    {c.nome}
-                  </NativeSelectOption>
-                ))}
-            </NativeSelect>
+        <EscolhaCategoria
+          categorias={categorias.filter(
+            (c) => c.tipo === tipo && (!c.arquivada || c.id === fixo?.categoriaId),
           )}
-        </Campo>
+          registro={register('categoriaId')}
+          erro={errors.categoriaId?.message}
+        />
         <Campo
           rotulo={tipo === 'saida' ? 'Sai da conta' : 'Entra na conta'}
           erro={errors.contaId?.message}
@@ -215,7 +209,7 @@ export function FolhaFixo({
           </p>
         )}
         <ErroAoSalvar erro={erro} />
-        <Button type="submit" size="lg" className="text-base" disabled={ocupada}>
+        <Button type="submit" size="lg" disabled={ocupada}>
           {isSubmitting ? 'Salvando…' : 'Salvar'}
         </Button>
         {fixo && (

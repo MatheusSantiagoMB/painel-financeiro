@@ -2,9 +2,11 @@ import { expect, type Page, test } from '@playwright/test'
 import { z } from 'zod'
 import { somarMesesAoMes } from '../../src/dominio/datas.ts'
 import {
+  abrirAnotar,
   abrirBloco,
   criarPrimeiraConta,
   entrar,
+  escolherCategoria,
   irPara,
   limparBanco,
   minhasDespesas,
@@ -22,9 +24,9 @@ const semRolagemLateral = async (page: Page) =>
   )
 
 async function gastar(page: Page, valor: string, categoria: string, descricao: string) {
-  await page.getByRole('button', { name: 'Lançar', exact: true }).click()
+  await abrirAnotar(page)
   await folha(page).getByLabel('Valor (R$)').fill(valor)
-  await folha(page).getByLabel('Categoria').selectOption({ label: categoria })
+  await escolherCategoria(folha(page), categoria)
   await folha(page).getByLabel('Descrição').fill(descricao)
   await folha(page)
     .getByRole('button', { name: /^Salvar/ })
@@ -51,7 +53,7 @@ async function criarFixo(page: Page, f: NovoFixo) {
   await folha(page)
     .getByLabel(/todo dia/)
     .selectOption('1')
-  await folha(page).getByLabel('Categoria').selectOption({ label: f.categoria })
+  await escolherCategoria(folha(page), f.categoria)
   if (f.vezes) await folha(page).getByLabel('Quantas vezes ainda').fill(f.vezes)
   await folha(page).getByRole('button', { name: 'Salvar', exact: true }).click()
   await expect(folha(page)).toBeHidden()
@@ -94,10 +96,10 @@ test('teto e fixos: só o variável gasta o teto, e o fixo entra uma vez só', a
   // Entra 3.000. Sai 99,99 + 50 fixos e 204 variáveis.
   await irPara(page, 'Início')
   await expect(resumoDoMes(page)).toContainText(/Salário mensal\s*R\$\s3\.000,00/)
-  await expect(resumoDoMes(page)).toContainText(/Disponível para gastar em \S+\s*R\$\s2\.646,01/)
-  await expect(resumoDoMes(page)).toContainText(/R\$\s353,99 já comprometidos, 11%/)
+  await expect(resumoDoMes(page)).toContainText(/Ainda dá para gastar em \S+\s*R\$\s2\.646,01/)
+  await expect(resumoDoMes(page)).toContainText(/Já tem destino\s*R\$\s353,99/)
   await expect(minhasDespesas(page)).toContainText(
-    /Fixas\s*R\$\s99,99\s*Parceladas\s*R\$\s50,00\s*Variáveis\s*R\$\s204,00/,
+    /Fixas.*?R\$\s99,99.*?Parceladas.*?R\$\s50,00.*?Variáveis.*?R\$\s204,00/,
   )
   await semRolagemLateral(page)
 
@@ -295,7 +297,7 @@ test('resposta perdida ao criar um fixo: o lançamento fica com o valor corrigid
   await folha(page).getByLabel('Nome').fill('Academia')
   await folha(page).getByLabel('Valor (R$)').fill('500')
   await folha(page).getByLabel('Vence todo dia').selectOption('1')
-  await folha(page).getByLabel('Categoria').selectOption({ label: 'Lazer' })
+  await escolherCategoria(folha(page), 'Lazer')
   const voltar = await perderResposta(page)
   await folha(page).getByRole('button', { name: 'Salvar', exact: true }).click()
   await expect(folha(page).getByRole('alert')).toBeVisible({ timeout: 25_000 })
@@ -346,7 +348,7 @@ test('reserva: meta, depósito que sai do mês e o que já existia, que não sai
   await semRolagemLateral(page)
 
   await irPara(page, 'Início')
-  await expect(resumoDoMes(page)).toContainText(/Disponível para gastar em \S+\s*R\$\s4\.500,00/)
+  await expect(resumoDoMes(page)).toContainText(/Ainda dá para gastar em \S+\s*R\$\s4\.500,00/)
   await expect(resumoDoMes(page)).toContainText(/Inclui R\$\s500,00 para a\s+reserva/)
   await expect(page.getByRole('main').getByRole('link', { name: /Reserva/ })).toContainText('30%')
   expect(erros).toEqual([])

@@ -16,7 +16,7 @@ export function AbasDespesas() {
           <Link
             key={para}
             to={para}
-            className="grid min-h-11 flex-1 place-items-center rounded-full text-sm text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring data-[status=active]:bg-card data-[status=active]:font-semibold data-[status=active]:text-foreground"
+            className="grid min-h-12 flex-1 place-items-center rounded-full text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring data-[status=active]:bg-primary data-[status=active]:font-semibold data-[status=active]:text-primary-foreground"
           >
             {nome}
           </Link>

@@ -23,7 +23,7 @@ export function Barra({ rotulo, percentual, alerta = false, hoje, noDestaque = f
         aria-valuenow={cheio}
         aria-valuetext={`${percentual}%`}
         className={cn(
-          'h-2.5 overflow-hidden rounded-full',
+          'h-4 overflow-hidden rounded-full',
           noDestaque ? 'bg-destaque-trilho' : 'bg-muted',
         )}
       >

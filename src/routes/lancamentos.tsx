@@ -64,7 +64,7 @@ function Lancamentos() {
   return (
     <div className="flex flex-col gap-5">
       <AbasDespesas />
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <SeletorMes mes={mes} aoMudar={(novo) => mudar({ mes: novo })} />
         <BotaoOlho />
       </div>
@@ -75,7 +75,7 @@ function Lancamentos() {
         <EstadoVazio
           acao={
             <div className="flex flex-wrap gap-3">
-              <Button onClick={() => setGrupo([])}>Registrar lançamento</Button>
+              <Button onClick={() => setGrupo([])}>Anotar agora</Button>
               {mes !== mesDaData(hoje) && (
                 <Button variant="outline" onClick={() => mudar({ mes: undefined })}>
                   Ir para o mês atual

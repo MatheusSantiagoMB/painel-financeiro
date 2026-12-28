@@ -9,8 +9,10 @@ const TONS = {
   atrasado: 'bg-aviso text-destructive',
 }
 
+export type TomDoSelo = keyof typeof TONS
+
 interface Props {
-  tom: keyof typeof TONS
+  tom: TomDoSelo
   children: string
 }
 
@@ -19,7 +21,7 @@ export function Selo({ tom, children }: Props) {
   return (
     <span
       className={cn(
-        'inline-block max-w-32 shrink-0 truncate rounded-full px-2.5 py-0.5 text-xs font-semibold',
+        'inline-block max-w-36 shrink-0 truncate rounded-full px-3 py-1 text-sm leading-tight font-semibold',
         TONS[tom],
       )}
     >

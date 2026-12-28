@@ -5,9 +5,9 @@ import { Button } from '@/componentes/ui/button'
 /** Só no celular: a barra de baixo não tem lugar para Configurações. */
 export function BotaoConfiguracoes() {
   return (
-    <Button asChild variant="ghost" size="icon" className="md:hidden">
+    <Button asChild variant="outline" size="icon" className="md:hidden">
       <Link to="/configuracoes" aria-label="Configurações">
-        <Settings className="size-5" />
+        <Settings className="size-6" />
       </Link>
     </Button>
   )

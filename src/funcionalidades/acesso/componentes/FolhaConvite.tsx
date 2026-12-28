@@ -78,7 +78,7 @@ export function FolhaConvite({ meuEmail, aoFechar }: Props) {
           )}
         </Campo>
         <ErroAoSalvar erro={erro} />
-        <Button type="submit" size="lg" className="text-base" disabled={isSubmitting}>
+        <Button type="submit" size="lg" disabled={isSubmitting}>
           {isSubmitting ? 'Convidando…' : 'Convidar'}
         </Button>
       </form>

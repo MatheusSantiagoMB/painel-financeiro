@@ -1,19 +1,17 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { Campo } from '@/componentes/Campo'
 import { Escolha } from '@/componentes/Escolha'
+import { EscolhaCategoria, OpcoesDeCategoria } from '@/componentes/EscolhaCategoria'
 import { ErroAoSalvar } from '@/componentes/Estados'
 import { Folha } from '@/componentes/Folha'
 import { Button } from '@/componentes/ui/button'
 import { Input } from '@/componentes/ui/input'
-import {
-  NativeSelect,
-  NativeSelectOptGroup,
-  NativeSelectOption,
-} from '@/componentes/ui/native-select'
+import { NativeSelect, NativeSelectOption } from '@/componentes/ui/native-select'
 import {
   type DiasDoCartao,
   diasDoCartao,
@@ -81,6 +79,8 @@ interface Props {
   categorias: CategoriaOpcao[]
   /** Vazio para lançar; um documento, ou as duas pontas da transferência, para editar. */
   grupo?: Lancamento[]
+  /** Já se sabe se é gasto ou entrada: abre sem perguntar. */
+  tipoInicial?: 'saida' | 'entrada'
   /** Abre como o pagamento desta fatura. */
   pagamento?: Pagamento
   dono: DonoDaCompra
@@ -93,6 +93,7 @@ function valoresIniciais(
   categorias: CategoriaOpcao[],
   hoje: string,
   pagamento: Pagamento | undefined,
+  tipoInicial: 'saida' | 'entrada',
 ): CamposFormulario {
   const ativas = disponiveis(contas, null)
   const [primeiro] = grupo
@@ -108,7 +109,7 @@ function valoresIniciais(
       oculto: false,
       vezes: '1',
     }
-    if (!pagamento) return { ...novo, tipo: 'saida' }
+    if (!pagamento) return { ...novo, tipo: tipoInicial }
     const comDinheiro = ativas.filter((c) => c.tipo !== 'cartao')
     return {
       ...novo,
@@ -145,6 +146,7 @@ export function FolhaLancamento({
   contas,
   categorias,
   grupo = [],
+  tipoInicial,
   pagamento,
   dono,
   aoFechar,
@@ -175,7 +177,14 @@ export function FolhaLancamento({
         ehParcela: parcela !== undefined,
       }),
     ),
-    defaultValues: valoresIniciais(grupo, contas, categorias, hoje, pagamento),
+    defaultValues: valoresIniciais(
+      grupo,
+      contas,
+      categorias,
+      hoje,
+      pagamento,
+      tipoInicial ?? 'saida',
+    ),
   })
   // A parte da casa segue a fatura: valor e data só mudam lá.
   const daCasa = grupo[0]?.origem === 'casa'
@@ -317,22 +326,36 @@ export function FolhaLancamento({
 
   return (
     <Folha
-      titulo={editando ? `Editar ${NOMES[tipo].objeto}` : 'Novo lançamento'}
+      titulo={
+        editando
+          ? `Editar ${NOMES[tipo].objeto}`
+          : tipoInicial === 'saida'
+            ? 'Quanto você gastou?'
+            : tipoInicial
+              ? 'Quanto você recebeu?'
+              : 'O que você quer anotar?'
+      }
       aoFechar={aoFechar}
       ocupada={ocupado}
       aoAbrir={() => setFocus('valor')}
     >
       <form onSubmit={handleSubmit(aoEnviar)} noValidate className="flex flex-col gap-4">
-        {!(editando && ehTransferencia) && !daCasa && !parcela && !pagamento && (
+        {!(editando && ehTransferencia) && !daCasa && !parcela && !pagamento && !tipoInicial && (
           <Escolha
             legenda="Tipo do lançamento"
             // Categoria de gasto em uma entrada é estorno: não pode sobrar da escolha anterior.
             registro={register('tipo', { onChange: () => setValue('categoriaId', '') })}
             opcoes={[
-              { valor: 'saida', nome: 'Gasto', desabilitada: tipoTravado && ehTransferencia },
+              {
+                valor: 'saida',
+                nome: 'Gasto',
+                Icone: ArrowUpRight,
+                desabilitada: tipoTravado && ehTransferencia,
+              },
               {
                 valor: 'entrada',
                 nome: 'Entrada',
+                Icone: ArrowDownLeft,
                 desabilitada: comParcelas || (tipoTravado && ehTransferencia),
               },
               ...(editando
@@ -341,6 +364,7 @@ export function FolhaLancamento({
                     {
                       valor: 'transferencia' as const,
                       nome: 'Transferência',
+                      Icone: ArrowLeftRight,
                       desabilitada:
                         (tipoTravado && !ehTransferencia) ||
                         contasDisponiveis(undefined).length < 2,
@@ -362,33 +386,29 @@ export function FolhaLancamento({
               inputMode="decimal"
               placeholder="0,00"
               autoComplete="off"
-              className="h-14 text-2xl font-semibold tabular-nums"
+              className="h-16 text-3xl font-semibold tabular-nums"
             />
           )}
         </Campo>
 
         {!ehTransferencia && !deOutro && (
-          <Campo rotulo="Categoria" erro={errors.categoriaId?.message}>
-            {(controle) => (
-              <NativeSelect {...controle} {...register('categoriaId')}>
-                <NativeSelectOption value="">Escolha</NativeSelectOption>
-                {doTipo.map((c) => (
-                  <NativeSelectOption key={c.id} value={c.id}>
-                    {c.nome}
-                  </NativeSelectOption>
-                ))}
-                {deEstorno.length > 0 && (
-                  <NativeSelectOptGroup label="Estorno de um gasto">
-                    {deEstorno.map((c) => (
-                      <NativeSelectOption key={c.id} value={c.id}>
-                        {c.nome}
-                      </NativeSelectOption>
-                    ))}
-                  </NativeSelectOptGroup>
-                )}
-              </NativeSelect>
+          <EscolhaCategoria
+            categorias={doTipo}
+            registro={register('categoriaId')}
+            erro={errors.categoriaId?.message}
+          >
+            {deEstorno.length > 0 && (
+              <details
+                className="mt-2"
+                open={deEstorno.some((c) => c.id === grupo[0]?.categoriaId)}
+              >
+                <summary className="min-h-12 cursor-pointer py-3 font-semibold">
+                  Estorno de um gasto
+                </summary>
+                <OpcoesDeCategoria categorias={deEstorno} registro={register('categoriaId')} />
+              </details>
             )}
-          </Campo>
+          </EscolhaCategoria>
         )}
 
         {parcela ? (
@@ -544,20 +564,19 @@ export function FolhaLancamento({
           </p>
         )}
         <ErroAoSalvar erro={erro} />
-        <div className="flex gap-3">
+        <div className="sticky bottom-[calc(-1.25rem-env(safe-area-inset-bottom))] z-10 -mx-5 -mb-[calc(1.25rem+env(safe-area-inset-bottom))] flex gap-3 border-t bg-popover px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
           {editando && !daCasa && (
             <Button
               type="button"
               variant="destructive"
               size="lg"
-              className="text-base"
               disabled={ocupado}
               onClick={aoExcluir}
             >
               Excluir
             </Button>
           )}
-          <Button type="submit" size="lg" className="flex-1 text-base" disabled={ocupado}>
+          <Button type="submit" size="lg" className="flex-1" disabled={ocupado}>
             {isSubmitting
               ? 'Salvando…'
               : deOutro

@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import type { z } from 'zod'
 import { Campo } from '@/componentes/Campo'
+import { type CategoriaDesenhada, EscolhaCategoria } from '@/componentes/EscolhaCategoria'
 import { ErroAoSalvar } from '@/componentes/Estados'
 import { Folha } from '@/componentes/Folha'
 import { Button } from '@/componentes/ui/button'
@@ -21,7 +22,7 @@ import { type DadosDivida, type Devedor, type Divida, formularioDivida } from '.
 /** O que esta funcionalidade precisa saber de contas e categorias. Quem busca é a rota. */
 export interface Cadastros {
   contas: (ContaComDias & { nome: string; arquivada: boolean })[]
-  categorias: { id: string; nome: string; tipo: string; arquivada: boolean }[]
+  categorias: (CategoriaDesenhada & { tipo: string; arquivada: boolean })[]
 }
 
 const MINHA = 'minha'
@@ -139,27 +140,18 @@ export function FolhaDivida(props: Props) {
           </Campo>
         )}
         {ficouMinha && (
-          <Campo rotulo="Categoria" erro={semCategoria ? 'Escolha a categoria' : undefined}>
-            {(controle) => (
-              <NativeSelect
-                {...controle}
-                value={categoriaId}
-                onChange={(evento) => {
-                  setCategoriaId(evento.target.value)
-                  setSemCategoria(false)
-                }}
-              >
-                <NativeSelectOption value="">Escolha</NativeSelectOption>
-                {categorias
-                  .filter((c) => c.tipo === 'saida' && !c.arquivada)
-                  .map((c) => (
-                    <NativeSelectOption key={c.id} value={c.id}>
-                      {c.nome}
-                    </NativeSelectOption>
-                  ))}
-              </NativeSelect>
-            )}
-          </Campo>
+          <EscolhaCategoria
+            categorias={categorias.filter((c) => c.tipo === 'saida' && !c.arquivada)}
+            marcada={categoriaId}
+            registro={{
+              name: 'categoria',
+              onChange: async (evento) => {
+                setCategoriaId(evento.target.value)
+                setSemCategoria(false)
+              },
+            }}
+            erro={semCategoria ? 'Escolha a categoria' : undefined}
+          />
         )}
         <Campo rotulo="O que foi" erro={errors.descricao?.message}>
           {(controle) => (
@@ -230,11 +222,11 @@ export function FolhaDivida(props: Props) {
           )}
         </Campo>
         <ErroAoSalvar erro={erro} />
-        <Button type="submit" size="lg" className="text-base" disabled={ocupada}>
+        <Button type="submit" size="lg" disabled={ocupada}>
           {isSubmitting ? 'Salvando…' : 'Salvar compra'}
         </Button>
         {atual && (
-          <Button type="button" variant="ghost" disabled={ocupada} onClick={aoExcluir}>
+          <Button type="button" variant="outline" disabled={ocupada} onClick={aoExcluir}>
             Excluir compra
           </Button>
         )}

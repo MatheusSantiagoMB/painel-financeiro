@@ -96,7 +96,7 @@ export function FolhaGuardado({ uid, atual, aoFechar }: Props) {
           ]}
         />
         <ErroAoSalvar erro={erro} />
-        <Button type="submit" size="lg" className="text-base" disabled={ocupada}>
+        <Button type="submit" size="lg" disabled={ocupada}>
           {isSubmitting ? 'Salvando…' : 'Salvar valor'}
         </Button>
         {atual && (

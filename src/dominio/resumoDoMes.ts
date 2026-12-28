@@ -254,3 +254,11 @@ export const guardadoDoSalario = (
 /** A caixinha do Início. A que o app cria tem id fixo; as antigas são achadas pelo nome. */
 export const acharReserva = <T extends { id: string; nome: string }>(metas: readonly T[]) =>
   metas.find((m) => m.id === 'reserva') ?? metas.find((m) => /reserva/i.test(m.nome))
+
+const PERTO_DO_FIM = 80
+
+/** Como o mês está, em uma palavra. Quem mostra escolhe a frase e o desenho. */
+export function climaDoMes(resumo: Pick<ResumoDoMes, 'disponivelCentavos' | 'percentual'>) {
+  if (resumo.disponivelCentavos < 0) return 'passou'
+  return (resumo.percentual ?? 0) >= PERTO_DO_FIM ? 'apertado' : 'folgado'
+}

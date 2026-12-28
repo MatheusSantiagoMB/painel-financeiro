@@ -114,7 +114,7 @@ export function FolhaMeta({ uid, mes, atual, reserva = false, aoFechar }: Props)
           )}
         </Campo>
         <ErroAoSalvar erro={erro} />
-        <Button type="submit" size="lg" className="text-base" disabled={ocupada}>
+        <Button type="submit" size="lg" disabled={ocupada}>
           {isSubmitting ? 'Salvando…' : 'Salvar meta'}
         </Button>
         {atual && (

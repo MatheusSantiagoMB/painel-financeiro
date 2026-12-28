@@ -1,4 +1,3 @@
-import { cn } from 'cn'
 import {
   BriefcaseBusiness,
   Bus,
@@ -19,6 +18,7 @@ import {
   Utensils,
 } from 'lucide-react'
 import type { Cor, Icone } from '@/lib/aparencia'
+import { Figura } from './Figura'
 
 const DESENHOS: Record<Icone, LucideIcon> = {
   carrinho: ShoppingCart,
@@ -39,26 +39,6 @@ const DESENHOS: Record<Icone, LucideIcon> = {
   etiqueta: Tag,
 }
 
-// Escritas por inteiro, porque o Tailwind só gera classes que encontra no código.
-const TONS: Record<Cor, string> = {
-  azul: 'text-cat-azul',
-  laranja: 'text-cat-laranja',
-  verde: 'text-cat-verde',
-  rosa: 'text-cat-rosa',
-  petroleo: 'text-cat-petroleo',
-  roxo: 'text-cat-roxo',
-  ocre: 'text-cat-ocre',
-  cinza: 'text-cat-cinza',
-}
-
 export function IconeCategoria({ icone, cor }: { icone: Icone; cor: Cor }) {
-  const Desenho = DESENHOS[icone]
-  return (
-    <span
-      aria-hidden="true"
-      className={cn('grid size-10 shrink-0 place-items-center rounded-full bg-muted', TONS[cor])}
-    >
-      <Desenho className="size-5" />
-    </span>
-  )
+  return <Figura Icone={DESENHOS[icone]} cor={cor} />
 }

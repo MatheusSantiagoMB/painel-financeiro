@@ -1,10 +1,12 @@
 import { expect, type Page, test } from '@playwright/test'
 import { formatarMes, mesDaData, nomeDoMes, somarMesesAoMes } from '../../src/dominio/datas.ts'
 import {
+  abrirAnotar,
   abrirBloco,
   conferirSaldo,
   criarPrimeiraConta,
   entrar,
+  escolherCategoria,
   irPara,
   limparBanco,
   minhasDespesas,
@@ -34,8 +36,7 @@ async function criarCartao(page: Page, nome = 'Roxo') {
   await expect(folha(page)).toBeHidden()
 }
 
-const lancar = (page: Page) =>
-  page.getByRole('button', { name: 'Lançar', exact: true }).filter({ visible: true }).click()
+const lancar = (page: Page) => abrirAnotar(page)
 
 test('cartão: compra parcelada, fatura, pagamento e edição das parcelas', async ({ page }) => {
   const erros = vigiarErros(page)
@@ -46,7 +47,7 @@ test('cartão: compra parcelada, fatura, pagamento e edição das parcelas', asy
 
   await lancar(page)
   await folha(page).getByLabel('Valor (R$)').fill('100')
-  await folha(page).getByLabel('Categoria').selectOption({ label: 'Compras' })
+  await escolherCategoria(folha(page), 'Compras')
   await folha(page).getByLabel('Conta', { exact: true }).selectOption({ label: 'Roxo' })
   await folha(page).getByLabel('Em quantas vezes').fill('3')
   await expect(folha(page)).toContainText(/3x de R\$\s33,34/)
@@ -192,7 +193,7 @@ test('extrato OFX: categoria sugerida, pagamento da fatura e o que parece repeti
   await irPara(page, 'Início')
   await lancar(page)
   await folha(page).getByLabel('Valor (R$)').fill('12,50')
-  await folha(page).getByLabel('Categoria').selectOption({ label: 'Mercado' })
+  await escolherCategoria(folha(page), 'Mercado')
   await folha(page).getByRole('button', { name: 'Salvar gasto' }).click()
   await expect(folha(page)).toBeHidden()
 
@@ -290,7 +291,7 @@ test('fatura dividida: o extrato registra só a parte do dono e o Pix de quem de
   await conferirSaldo(page, 'Banco Azul', 'R$ 960,00')
   await irPara(page, 'Início')
   const roxo = page.getByRole('link', { name: /Roxo.*Vence em/ })
-  await expect(roxo).toContainText(/R\$\s100,00.*paga.*Minha parte R\$\s40,00.*Leo R\$\s60,00/)
+  await expect(roxo).toContainText(/Paga.*R\$\s100,00.*Minha parte R\$\s40,00.*Leo R\$\s60,00/)
   await expect(minhasDespesas(page)).toContainText(/R\$\s40,00/)
   await irPara(page, 'A receber')
   await expect(page.getByRole('article', { name: 'Leo' })).not.toContainText('ao todo')
@@ -319,7 +320,7 @@ test('de quem é a compra: passa para outra pessoa, volta para mim, e o total n�
   }
   await irPara(page, 'Cartões')
   await comprar('100', 'Tênis', '3')
-  await folha(page).getByLabel('Categoria').selectOption({ label: 'Compras' })
+  await escolherCategoria(folha(page), 'Compras')
   await folha(page).getByRole('button', { name: 'Salvar gasto' }).click()
   await expect(folha(page)).toBeHidden()
 
@@ -380,7 +381,7 @@ test('de quem é a compra: passa para outra pessoa, volta para mim, e o total n�
   await folha(page).getByLabel('De quem é esta compra').selectOption({ label: 'Minha' })
   await folha(page).getByRole('button', { name: 'Salvar compra' }).click()
   await expect(folha(page)).toContainText('Escolha a categoria')
-  await folha(page).getByLabel('Categoria').selectOption({ label: 'Lazer' })
+  await escolherCategoria(folha(page), 'Lazer')
   await folha(page).getByRole('button', { name: 'Salvar compra' }).click()
   await expect(folha(page)).toBeHidden()
   await expect(fatura).toContainText(/Total da fatura\s*R\$\s83,34/)

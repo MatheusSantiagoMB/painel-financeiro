@@ -221,7 +221,7 @@ function Conteudo({ fatura, itens, desatualizada, conferindo }: PropsDoConteudo)
             {aberta ? (
               <>
                 <Button variant="outline" onClick={() => setItem('novo')}>
-                  Lançar compra
+                  Anotar compra
                 </Button>
                 <Button variant="outline" onClick={() => setEditandoFatura(true)}>
                   Editar fatura

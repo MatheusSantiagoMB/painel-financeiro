@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Instalar } from '@/componentes/Instalar'
 import { TelaDeAviso } from '@/componentes/TelaDeAviso'
 import { Button } from '@/componentes/ui/button'
 import { NOME_DO_APP } from '@/lib/app'
@@ -18,23 +19,18 @@ export function TelaEntrar() {
 
   return (
     <TelaDeAviso titulo={NOME_DO_APP}>
+      <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="-order-1 size-24" />
       <p className="text-lg text-muted-foreground">
         Este painel é de uso pessoal. Entre com a conta Google que tem acesso a ele.
       </p>
       <div className="flex flex-col gap-3">
-        <Button
-          size="lg"
-          className="text-base"
-          disabled={entrando}
-          onClick={() => entrar(entrarComGoogle)}
-        >
+        <Button size="lg" disabled={entrando} onClick={() => entrar(entrarComGoogle)}>
           {entrando ? 'Entrando…' : 'Entrar com o Google'}
         </Button>
         {usarEmuladores && (
           <Button
             size="lg"
             variant="outline"
-            className="text-base"
             disabled={entrando}
             onClick={() => entrar(entrarComoUsuarioLocal)}
           >
@@ -47,6 +43,7 @@ export function TelaEntrar() {
           {erro}
         </p>
       )}
+      <Instalar comoConvite />
     </TelaDeAviso>
   )
 }

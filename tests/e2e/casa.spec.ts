@@ -1,8 +1,10 @@
 import { type Browser, expect, type Page, test } from '@playwright/test'
 import { hoje } from '../../src/dominio/datas.ts'
 import {
+  abrirAnotar,
   criarPrimeiraConta,
   entrar,
+  escolherCategoria,
   irPara,
   limparBanco,
   minhasDespesas,
@@ -118,7 +120,7 @@ test('a mãe divide a fatura e a parte de cada um chega ao painel certo', async 
   await expect(mae.getByText(/Faltam R\$\s5,00 para o total/)).toBeVisible()
 
   // Compra que ficou de fora do arquivo, lançada à mão.
-  await mae.getByRole('button', { name: 'Lançar compra' }).click()
+  await mae.getByRole('button', { name: 'Anotar compra' }).click()
   const folha = mae.getByRole('dialog')
   await folha.getByRole('button', { name: 'Salvar compra' }).click()
   await expect(folha.getByText('Escreva a loja ou o motivo')).toBeVisible()
@@ -353,7 +355,7 @@ test('despesa da casa: a mãe lança, entra no painel de quem paga, muda e some'
   // A mãe não criou conta e usa só a casa.
   const mae = await entrarNaCasaComo(browser, 'mae')
   const errosDaMae = vigiarErros(mae)
-  await mae.getByRole('button', { name: 'Lançar', exact: true }).click()
+  await abrirAnotar(mae)
   const folha = mae.getByRole('dialog')
   await folha.getByLabel('O que é').fill('Internet')
   await folha.getByLabel('Valor (R$)').fill('150')
@@ -365,7 +367,7 @@ test('despesa da casa: a mãe lança, entra no painel de quem paga, muda e some'
   await mae.getByRole('button', { name: 'Nova despesa da casa' }).click()
   await folha.getByLabel('O que é').fill('Mercado do mês')
   await folha.getByLabel('Valor (R$)').fill('100')
-  await folha.getByLabel('Categoria').selectOption({ label: 'Mercado' })
+  await escolherCategoria(folha, 'Mercado')
   await folha.getByRole('button', { name: 'Todos' }).click()
   await expect(folha.getByText(/Mãe: R\$\s33,3/)).toBeVisible()
   await folha.getByRole('button', { name: 'Salvar despesa' }).click()
@@ -459,10 +461,10 @@ test('cada pessoa tem o próprio painel, e um não vê o do outro', async ({ pag
   await criarPrimeiraConta(mae, 'Banco Verde', '500')
 
   // Ela lança um gasto só dela, com o menu completo.
-  await mae.getByRole('button', { name: 'Lançar', exact: true }).click()
+  await abrirAnotar(mae)
   const folha = mae.getByRole('dialog')
   await folha.getByLabel('Valor (R$)').fill('42')
-  await folha.getByLabel('Categoria').selectOption({ label: 'Compras' })
+  await escolherCategoria(folha, 'Compras')
   await folha.getByLabel('Descrição (opcional)').fill('Presente surpresa')
   await folha.getByRole('button', { name: 'Salvar gasto' }).click()
   await expect(mae.getByRole('button', { name: /Presente surpresa/ })).toBeVisible()
@@ -507,7 +509,7 @@ test('outra família: convite só para o app, casa própria e nada misturado', a
 
   // O dono convida a vizinha só para o app.
   await irPara(page, 'Configurações')
-  await page.getByRole('link', { name: 'Abrir convites' }).click()
+  await page.getByRole('link', { name: 'Quem usa o app' }).click()
   await expect(page.getByText(/Painel individual e a sua casa/)).toHaveCount(2)
   await page.getByRole('button', { name: 'Convidar para o app' }).click()
   await daqui.getByLabel('Nome').fill('Vizinha')
@@ -558,7 +560,7 @@ test('outra família: convite só para o app, casa própria e nada misturado', a
   // Só o dono convida para o app.
   await irPara(vizinha, 'Configurações')
   await expect(vizinha.getByRole('heading', { name: 'Conta', exact: true })).toBeVisible()
-  await expect(vizinha.getByRole('link', { name: 'Abrir convites' })).toHaveCount(0)
+  await expect(vizinha.getByRole('link', { name: 'Quem usa o app' })).toHaveCount(0)
 
   // O filho, convidado por ela, entra na casa dela.
   const filho = await entrarComo(browser, 'filho')
@@ -589,7 +591,7 @@ test('outra família: convite só para o app, casa própria e nada misturado', a
 
   // Bloqueada pelo dono, a vizinha não entra mais.
   await irPara(page, 'Configurações')
-  await page.getByRole('link', { name: 'Abrir convites' }).click()
+  await page.getByRole('link', { name: 'Quem usa o app' }).click()
   await page.getByRole('button', { name: 'Bloquear Vizinha' }).click()
   await page.getByRole('button', { name: 'Confirmar o bloqueio de Vizinha' }).click()
   await expect(page.getByRole('button', { name: 'Liberar Vizinha' })).toBeVisible()

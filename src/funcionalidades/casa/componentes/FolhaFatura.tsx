@@ -92,7 +92,7 @@ export function FolhaFatura({ fatura, pessoas, aoFechar, aoExcluir }: Props) {
           </p>
         )}
         <ErroAoSalvar erro={erro} />
-        <Button type="submit" size="lg" className="text-base" disabled={ocupada}>
+        <Button type="submit" size="lg" disabled={ocupada}>
           {isSubmitting ? 'Salvando…' : 'Salvar fatura'}
         </Button>
         {fatura.partes ? (
@@ -113,7 +113,7 @@ export function FolhaFatura({ fatura, pessoas, aoFechar, aoExcluir }: Props) {
             </Button>
           </div>
         ) : (
-          <Button type="button" variant="ghost" onClick={() => setConfirmando(true)}>
+          <Button type="button" variant="outline" onClick={() => setConfirmando(true)}>
             Excluir fatura
           </Button>
         )}

@@ -107,7 +107,7 @@ export function FolhaMovimentoDaMeta({
           É só uma anotação: o saldo das suas contas não muda.
         </p>
         <ErroAoSalvar erro={erro} />
-        <Button type="submit" size="lg" className="text-base" disabled={isSubmitting}>
+        <Button type="submit" size="lg" disabled={isSubmitting}>
           {isSubmitting ? 'Salvando…' : retirar ? 'Retirar' : 'Depositar'}
         </Button>
       </form>

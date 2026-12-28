@@ -49,6 +49,12 @@
   --color-cat-roxo: var(--cat-roxo);
   --color-cat-ocre: var(--cat-ocre);
   --color-cat-cinza: var(--cat-cinza);
+  /* Nada na tela é menor que isto. */
+  --text-xs: 0.875rem;
+  --text-sm: 0.9375rem;
+  /* Valor grande não passa da largura do celular, nem com o texto no maior tamanho. */
+  --text-3xl: min(1.875rem, 8.5vw);
+  --text-4xl: min(2.25rem, 10vw);
   --radius-sm: calc(var(--radius) * 0.5);
   --radius-md: calc(var(--radius) * 0.75);
   --radius-lg: var(--radius);
@@ -68,11 +74,11 @@
   --secondary: #e8f0f1;
   --secondary-foreground: #12262d;
   --muted: #e8f0f1;
-  --muted-foreground: #4a6069;
+  --muted-foreground: #3a4f58;
   --accent: #e8f0f1;
   --accent-foreground: #12262d;
   --destructive: #9a3c00;
-  --border: #dfe9ea;
+  --border: #c8d7da;
   --input: #71868e;
   --ring: #1b6477;
   --entrada: #0a7046;
@@ -115,7 +121,7 @@
   --accent: #213a43;
   --accent-foreground: #e7eff1;
   --destructive: #ffb184;
-  --border: #213a43;
+  --border: #35525d;
   --input: #6f8790;
   --ring: #8fd3e6;
   --entrada: #62d6a0;
@@ -146,6 +152,14 @@
   }
   html {
     @apply font-sans;
+    /* Em porcentagem, para somar com o tamanho que a pessoa já escolheu no aparelho. */
+    font-size: 112.5%;
+  }
+  html[data-texto="normal"] {
+    font-size: 100%;
+  }
+  html[data-texto="enorme"] {
+    font-size: 125%;
   }
   body {
     @apply bg-background text-foreground antialiased;

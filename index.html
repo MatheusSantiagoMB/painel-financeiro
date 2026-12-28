@@ -16,6 +16,8 @@
         const tema = localStorage.getItem('tema')
         const escuro = tema === 'escuro' || (tema !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches)
         document.documentElement.classList.toggle('dark', escuro)
+        // O tamanho do texto também. A mesma regra está em src/lib/texto.ts.
+        document.documentElement.dataset.texto = localStorage.getItem('texto') ?? 'grande'
       } catch {}
     </script>
   </head>

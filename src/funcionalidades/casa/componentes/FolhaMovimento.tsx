@@ -103,7 +103,7 @@ export function FolhaMovimento({ retirar, saldoCentavos, hoje, eu, pessoas, aoFe
           )}
         </Campo>
         <ErroAoSalvar erro={erro} />
-        <Button type="submit" size="lg" className="text-base" disabled={isSubmitting}>
+        <Button type="submit" size="lg" disabled={isSubmitting}>
           {isSubmitting ? 'Salvando…' : retirar ? 'Retirar' : 'Guardar'}
         </Button>
       </form>

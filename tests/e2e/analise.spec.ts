@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { expect, type Page, test } from '@playwright/test'
 import {
+  abrirAnotar,
   criarPrimeiraConta,
   entrar,
+  escolherCategoria,
   irPara,
   limparBanco,
   minhasDespesas,
@@ -18,9 +20,9 @@ const semRolagem = async (page: Page) =>
   )
 
 async function gastar(page: Page, valor: string, categoria: string) {
-  await page.getByRole('button', { name: 'Lançar', exact: true }).filter({ visible: true }).click()
+  await abrirAnotar(page)
   await folha(page).getByLabel('Valor (R$)').fill(valor)
-  await folha(page).getByLabel('Categoria').selectOption({ label: categoria })
+  await escolherCategoria(folha(page), categoria)
   await folha(page).getByRole('button', { name: 'Salvar gasto' }).click()
   await expect(folha(page)).toBeHidden()
 }
